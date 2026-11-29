@@ -537,11 +537,11 @@ void P6AudioProcessor::applyHostTransport()
             if (ppq.hasValue())
             {
                 const auto bpm = position->getBpm().orFallback (scheduler_.clock().bpm());
-                if (position->getIsPlaying() || sequencePlay_.load(std::memory_order_relaxed)) {
+                if (position->getIsPlaying()) {
                     scheduler_.alignToHostPpq (*ppq, bpm, position->getIsPlaying());
                 } else {
-                    // Audition arpeggiated presets while the DAW transport is
-                    // stopped, at the host tempo; re-align once it starts.
+                    // Audition the arpeggiator and explicit sequence Play at host
+                    // tempo while stopped; re-align when host transport starts.
                     scheduler_.setClockBpm(bpm);
                     scheduler_.setClockSyncMode(p6::ClockSyncMode::Internal);
                 }

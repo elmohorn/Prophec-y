@@ -150,7 +150,13 @@ try {
   const neonScope = page.locator('prophec-neon-screen');
   const neonHasTrace = () => neonScope.evaluate(el => {
     const canvas = el.shadowRoot.querySelector('canvas');
+    if (!canvas.width || !canvas.height) return false;
     return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean);
+  });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('prophec-neon-screen')?.shadowRoot?.querySelector('canvas');
+    return canvas && canvas.width > 0 && canvas.height > 0 &&
+      canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean);
   });
   assert.equal(await neonHasTrace(), true);
   assert.equal(await neonScope.locator('canvas').count(), 1);

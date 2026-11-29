@@ -17,6 +17,15 @@ struct PauseOnChange final : juce::AudioProcessorParameter::Listener {
     }
     void parameterGestureChanged(int,bool) override {}
 };
+struct StoppedHost final : juce::AudioPlayHead {
+    juce::Optional<PositionInfo> getPosition() const override {
+        PositionInfo position;
+        position.setPpqPosition(0.0);
+        position.setBpm(120.0);
+        position.setIsPlaying(false);
+        return position;
+    }
+};
 struct Watchdog {
     std::atomic<bool> done{};
     std::thread thread{[this]{for(int i=0;i<800;++i){if(done.load(std::memory_order_acquire))return;std::this_thread::sleep_for(std::chrono::milliseconds(50));}std::cerr<<"restore probe timed out\n";std::_Exit(124);}};
@@ -116,6 +125,26 @@ int main()
     sequencer.releaseResources();
     std::cout<<"Oversampling restoration: "<<(deferredQuality&&appliedQuality?"verified":"failed")<<'\n';
     std::cout<<"Sequence edit ordering: "<<(edited&&uiWon&&midiWon?"verified":"failed")<<'\n';
+    P6AudioProcessor preview;
+    StoppedHost stoppedHost;
+    preview.setPlayHead(&stoppedHost);
+    preview.prepareToPlay(48000,128);
+    const bool previewEdited = preview.editSequenceCell(0,0,60,100);
+    auto* play = preview.parameters().getParameter("runtime_sequence_play");
+    play->setValueNotifyingHost(1.f);
+    double previewEnergy = 0.0;
+    for (int block = 0; block < 100; ++block) {
+        midi.clear();
+        preview.processBlock(audio,midi);
+        for (int sample = 0; sample < audio.getNumSamples(); ++sample)
+            previewEnergy += std::abs(audio.getSample(0,sample));
+    }
+    const bool stoppedHostPlay = previewEdited && previewEnergy > 0.001;
+    play->setValueNotifyingHost(0.f);
+    preview.processBlock(audio,midi);
+    preview.releaseResources();
+    preview.setPlayHead(nullptr);
+    std::cout << "Sequence Play with stopped host: " << stoppedHostPlay << '\n';
     processor.releaseResources();reference.releaseResources();
-    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality?0:1;
+    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality&&stoppedHostPlay?0:1;
 }
