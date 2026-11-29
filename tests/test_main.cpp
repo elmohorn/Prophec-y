@@ -448,6 +448,37 @@ static void testSsmCandidateSelfOscillation()
         energy += y * y;
     }
     assert(energy > 1.0e-4);
+
+    // Once excited, the same resonance should ring or decay at each
+    // internal rate. The old delayed loop rang at 96 kHz and decayed at
+    // 192 kHz for 4 kHz cutoff and resonance 0.8.
+    for (const int rate : {96000, 192000}) {
+        for (const double cutoff : {1000.0, 4000.0, 8000.0}) {
+            for (const double resonance : {0.8, 0.9}) {
+                filter.prepare(rate);
+                double lateEnergy = 0.0;
+                int upwardCrossings = 0;
+                double previous = 0.0;
+                for (int i = 0; i < rate / 2; ++i) {
+                    const double y = filter.process(i == 0 ? 0.05 : 0.0, cutoff, resonance, 1.0);
+                    assert(std::isfinite(y));
+                    if (i >= rate / 4) {
+                        lateEnergy += y * y;
+                        upwardCrossings += previous <= 0.0 && y > 0.0;
+                    }
+                    previous = y;
+                }
+                const double rms = std::sqrt(lateEnergy / (rate / 4));
+                if (resonance < 0.85) {
+                    assert(rms < 1.0e-5);
+                } else {
+                    assert(rms > 0.01);
+                    const double frequency = 4.0 * upwardCrossings;
+                    assert(std::abs(frequency - cutoff) < 0.025 * cutoff);
+                }
+            }
+        }
+    }
 }
 
 static void testSawLfoWrapCorrection()

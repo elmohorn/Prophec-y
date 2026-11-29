@@ -77,7 +77,7 @@ double CandidateLowPass4Pole::softRail(double x)
 void CandidateLowPass4Pole::start(double resonance)
 {
     const double r = std::clamp(resonance, 0.0, 1.0);
-    constexpr double knee = 0.82;
+    constexpr double knee = 4.0 / kLpResMax;
     constexpr double seed = 0.04;
     double stateEnergy = 0.0;
     for (const double s : s_)
@@ -104,8 +104,31 @@ double CandidateLowPass4Pole::process(double input,
     // does not saturate every forward-path pole. Moderate drive changes how
     // early the feedback limiter is reached instead.
     const double headroom = kLpFeedbackHeadroom / std::clamp(drive, 0.5, 4.0);
-    const double feedback = headroom * tanhApprox(s_[3] / headroom);
-    double x = input * (1.0 + kLpPassbandComp * k) - k * feedback;
+    const double driven = input * (1.0 + kLpPassbandComp * k);
+    double x = driven;
+    if (k > 0.0) {
+        // Express this sample's fourth pole as G^4 times the ladder input
+        // plus its state contribution. Solve the saturated feedback at the
+        // same instant so its phase does not vary with the internal rate.
+        const double stateGain = 1.0 - gg;
+        const double g2 = gg * gg;
+        const double openLoop = (g2 * g2 * driven + stateGain *
+            (s_[3] + gg * (s_[2] + gg * (s_[1] + gg * s_[0])))) / headroom;
+        const double loopGain = k * g2 * g2;
+
+        double normalizedOutput = openLoop / (1.0 + loopGain);
+        for (int iteration = 0; iteration < 3; ++iteration) {
+            const double squared = normalizedOutput * normalizedOutput;
+            const double denominator = 27.0 + 9.0 * squared;
+            const double saturation = normalizedOutput * (27.0 + squared) / denominator;
+            const double error = normalizedOutput + loopGain * saturation - openLoop;
+            if (std::abs(error) <= 1.0e-12)
+                break;
+            const double slopeTerm = 3.0 * (squared - 9.0) / denominator;
+            normalizedOutput -= error / (1.0 + loopGain * slopeTerm * slopeTerm);
+        }
+        x -= k * headroom * tanhApprox(normalizedOutput);
+    }
 
     for (double& s : s_) {
         const double v = (x - s) * gg;
