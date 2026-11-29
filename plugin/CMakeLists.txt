@@ -178,6 +178,12 @@ if(P6_BUILD_UI_SMOKE)
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/P6UiSmoke_artefacts/$<CONFIG>")
     target_include_directories(P6UiSmoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(P6UiSmoke PRIVATE P6CorePlugin p6character juce::juce_audio_processors)
+    if(WIN32 AND P6_USE_WEB_UI)
+        # These executables compile JUCE modules themselves; the plugin's
+        # private SDK dependency does not supply their WebView2 headers.
+        target_link_libraries(P6RestoreProbe PRIVATE juce::juce_webview2)
+        target_link_libraries(P6UiSmoke PRIVATE juce::juce_webview2)
+    endif()
     # Verify that installed RGBA artwork, not only test fixtures, is bound
     # to the shipping editor whenever a complete asset set is present.
     if(P6_SPRING_RGBA_COMPLETE)
