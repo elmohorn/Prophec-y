@@ -99,6 +99,11 @@ private:
         double y1{};
     };
 
+    struct DistortionState {
+        DcBlockState dc;
+        double previous{};
+    };
+
     struct HeldKey {
         int note{-1};
         double velocity{1.0};
@@ -114,7 +119,7 @@ private:
     VoiceParams paramsForVoice(std::size_t index) const;
     static double panPosition(std::size_t index, double spread);
     void updatePanGains() noexcept;
-    double applyCandidateDistortion(double x, DcBlockState& state) const;
+    double applyCandidateDistortion(double x, DistortionState& state) const;
     void applyPatch(const P6PatchState& patch,
                     const MapperCalibration& calibration,
                     bool newProgramLoad);
@@ -134,6 +139,10 @@ private:
     int midiVolumeRampSamples_{};
     int midiVolumeRemaining_{};
     double distortion_{};
+    double currentDistortion_{};
+    double currentProgramVolume_{1.0};
+    double controlAlpha_{};
+    bool rendered_{};
     P6Effects effects_{};
     void* insertContext_{};
     InsertCallback insertCallback_{};
@@ -165,8 +174,8 @@ private:
     double voiceDcBlockA_{0.999};
     DcBlockState voiceDcL_{};
     DcBlockState voiceDcR_{};
-    mutable DcBlockState distDcL_{};
-    mutable DcBlockState distDcR_{};
+    DistortionState distDcL_{};
+    DistortionState distDcR_{};
 };
 
 } // namespace p6

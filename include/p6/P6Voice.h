@@ -184,6 +184,9 @@ private:
     double hostSampleRate_{48000.0};
     double sampleRate_{96000.0};
     VoiceParams params_{};
+    double controlAlpha_{};
+    double osc1Shape_{.5}, osc2Shape_{.5};
+    double lowPassControl_{164.}, highPassControl_{};
     VoiceDiagnostics diagnostics_{};
     int oversampleFactor_{2};
     PolyBLEPOscillator osc1_{};

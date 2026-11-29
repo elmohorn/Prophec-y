@@ -101,6 +101,7 @@ void auditVoiceControls() {
         p6::P6Voice voice; voice.prepare(sr,7,os);
         auto v=p6::mapPatchToDSP(basePatch(),c).voice;
         for (int raw=0;raw<=164;++raw) {
+            voice.silence(); // Each case models a static setting before note-on.
             v.lowPass.cutoffControl=raw; v.highPass.cutoffControl=raw; voice.setParams(v); voice.noteOn(60);
             const auto sample=voice.process();
             near(sample.lowPassCutoffHz,p6::rawFilterCutoffHz(raw,sr*os,c),"cutoff helper/voice law parity");
@@ -136,13 +137,13 @@ void auditVoiceControls() {
     near(negative.osc1PulseWidth,.4,"negative PW modulation");
     v.lowPass.cutoffControl=164;v.lowPass.keyTrack=0;v.lowPass.velocity=false;
     v.lowPass.envAmountOctaves=-8;v.lowPass.polyModAmountOctaves=0;
-    v.lfo.lowPass=false;v.aftertouch.lowPass=false;voice.setParams(v);
+    v.lfo.lowPass=false;v.aftertouch.lowPass=false;voice.silence();voice.setParams(v);voice.noteOn(72,.25);
     near(voice.process().lowPassCutoffHz,100.*std::exp2(164./12.-8.),"modulate before final frequency clamp");
     // Direct and PM envelope routing are algebraically degenerate in the
     // current model. Protect the audit's finding, without asserting hardware truth.
     v.lowPass.cutoffControl=30;v.lowPass.envAmountOctaves=2;
     v.lowPass.polyModAmountOctaves=3;v.polyMod.filterEnvAmount=.5;
-    voice.setParams(v);const auto combined=voice.process().lowPassCutoffHz;
+    voice.silence();voice.setParams(v);voice.noteOn(72,.25);const auto combined=voice.process().lowPassCutoffHz;
     v.lowPass.envAmountOctaves=3.5;v.lowPass.polyModAmountOctaves=0;
     voice.setParams(v);near(voice.process().lowPassCutoffHz,combined,"linear EG/PM degeneracy");
     std::cout<<"voice_cutoff_grid_cases="<<cases<<" sample_rates=3 oversampling_factors=4 laws=4\n";

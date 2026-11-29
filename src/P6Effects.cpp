@@ -327,6 +327,8 @@ P6EffectsStereoSample P6Effects::Slot::process(double left, double right,
 void P6Effects::prepare(double sampleRate)
 {
     sampleRate_ = std::max(8000.0, sampleRate);
+    enableStep_ = 1.0 / (0.010 * sampleRate_);
+    rendered_ = false;
     slotA_.prepare(sampleRate_, 0x6a09e667u);
     slotB_.prepare(sampleRate_, 0xbb67ae85u);
 }
@@ -364,11 +366,26 @@ void P6Effects::setRuntimeBpm(double bpm) noexcept
 
 P6EffectsStereoSample P6Effects::process(double left, double right) noexcept
 {
-    if (!settings_.enabled)
+    const double target = settings_.enabled ? 1.0 : 0.0;
+    const double mix = enableMix_;
+    if (!rendered_) {
+        enableMix_ = target;
+        rendered_ = true;
+    } else {
+        enableMix_ = std::abs(target - mix) <= enableStep_
+            ? target : mix + std::copysign(enableStep_, target - mix);
+    }
+    if (enableMix_ == 0.0) {
+        if (mix > 0.0)
+            clearRealtimeState();
         return {left, right};
+    }
 
     const auto afterA = slotA_.process(left, right, settings_.a, sampleRate_, runtimeBpm_);
-    return slotB_.process(afterA.left, afterA.right, settings_.b, sampleRate_, runtimeBpm_);
+    const auto wet = slotB_.process(afterA.left, afterA.right, settings_.b, sampleRate_, runtimeBpm_);
+    if (enableMix_ == 1.0)
+        return wet;
+    return {left + enableMix_ * (wet.left - left), right + enableMix_ * (wet.right - right)};
 }
 
 } // namespace p6

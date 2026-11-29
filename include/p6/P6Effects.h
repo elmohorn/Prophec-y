@@ -118,6 +118,9 @@ private:
 
     double sampleRate_{48000.0};
     double runtimeBpm_{120.0};
+    double enableMix_{};
+    double enableStep_{};
+    bool rendered_{};
     P6EffectsSettings settings_{};
     Slot slotA_{};
     Slot slotB_{};

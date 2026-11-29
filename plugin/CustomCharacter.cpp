@@ -94,9 +94,9 @@ struct CustomCharacter::Impl {
     std::array<double, springDispersionHz.size()> dispersionCos{}, dispersionSin{};
     std::array<AllPass, springDispersionHz.size()> springDispersion{};
     dspark::Oversampling<float,2> os{2,dspark::Oversampling<float,2>::Quality::High};
-    // 4x medium has 48 samples of round-trip delay, leaving room to align
-    // Neon to the established 71-sample wrapper latency.
-    dspark::Oversampling<float,2> neonOs{4,dspark::Oversampling<float,2>::Quality::Medium};
+    // 8x medium leaves 15 samples of padding in the 71-sample wrapper.
+    static constexpr int shaperFactor = 8;
+    dspark::Oversampling<float,2> shaperOs{shaperFactor,dspark::Oversampling<float,2>::Quality::Medium};
     p6::P6ReverbEffects spring;
     struct Channel {
         daisysp::Svf filter;daisysp::DcBlock dc;daisysp::Wavefolder folder;
@@ -104,9 +104,9 @@ struct CustomCharacter::Impl {
         float envelope{},conduction{},tone{},hold{},neonPreviousInput{};bool lit{};
     };
     std::array<Channel,2> channels;
-    std::array<p6::StereoSample,512> pad{};std::size_t write{};int delay{},neonDelay{};std::uint32_t tick{},scopeTick{};
+    std::array<p6::StereoSample,512> pad{};std::size_t write{};int delay{},shaperDelay{};std::uint32_t tick{},scopeTick{};
     std::array<float,7> current{};bool first{true};double rate{48000},highRate{96000};
-    float springDecay{},springDamping{},plasmaAttack{},ferroAttack{},hybridGateAttack{},hybridGateRelease{},hybridReferenceOutput{};
+    float springDecay{},springDamping{},plasmaAttack{},ferroAttack{},hybridGateAttack{},hybridGateRelease{},hybridReferenceOutput{},hybridMakeup{1.f};
     float parameterAlpha{},meterAlpha{},drive{},threshold{},holdSamples{},toneAlpha{},output{},foldRate{},symmetry{},bias{},responseAlpha{};
     std::array<double,3> tapPower{};
     float conductionMean{},foldMean{},scopeAlpha{};
@@ -117,22 +117,20 @@ CustomCharacter::CustomCharacter():p_(std::make_unique<Impl>()){}
 CustomCharacter::~CustomCharacter()=default;
 void CustomCharacter::prepare(double rate,int latency)
 {
-    auto& p=*p_;p.rate=std::max(rate,8000.);p.highRate=p.rate*2.;p.os.prepare({p.rate,1,2});p.neonOs.prepare({p.rate,1,2});p.spring.prepare(p.highRate);
+    auto& p=*p_;p.rate=std::max(rate,8000.);p.highRate=p.rate*2.;p.os.prepare({p.rate,1,2});p.shaperOs.prepare({p.rate,1,2});p.spring.prepare(p.highRate);
     for (std::size_t i = 0; i < p.springDispersion.size(); ++i) {
         const double angle = 6.283185307179586 * p.springDispersionHz[i] / p.highRate;
         p.dispersionCos[i] = std::cos(angle);
         p.dispersionSin[i] = std::sin(angle);
     }
-    p.hybridGateAttack=1.f-std::exp(-1.f/(.002f*static_cast<float>(p.highRate)));
     p.hybridReferenceOutput=gain(-6.f); // output knob midpoint; do not cancel user gain changes
-    p.delay=std::max(0,latency-p.os.getLatency());p.neonDelay=std::max(0,latency-p.neonOs.getLatency());p.scopeAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.rate)));
-    p.plasmaAttack=1.f-std::exp(static_cast<float>(std::log(.96)*96000./p.highRate));
+    p.delay=std::max(0,latency-p.os.getLatency());p.shaperDelay=std::max(0,latency-p.shaperOs.getLatency());p.scopeAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.rate)));
     p.ferroAttack=1.f-std::exp(static_cast<float>(std::log(.99)*96000./p.highRate));
     p.parameterAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.highRate)));p.meterAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.highRate)));reset();
 }
 void CustomCharacter::reset() noexcept
 {
-    auto& p=*p_;p.highRate=p.rate*2.;p.os.reset();p.neonOs.reset();p.spring.invalidateRealtimeState();p.pad.fill({});p.write=0;p.tick=0;p.scopeTick=0;p.first=true;p.tapPower={};p.conductionMean=p.foldMean=0;p.actualCutoff={};p.scopePower={};p.scopeChannel=0;p.input={};p.wet={};p.scope=0;
+    auto& p=*p_;p.highRate=p.rate*2.;p.os.reset();p.shaperOs.reset();p.spring.invalidateRealtimeState();p.pad.fill({});p.write=0;p.tick=0;p.scopeTick=0;p.first=true;p.tapPower={};p.conductionMean=p.foldMean=0;p.actualCutoff={};p.scopePower={};p.scopeChannel=0;p.input={};p.wet={};p.scope=0;
     for(auto& c:p.channels){c.filter.Init(static_cast<float>(p.highRate));c.filter.SetDrive(.25f);c.dc.Init(static_cast<float>(p.highRate));c.folder.Init();c.dispersion={};c.envelope=c.conduction=c.tone=c.hold=c.neonPreviousInput=0;c.lit=false;}
 }
 float CustomCharacter::neonTransfer(float x,const std::array<float,7>& v) noexcept
@@ -147,20 +145,24 @@ float CustomCharacter::neonTransfer(float x,const std::array<float,7>& v) noexce
 p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const std::array<float,7>& values,int plasmaMode) noexcept
 {
     auto& p=*p_;
+    const bool highQuality = type == 5 || (type == 2 && plasmaMode == 1);
     if(p.first){
-        p.current=values;p.first=false;p.highRate=p.rate*(type==5?4.:2.);
+        p.current=values;p.first=false;p.highRate=p.rate*(highQuality?Impl::shaperFactor:2.);
+        p.hybridGateAttack=-std::expm1(-1.f/(.002f*static_cast<float>(p.highRate)));
+        p.plasmaAttack=1.f-std::exp(static_cast<float>(std::log(.96)*96000./p.highRate));
         p.parameterAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.highRate)));
         p.meterAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.highRate)));
-        if(type==5)for(auto& c:p.channels)c.dc.Init(static_cast<float>(p.highRate));
+        if(highQuality)for(auto& c:p.channels)c.dc.Init(static_cast<float>(p.highRate));
     }
-    auto& oversampler=type==5?p.neonOs:p.os;
+    auto& oversampler=highQuality?p.shaperOs:p.os;
+    const unsigned controlInterval = highQuality ? 8 * Impl::shaperFactor : 16;
     float left=bounded(input.left),right=bounded(input.right);
     const std::array<float,2> inputChannels{left,right};float* pointers[]{&left,&right};
     dspark::AudioBufferView<float> block(pointers,2,1);auto up=oversampler.upsample(block);
     for(int n=0;n<up.getNumSamples();++n) {
         for(std::size_t i=0;i<7;++i)p.current[i]+=p.parameterAlpha*(values[i]-p.current[i]);
         const auto& v=p.current;
-        if(p.tick++%16==0) {
+        if(p.tick++%controlInterval==0) {
             p.springDecay=v[1];p.springDamping=1.f-v[4];
             if (type == 3) {
                 // Staggered all-pass sections spread an impulse in time
@@ -176,6 +178,15 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
             p.threshold=.015f+.735f*v[1];
             if (type == 2) {
                 if (plasmaMode == 1) {
+                    // Keep the small-signal normalization through factory Drive.
+                    // Saturated output cannot keep pace with the linear gain;
+                    // roll off the extra compensation above the factory setting.
+                    const float factoryDrive = gain(36.f * kCustomDefaults[0][0]);
+                    const float excess = std::max(0.f, p.drive / factoryDrive - 1.f);
+                    const float effectiveDrive = std::min(p.drive, factoryDrive)
+                        + factoryDrive * (.15f * excess / (.15f + excess));
+                    p.hybridMakeup = 1.f / std::max(1.f, effectiveDrive
+                        * (2.f + 8.f * v[3]) * p.hybridReferenceOutput);
                     // A short release at minimum and a longer discharge toward
                     // maximum. The factory Sustain of .4 still gives 30 ms.
                     const float releaseSeconds = .006f + .15f * v[2] * v[2];
@@ -236,11 +247,11 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
                 const float character=v[3],offset=(character-.5f)*.2f;
                 y=channel.conduction*(std::tanh((2.f+8.f*character)*(voltage+offset))-std::tanh((2.f+8.f*character)*offset));
                 channel.tone+=p.toneAlpha*(y-channel.tone);y=channel.dc.Process(channel.tone)*p.output;
-                if(plasmaMode==1)y/=std::max(1.f,p.drive*(2.f+8.f*character)*p.hybridReferenceOutput);
+                if(plasmaMode==1)y*=p.hybridMakeup;
                 conductionTarget=std::max(conductionTarget,target);
             } else if(type==4) {
                 const float a=std::abs(x)>channel.envelope?p.ferroAttack:p.responseAlpha;channel.envelope+=a*(std::abs(x)-channel.envelope);
-                if(p.tick%16==1) {
+                if(p.tick%controlInterval==1) {
                     const float base=20.f*std::pow(900.f,v[0]);const float cutoff=std::clamp(base*std::pow(2.f,6.f*v[2]*(2.f*v[4]-1.f)*std::min(channel.envelope*4.f,1.f)),20.f,std::min(18000.f,static_cast<float>(p.highRate/3.)));
                     channel.filter.SetFreq(cutoff);p.actualCutoff[c]=cutoff;
                 }
@@ -261,7 +272,7 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
         up.getChannel(0)[n]=samples[0];up.getChannel(1)[n]=samples[1];
     }
     oversampler.downsample(block);
-    const int delay=type==5?p.neonDelay:p.delay;
+    const int delay=highQuality?p.shaperDelay:p.delay;
     const auto index=(p.write+p.pad.size()-static_cast<std::size_t>(delay))%p.pad.size();
     const auto out=delay>0?p.pad[index]:p6::StereoSample{left,right};p.pad[p.write]={left,right};p.write=(p.write+1)%p.pad.size();
     // Decimate only the UI history: 32 points span 248 base-rate samples.

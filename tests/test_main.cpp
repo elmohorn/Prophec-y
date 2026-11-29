@@ -2001,11 +2001,66 @@ static void testHardSyncTruncatedRampRemainsBounded()
                 }
 }
 
+static void testPulseEdgeAcrossSampleBoundary()
+{
+    constexpr int rate = 384000;
+    constexpr int period = 2400; // 11 cycles at 1760 Hz.
+    for (double phase : {0.0, 0.12345}) {
+        p6::PolyBLEPOscillator osc;
+        osc.prepare(rate);
+        osc.reset(phase);
+        osc.setShape(1.0);
+        osc.setFrequency(1760.0);
+        for (int i = 0; i < rate; ++i)
+            osc.process();
+        double sinSum = 0.0, cosSum = 0.0;
+        for (int i = 0; i < period; ++i) {
+            const double sample = osc.process();
+            // 480 Hz is not a harmonic; the broken edge generated a line here.
+            const double angle = 6.283185307179586 * 3 * i / period;
+            sinSum += sample * std::sin(angle);
+            cosSum += sample * std::cos(angle);
+        }
+        assert(2.0 * std::hypot(sinSum, cosSum) / period < 0.0005);
+    }
+}
+
+static void testGlobalDistortionAlias()
+{
+    constexpr int rate = 48000;
+    constexpr double tau = 6.283185307179586;
+    p6::P6Engine engine;
+    engine.prepare(rate);
+    engine.setDistortion(1.0);
+    double input = 0.0;
+    engine.setCharacterInsert(&input, [](void* context, p6::StereoSample) noexcept {
+        const double sample = *static_cast<double*>(context);
+        return p6::StereoSample{sample, sample};
+    }, true);
+    double aliasSin = 0.0, aliasCos = 0.0, toneSin = 0.0, toneCos = 0.0;
+    for (int i = 0; i < 2 * rate; ++i) {
+        const double t = tau * i / rate;
+        input = 0.25 * std::sin(7001 * t);
+        const double output = engine.process().left;
+        if (i >= rate) {
+            aliasSin += output * std::sin(12995 * t);
+            aliasCos += output * std::cos(12995 * t);
+            toneSin += output * std::sin(7001 * t);
+            toneCos += output * std::cos(7001 * t);
+        }
+    }
+    const double tone = std::hypot(toneSin, toneCos);
+    assert(tone > 0.1 * rate);
+    assert(std::hypot(aliasSin, aliasCos) < 0.025 * tone);
+}
+
 int main()
 {
     testPackingRoundTrip();
     testProgramAndEditBufferAreDistinct();
     testOscillatorFinite();
+    testPulseEdgeAcrossSampleBoundary();
+    testGlobalDistortionAlias();
     testPulseMeanNormalizationCalibration();
     testMorphAndSubSampleSync();
     testHardSyncTruncatedRampRemainsBounded();

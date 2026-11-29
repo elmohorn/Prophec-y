@@ -10,6 +10,8 @@ struct CharacterFx::Impl {
     dspark::TubePreamp<float> tube;
     CustomCharacter custom;
     RotarySetBfree rotary; bool rotaryReady{}; float wheel{},rotaryGain{1.f}; int rotarySpeedMode{-1};
+    double rotaryGainCurrent{1.}, rotaryGainAlpha{};
+    double ferroReferencePeak{}, ferroGainLimit{4.}, ferroRecoveryAlpha{};
     double rotaryLow{}, rotaryBand{}, rotaryStopBlend{};
     double rotaryLowAlpha{}, rotaryHighAlpha{}, rotaryStopAlpha{};
 
@@ -51,6 +53,8 @@ struct CharacterFx::Impl {
     {
         dryLevel=mixedLevel=inputEnvelope=levelAmount=0.;
         levelGain=targetGain=1.;
+        ferroReferencePeak=0.;
+        ferroGainLimit=4.;
         levelTick=0;
     }
 };
@@ -71,6 +75,8 @@ void CharacterFx::prepare(double sr)
     p.meterAlpha=1.-std::exp(-1./(sr*.02));
     p.envelopeDecay=std::exp(-1./(sr*.025));
     p.gainAlpha=1.-std::exp(-1./(sr*.2));
+    p.rotaryGainAlpha=-std::expm1(-1./(sr*.01));
+    p.ferroRecoveryAlpha=-std::expm1(-1./(sr*.04));
     p.levelInterval=std::max(1, static_cast<int>(sr*.01));
     // Time constants in device order. Spring and Rotary retain their movement.
     constexpr std::array seconds{.45,.45,.65,1.1,1.1,.45,2.5};
@@ -94,12 +100,13 @@ void CharacterFx::setState(const CharacterState& state) noexcept
     for(std::size_t d=0;d<4;++d)for(std::size_t i=0;i<7;++i)p.requested.custom[d][i]=std::isfinite(state.custom[d][i])?std::clamp(state.custom[d][i],0.f,1.f):kCustomDefaults[d][i];
     for(size_t i=0;i<5;++i)p.requested.rotary[i]=std::isfinite(state.rotary[i])?std::clamp(state.rotary[i],0.f,1.f):kRotaryDefaults[i];
     const auto& selected=p.requested.type>=2 && p.requested.type<=5?p.requested.custom[static_cast<std::size_t>(p.requested.type-2)]:p.requested.tube;
+    p.rotaryGain=std::pow(10.f,(-12.f+24.f*p.requested.rotary[4])/20.f);
     if(p.initial) {
+        p.rotaryGainCurrent=p.rotaryGain;
         p.active=p.requested;
         if(p.requested.type==0 || p.requested.bypass || (p.requested.type==6?p.requested.rotary[3]:selected[5])==0.f) p.active.position=1;
         p.initial=false;
     }
-    p.rotaryGain=std::pow(10.f,(-12.f+24.f*p.requested.rotary[4])/20.f);
     if(p.requested.type==6){const float speed=p.requested.rotary[2];const int mode=speed<.333f?0:speed<.666f?1:2; if(mode!=p.rotarySpeedMode){p.rotary.setSpeed(mode==0?RotarySetBfree::Slow:mode==1?RotarySetBfree::Stop:RotarySetBfree::Fast);p.rotarySpeedMode=mode;}}
     const auto& v=p.requested.tube;
     if(p.parametersInitial || v[0]!=p.lastParameters[0]) p.tube.setDrive(-12.f+48.f*v[0]);
@@ -161,7 +168,9 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 const double side=(dry.left-dry.right)*.5;
                 const double center = p.rotaryCenterCorrection(
                     (dry.left + dry.right) * .5, (delayed.left + delayed.right) * .5);
-                wet={(delayed.left+side+center)*p.rotaryGain,(delayed.right-side+center)*p.rotaryGain};
+                p.rotaryGainCurrent += p.rotaryGainAlpha * (p.rotaryGain - p.rotaryGainCurrent);
+                wet={(delayed.left+side+center)*p.rotaryGainCurrent,
+                     (delayed.right-side+center)*p.rotaryGainCurrent};
             }
         }
         else if(p.active.type>=2)wet=p.custom.process(x,p.active.type,selected,p.active.plasmaMode);
@@ -199,9 +208,22 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 p.dryLevel+=alpha*(.5*(dry.left*dry.left+dry.right*dry.right)-p.dryLevel);
                 p.mixedLevel+=alpha*(.5*(refL*refL+refR*refR)-p.mixedLevel);
                 p.levelGain+=p.gainAlpha*(p.targetGain-p.levelGain);
+                if (p.active.type == 4) {
+                    // Do not carry quiet-note makeup into a newly opened filter.
+                    p.ferroReferencePeak = std::max({std::abs(refL), std::abs(refR),
+                                                    p.ferroReferencePeak * p.envelopeDecay});
+                    const double limit = std::clamp(
+                        1.26 * p.inputEnvelope / std::max(p.ferroReferencePeak, 1.e-9), 1., 4.);
+                    if (limit < p.ferroGainLimit)
+                        p.ferroGainLimit = limit;
+                    else
+                        p.ferroGainLimit += p.ferroRecoveryAlpha * (limit - p.ferroGainLimit);
+                }
             }
         }
-        const double correction=1.+p.levelAmount*(p.levelGain-1.);
+        const double levelGain = p.active.type == 4
+            ? std::min(p.levelGain, p.ferroGainLimit) : p.levelGain;
+        const double correction=1.+p.levelAmount*(levelGain-1.);
         out.left*=correction;
         out.right*=correction;
         if(p.levelAmount==0.)

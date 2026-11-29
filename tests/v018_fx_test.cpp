@@ -45,6 +45,24 @@ void testGlobalBypassIsTransparent()
     }
 }
 
+void testGlobalBypassFadesWhilePlaying()
+{
+    p6::P6Effects fx;
+    fx.prepare(48000.0);
+    p6::P6EffectsSettings settings;
+    settings.enabled = true;
+    settings.a = {p6::P6EffectType::DigitalDelay, 1.0, 0.1, 0.0};
+    fx.setSettings(settings);
+    P6_CHECK(fx.process(0.25, 0.25).left == 0.0);
+    settings.enabled = false;
+    fx.setSettings(settings);
+    const auto first = fx.process(0.25, 0.25);
+    P6_CHECK(first.left > 0.0 && first.left < 0.001);
+    for (int i = 0; i < 480; ++i)
+        static_cast<void>(fx.process(0.25, 0.25));
+    P6_CHECK(fx.process(0.25, 0.25).left == 0.25);
+}
+
 void testOffSlotsAreTransparent()
 {
     p6::P6Effects fx;
@@ -512,6 +530,7 @@ void testEngineOwnsFxMappingAndAllSoundOffClearsTail()
 int main()
 {
     testGlobalBypassIsTransparent();
+    testGlobalBypassFadesWhilePlaying();
     testOffSlotsAreTransparent();
     testDigitalDelayTiming();
     testSyncedDelayUsesRuntimeTempo();

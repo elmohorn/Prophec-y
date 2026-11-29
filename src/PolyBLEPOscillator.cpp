@@ -186,8 +186,8 @@ void PolyBLEPOscillator::walk(const Shape& shape,
 
             const double m = height / width * scale;
             corner(m, stretch.place(reached), correction);
-            if (width < span) {
-                corner(-m, stretch.place(std::min(reached + width, span)), correction);
+            if (reached + width < span) {
+                corner(-m, stretch.place(reached + width), correction);
             } else {
                 closing_[index] = ClosingCorner{wrapPhase(at + width), -m};
             }

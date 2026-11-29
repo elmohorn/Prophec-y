@@ -28,6 +28,8 @@ void P6Engine::prepare(double sampleRate, int oversampleFactor)
     heldCount_ = 0;
     voiceDcL_ = {};
     voiceDcR_ = {};
+    rendered_ = false;
+    controlAlpha_ = -std::expm1(-1.0 / (0.005 * sampleRate_));
     distDcL_ = {};
     distDcR_ = {};
     channelPressure_ = 0.0;
@@ -77,8 +79,8 @@ void P6Engine::applyPatch(const P6PatchState& patch,
     const auto mapped = mapPatchToDSP(patch, calibration);
     params_ = mapped.voice;
     setPanSpread(mapped.panSpread);
-    programVolume_ = std::clamp(mapped.programVolume, 0.0, 1.0);
-    distortion_ = std::clamp(mapped.distortion, 0.0, 1.0);
+    setProgramVolume(mapped.programVolume);
+    setDistortion(mapped.distortion);
     effects_.setSettings(mapEffectsFromPatch(patch));
     slopAmount_ = std::clamp(mapped.slopAmount, 0.0, 1.0);
     slopMode_ = mapped.slopMode;
@@ -120,7 +122,8 @@ void P6Engine::setPanSpread(double amount01)
 
 void P6Engine::setProgramVolume(double amount01)
 {
-    programVolume_ = std::clamp(amount01, 0.0, 1.0);
+    if (std::isfinite(amount01))
+        programVolume_ = std::clamp(amount01, 0.0, 1.0);
 }
 
 void P6Engine::setMidiVolume(double amount01)
@@ -135,7 +138,8 @@ void P6Engine::setMidiVolume(double amount01)
 
 void P6Engine::setDistortion(double amount01)
 {
-    distortion_ = std::clamp(amount01, 0.0, 1.0);
+    if (std::isfinite(amount01))
+        distortion_ = std::clamp(amount01, 0.0, 1.0);
 }
 
 void P6Engine::setSlop(double amount01, SlopMode mode)
@@ -537,22 +541,40 @@ void P6Engine::updatePanGains() noexcept
     }
 }
 
-double P6Engine::applyCandidateDistortion(double x, DcBlockState& state) const
+double P6Engine::applyCandidateDistortion(double x, DistortionState& state) const
 {
-    if (distortion_ <= 0.0)
+    const double previous = state.previous;
+    state.previous = x;
+    if (currentDistortion_ == 0.0) {
+        state.dc = {};
         return x;
+    }
 
-    constexpr double knee = 20.0;
-    constexpr double rail = 2.0;
-    constexpr double asymmetry = 0.65;
-    const double k = distortion_ * knee;
-    const double bias = x < 0.0 ? asymmetry : 1.0;
-    const double y = x * (1.0 + k) / (1.0 + k * bias * std::abs(x) / rail);
-
-    const double hp = y - state.x1 + dcBlockA_ * state.y1;
-    state.x1 = y;
-    state.y1 = hp;
-    return hp;
+    const double k = currentDistortion_ * 20.0;
+    const auto coefficient = [k](double input) { return k * (input < 0.0 ? 0.325 : 0.5); };
+    const auto transfer = [&](double input) {
+        return input * (1.0 + k) / (1.0 + coefficient(input) * std::abs(input));
+    };
+    const auto primitive = [&](double input) {
+        const double magnitude = std::abs(input);
+        const double a = coefficient(input);
+        const double z = a * magnitude;
+        // Evaluate z - log(1 + z) without cancellation near zero.
+        const double integral = z < 1.e-4
+            ? magnitude * magnitude * (0.5 - z / 3.0 + z * z / 4.0)
+            : (z - std::log1p(z)) / (a * a);
+        return (1.0 + k) * integral;
+    };
+    // Average the nonlinear transfer between samples. Fade into exact dry
+    // near zero drive so the half-sample averaging never colors bypass.
+    const double delta = x - previous;
+    const double shaped = std::abs(delta) < 1.e-5 * (1.0 + std::abs(x))
+        ? transfer(0.5 * (x + previous))
+        : (primitive(x) - primitive(previous)) / delta;
+    const double hp = shaped - state.dc.x1 + dcBlockA_ * state.dc.y1;
+    state.dc = {shaped, hp};
+    const double blend = std::min(1.0, k * 4.0);
+    return x + blend * (hp - x);
 }
 
 StereoSample P6Engine::process()
@@ -591,7 +613,14 @@ StereoSample P6Engine::process()
         if (--midiVolumeRemaining_ == 0)
             midiVolumeCurrent_ = midiVolume_;
     }
-    const double performanceGain = programVolume_ * midiVolumeCurrent_;
+    const auto smooth = [this](double current, double target) {
+        return !rendered_ || std::abs(current - target) < 1.e-8
+            ? target : current + controlAlpha_ * (target - current);
+    };
+    currentProgramVolume_ = smooth(currentProgramVolume_, programVolume_);
+    currentDistortion_ = smooth(currentDistortion_, distortion_);
+    rendered_ = true;
+    const double performanceGain = currentProgramVolume_ * midiVolumeCurrent_;
     out.left *= performanceGain;
     out.right *= performanceGain;
     if (insertCallback_ != nullptr && insertBeforeEffects_)

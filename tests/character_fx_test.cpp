@@ -54,6 +54,51 @@ int main()
         CHECK(std::abs(10. * std::log10(factoryPower / inputPower)) < .5);
         CHECK(std::abs(10. * std::log10(trimmedPower / factoryPower) + 6.) < .15);
     }
+    {
+        p6plugin::CharacterFx dryLevel, autoLevel;
+        dryLevel.prepare(48000.);
+        autoLevel.prepare(48000.);
+        p6plugin::CharacterState state;
+        state.type = 4;
+        dryLevel.setState(state);
+        state.autoLevel = true;
+        autoLevel.setState(state);
+        double uncorrectedPower = 0., correctedPower = 0.;
+        for (int n = 0; n < 50400; ++n) {
+            const double input = (n < 48000 ? .03 : .3)
+                * std::sin(6.283185307179586 * 997. * n / 48000.);
+            dryLevel.advanceRoute();
+            autoLevel.advanceRoute();
+            const auto a = dryLevel.process({input, input});
+            const auto b = autoLevel.process({input, input});
+            if (n >= 48000) {
+                uncorrectedPower += a.left * a.left;
+                correctedPower += b.left * b.left;
+            }
+        }
+        CHECK(correctedPower < 1.58 * uncorrectedPower); // Less than 2 dB added.
+    }
+    {
+        double energy[2]{};
+        for (int setting = 0; setting < 2; ++setting) {
+            p6plugin::CharacterFx fx;
+            fx.prepare(48000.);
+            p6plugin::CharacterState state;
+            state.type = 2;
+            state.custom[0][5] = 1.f;
+            if (setting == 1)
+                state.custom[0][0] = .9f;
+            fx.setState(state);
+            for (int n = 0; n < 48000; ++n) {
+                const double input = .25 * std::sin(6.283185307179586 * 997. * n / 48000.);
+                fx.advanceRoute();
+                const auto y = fx.process({input, input});
+                if (n >= 24000)
+                    energy[setting] += y.left * y.left;
+            }
+        }
+        CHECK(energy[1] > .5 * energy[0]); // High Drive cannot lose more than 3 dB here.
+    }
     // Hybrid compensation must not cancel the user's Output knob.
     {
         double energies[2]{};
@@ -271,7 +316,7 @@ int main()
         const double riseMs=1000.*(hi-lo)/sr;
         CHECK(riseMs>2.15&&riseMs<2.4);
     }
-    // The 4x Neon path has 48 samples of FIR latency plus 23 samples
+    // The 8x Neon path has 56 samples of FIR latency plus 15 samples
     // alignment. Its low-level impulse must arrive at the declared latency
     // (one extra sample is allowed for its intentional tone filter).
     for(double sr:{44100.,48000.,96000.,192000.}) {

@@ -10,6 +10,7 @@ void P6Voice::prepare(double sampleRate, std::uint32_t seed, int oversampleFacto
     hostSampleRate_ = std::max(8000.0, sampleRate);
     oversampleFactor_ = sanitizedOversampleFactor(oversampleFactor);
     sampleRate_ = hostSampleRate_ * static_cast<double>(oversampleFactor_);
+    controlAlpha_ = -std::expm1(-1.0 / (0.003 * sampleRate_));
     rng_ = seed ? seed : 1u;
 
     initialPhase1_ = phaseFromSeed(rng_ ^ 0x9e3779b9u);
@@ -35,6 +36,12 @@ void P6Voice::prepare(double sampleRate, std::uint32_t seed, int oversampleFacto
 void P6Voice::setParams(const VoiceParams& params)
 {
     params_ = params;
+    if (!active_) {
+        osc1Shape_ = params.osc1.shape;
+        osc2Shape_ = params.osc2.shape;
+        lowPassControl_ = params.lowPass.cutoffControl;
+        highPassControl_ = params.highPass.cutoffControl;
+    }
     ampEnv_.setTimes(params_.ampAttack, params_.ampDecay, params_.ampRelease);
     ampEnv_.setSustain(params_.ampSustain);
     filterEnv_.setTimes(params_.filterAttack, params_.filterDecay, params_.filterRelease);
@@ -315,8 +322,16 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
         f2 /= 64.0;
     f2 = std::max(0.01, f2);
 
+    const auto smooth = [this](double current, double target) {
+        return !active_ || std::abs(current - target) < 1.e-8
+            ? target : current + controlAlpha_ * (target - current);
+    };
+    osc1Shape_ = smooth(osc1Shape_, params_.osc1.shape);
+    osc2Shape_ = smooth(osc2Shape_, params_.osc2.shape);
+    lowPassControl_ = smooth(lowPassControl_, params_.lowPass.cutoffControl);
+    highPassControl_ = smooth(highPassControl_, params_.highPass.cutoffControl);
     osc2_.setFrequency(f2);
-    osc2_.setShape(params_.osc2.shape);
+    osc2_.setShape(osc2Shape_);
     osc2_.setMeanNormalizationAmount(params_.osc2.meanNormalizationAmount);
     const double lfoPw = params_.lfo.pulseWidth ? lfoSignal * params_.lfo.pulseWidthRange : 0.0;
     osc2_.setPulseWidth(std::clamp(params_.osc2.pulseWidth + lfoPw, 0.04, 0.96));
@@ -339,7 +354,7 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
         f1Base * std::pow(2.0, polySource * params_.polyMod.osc1FreqAmount));
 
     osc1_.setFrequency(f1);
-    out.osc1Shape = std::clamp(params_.osc1.shape + polySource * params_.polyMod.osc1ShapeAmount, 0.0, 1.0);
+    out.osc1Shape = std::clamp(osc1Shape_ + polySource * params_.polyMod.osc1ShapeAmount, 0.0, 1.0);
     osc1_.setShape(out.osc1Shape);
     osc1_.setMeanNormalizationAmount(params_.osc1.meanNormalizationAmount);
     out.osc1PulseWidth = std::clamp(params_.osc1.pulseWidth + lfoPw +
@@ -375,8 +390,12 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
     const double lpLfoSemi = params_.lfo.lowPass ? lfoSignal * params_.lfo.filterRangeSemitones : 0.0;
     const double hpAtSemi = params_.aftertouch.highPass ? pressure * params_.aftertouch.filterRangeSemitones : 0.0;
     const double lpAtSemi = params_.aftertouch.lowPass ? pressure * params_.aftertouch.filterRangeSemitones : 0.0;
-    const double hpHz = filterCutoffHz(params_.highPass, true, out.filterEnvelope, polySource, hpLfoSemi, hpAtSemi);
-    const double lpHz = filterCutoffHz(params_.lowPass, false, out.filterEnvelope, polySource, lpLfoSemi, lpAtSemi);
+    auto hp = params_.highPass;
+    auto lp = params_.lowPass;
+    hp.cutoffControl = highPassControl_;
+    lp.cutoffControl = lowPassControl_;
+    const double hpHz = filterCutoffHz(hp, true, out.filterEnvelope, polySource, hpLfoSemi, hpAtSemi);
+    const double lpHz = filterCutoffHz(lp, false, out.filterEnvelope, polySource, lpLfoSemi, lpAtSemi);
     out.highPassCutoffHz = hpHz;
     out.lowPassCutoffHz = lpHz;
 
