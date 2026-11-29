@@ -6,7 +6,7 @@
 
 namespace p6plugin {
 inline constexpr const char* kMasterOutputID="wrapper_master_output_db";
-inline constexpr float kNewMasterDb=-18.f;
+inline constexpr float kNewMasterDb=-29.f;
 struct OutputReadings {
     std::array<float,2> peak{},rms{},prePeak{};
     unsigned clips{}; // bits 0/1 final L/R, 2/3 pre-master L/R
