@@ -41,6 +41,43 @@ float foldNeon(daisysp::Wavefolder& folder, float voltage, float foldRate) noexc
     const float phase = 1.f + (magnitude - 1.f) * foldRate;
     return folder.Process(std::copysign(phase, voltage));
 }
+
+// Integral of the odd, piecewise-linear fold. The triangle has a zero
+// mean over four phase units, so its primitive repeats every period.
+double neonPrimitive(double voltage, double foldRate) noexcept
+{
+    const double magnitude = std::abs(voltage);
+    if (magnitude <= 1.)
+        return .5 * magnitude * magnitude;
+
+    const double phase = 1. + (magnitude - 1.) * foldRate;
+    const double position = phase - 4. * std::floor(phase * .25);
+    double integral;
+    if (position <= 1.) {
+        integral = .5 * position * position;
+    } else if (position <= 3.) {
+        const double distance = position - 1.;
+        integral = .5 + distance - .5 * distance * distance;
+    } else {
+        const double distance = 4. - position;
+        integral = .5 * distance * distance;
+    }
+    return .5 + (integral - .5) / foldRate;
+}
+
+float foldNeonAntialiased(daisysp::Wavefolder& folder, float current, float previous,
+                         float foldRate) noexcept
+{
+    const double delta = static_cast<double>(current) - previous;
+    const float midpoint = static_cast<float>((static_cast<double>(current) + previous) * .5);
+    if (std::abs(current) <= 1.f && std::abs(previous) <= 1.f)
+        return midpoint;
+    if (std::abs(delta) <= 1.e-5)
+        return foldNeon(folder, midpoint, foldRate);
+
+    return static_cast<float>((neonPrimitive(current, foldRate) -
+                               neonPrimitive(previous, foldRate)) / delta);
+}
 }
 struct CustomCharacter::Impl {
     dspark::Oversampling<float,2> os{2,dspark::Oversampling<float,2>::Quality::High};
@@ -51,7 +88,7 @@ struct CustomCharacter::Impl {
     struct Channel {
         daisysp::Svf filter;daisysp::DcBlock dc;daisysp::Wavefolder folder;
         std::array<float,6> dispersion{};
-        float envelope{},conduction{},tone{},hold{};bool lit{};
+        float envelope{},conduction{},tone{},hold{},neonPreviousInput{};bool lit{};
     };
     std::array<Channel,2> channels;
     std::array<p6::StereoSample,512> pad{};std::size_t write{};int delay{},neonDelay{};std::uint32_t tick{},scopeTick{};
@@ -78,7 +115,7 @@ void CustomCharacter::prepare(double rate,int latency)
 void CustomCharacter::reset() noexcept
 {
     auto& p=*p_;p.highRate=p.rate*2.;p.os.reset();p.neonOs.reset();p.spring.invalidateRealtimeState();p.pad.fill({});p.write=0;p.tick=0;p.scopeTick=0;p.first=true;p.tapPower={};p.conductionMean=p.foldMean=0;p.actualCutoff={};p.scopePower={};p.scopeChannel=0;p.input={};p.wet={};p.scope=0;
-    for(auto& c:p.channels){c.filter.Init(static_cast<float>(p.highRate));c.filter.SetDrive(.25f);c.dc.Init(static_cast<float>(p.highRate));c.folder.Init();c.dispersion={};c.envelope=c.conduction=c.tone=c.hold=0;c.lit=false;}
+    for(auto& c:p.channels){c.filter.Init(static_cast<float>(p.highRate));c.filter.SetDrive(.25f);c.dc.Init(static_cast<float>(p.highRate));c.folder.Init();c.dispersion={};c.envelope=c.conduction=c.tone=c.hold=c.neonPreviousInput=0;c.lit=false;}
 }
 float CustomCharacter::neonTransfer(float x,const std::array<float,7>& v) noexcept
 {
@@ -122,7 +159,13 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
             p.toneAlpha=pole(500.f*std::pow(36.f,v[4]),p.highRate);p.output=gain(-24.f+36.f*v[6]);
             p.foldRate=neonFoldRate(v[1]);p.symmetry=(2.f*v[2]-1.f)*.7f;p.bias=(2.f*v[3]-1.f)*.35f;
             p.responseAlpha=1.f-std::exp(static_cast<float>(-1./(p.highRate*(.01+.29*v[3]))));
-            if(type==4)for(auto& c:p.channels)c.filter.SetRes(.1f+.8f*v[1]);
+            if (type == 4) {
+                // Keep the factory range intact and round off the top of the control.
+                const float upper = std::max(0.f, (v[1] - .55f) / .45f);
+                const float resonance = .1f + .8f * v[1] - .15f * upper * upper;
+                for (auto& channel : p.channels)
+                    channel.filter.SetRes(resonance);
+            }
         }
         std::array<float,2> samples{up.getChannel(0)[n],up.getChannel(1)[n]};
         float conductionTarget=0.f,foldTarget=0.f;
@@ -172,7 +215,10 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
                 channel.filter.Process(std::tanh(1.5f*x));y=channel.dc.Process(channel.filter.Low())*p.output;
             } else if(type==5) {
                 const float voltage = neonVoltage(x, p.drive, p.symmetry, p.bias);
-                y = foldNeon(channel.folder, voltage, p.foldRate);
+                // Evaluate both samples with the same curve during automation.
+                const float previous = neonVoltage(channel.neonPreviousInput, p.drive, p.symmetry, p.bias);
+                y = foldNeonAntialiased(channel.folder, voltage, previous, p.foldRate);
+                channel.neonPreviousInput = x;
                 foldTarget = std::max(foldTarget, std::abs(voltage) > 1.f ? 1.f : 0.f);
                 channel.tone+=p.toneAlpha*(y-channel.tone);y=channel.dc.Process(channel.tone)*p.output;
             }

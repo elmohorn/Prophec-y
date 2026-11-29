@@ -225,6 +225,38 @@ int main()
             previousKnee = knee;
         }
     }
+    // A coherent high-drive tone exposes reflected energy between harmonics.
+    {
+        constexpr int rate = 48000, frequency = 4001;
+        constexpr double tau = 6.283185307179586;
+        p6plugin::CustomCharacter neon;
+        neon.prepare(rate, 71);
+        auto controls = p6plugin::kCustomDefaults[3];
+        controls[0] = controls[1] = .8f;
+        controls[4] = 1.f;
+        std::array<double, rate / (2 * frequency)> sine{}, cosine{};
+        double power = 0., mean = 0.;
+        for (int n = -rate / 4; n < rate; ++n) {
+            const double phase = tau * frequency * n / rate;
+            const double x = .3 * std::sin(phase);
+            const double y = neon.process({x, x}, 5, controls).left;
+            if (n < 0)
+                continue;
+            power += y * y;
+            mean += y;
+            for (std::size_t i = 0; i < sine.size(); ++i) {
+                const double harmonicPhase = phase * static_cast<double>(i + 1);
+                sine[i] += y * std::sin(harmonicPhase);
+                cosine[i] += y * std::cos(harmonicPhase);
+            }
+        }
+        double harmonicPower = 0.;
+        for (std::size_t i = 0; i < sine.size(); ++i)
+            harmonicPower += 2. * (sine[i] * sine[i] + cosine[i] * cosine[i]) / rate;
+        const double acPower = power - mean * mean / rate;
+        CHECK(acPower > 1.);
+        CHECK((acPower - harmonicPower) / acPower < .00032); // about -35 dB
+    }
     // Measure a physical 10%-to-90% envelope rise after the real
     // oversampler, at the same step level and duration for every rate.
     for(double sr:{44100.,48000.,96000.,192000.}) {
