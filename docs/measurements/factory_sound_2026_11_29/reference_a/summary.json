@@ -1,0 +1,97 @@
+{
+  "profile": "ReferenceA09",
+  "sample_rate": 48000,
+  "oversampling": 2,
+  "master_db": -29,
+  "baseline_seconds": 1,
+  "chain_seconds": 2,
+  "baseline": {
+    "cases": 1500,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "155",
+      "name": "Sequentializer",
+      "voices": "6",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-7.46532",
+      "rms_dbfs": "-22.899",
+      "mono_loss_db": "-0.230177",
+      "dc": "-3.26621e-05",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "274",
+      "name": "Orbital Car Wash",
+      "voices": "3",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-29.5053",
+      "rms_dbfs": "-41.3489",
+      "mono_loss_db": "-17.2002",
+      "dc": "-2.70132e-06",
+      "finite": "1"
+    },
+    "silent_presets": [
+      [
+        209,
+        "Plick-Plock"
+      ],
+      [
+        451,
+        "P5 51"
+      ],
+      [
+        456,
+        "P5 56"
+      ],
+      [
+        481,
+        "Brainscanners"
+      ],
+      [
+        486,
+        "Zapp"
+      ]
+    ]
+  },
+  "chain": {
+    "cases": 1536,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "462",
+      "name": "Texture Pad",
+      "voices": "6",
+      "velocity": "0.25",
+      "unison": "0",
+      "device": "6",
+      "position": "1",
+      "peak_dbfs": "-5.97427",
+      "rms_dbfs": "-19.843",
+      "mono_loss_db": "-0.6507",
+      "dc": "0.000247575",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "316",
+      "name": "Higher thanthe Sweep",
+      "voices": "6",
+      "velocity": "0.25",
+      "unison": "0",
+      "device": "6",
+      "position": "1",
+      "peak_dbfs": "-10.9713",
+      "rms_dbfs": "-22.5095",
+      "mono_loss_db": "-12.1115",
+      "dc": "-2.40833e-05",
+      "finite": "1"
+    },
+    "silent_presets": []
+  }
+}

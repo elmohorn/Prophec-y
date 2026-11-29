@@ -148,6 +148,8 @@ add_executable(p6_character_benchmark tools/character_benchmark.cpp)
 target_link_libraries(p6_character_benchmark PRIVATE p6character)
 
 add_executable(p6_character_level_matrix tools/character_level_matrix.cpp)
+add_executable(p6_factory_sound_audit tools/factory_sound_audit.cpp)
+target_link_libraries(p6_factory_sound_audit PRIVATE p6character p6core)
 target_link_libraries(p6_character_level_matrix PRIVATE p6character)
 
 add_executable(p6_render tools/render_patch.cpp)

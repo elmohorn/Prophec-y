@@ -1,0 +1,76 @@
+{
+  "profile": "Default",
+  "sample_rate": 48000,
+  "oversampling": 2,
+  "master_db": -29,
+  "baseline_seconds": 1,
+  "chain_seconds": 2,
+  "baseline": {
+    "cases": 1500,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "490",
+      "name": "Alien Rainforest",
+      "voices": "6",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-4.84208",
+      "rms_dbfs": "-17.8693",
+      "mono_loss_db": "-11.6727",
+      "dc": "-0.000522982",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "274",
+      "name": "Orbital Car Wash",
+      "voices": "1",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-32.941",
+      "rms_dbfs": "-45.2773",
+      "mono_loss_db": "-17.7251",
+      "dc": "-5.17244e-06",
+      "finite": "1"
+    },
+    "silent_presets": []
+  },
+  "chain": {
+    "cases": 1536,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "490",
+      "name": "Alien Rainforest",
+      "voices": "1",
+      "velocity": "0.25",
+      "unison": "1",
+      "device": "6",
+      "position": "1",
+      "peak_dbfs": "-3.6674",
+      "rms_dbfs": "-15.7947",
+      "mono_loss_db": "-9.29615",
+      "dc": "-0.000477384",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "490",
+      "name": "Alien Rainforest",
+      "voices": "6",
+      "velocity": "0.25",
+      "unison": "0",
+      "device": "6",
+      "position": "0",
+      "peak_dbfs": "-4.60924",
+      "rms_dbfs": "-16.3405",
+      "mono_loss_db": "-12.9571",
+      "dc": "-0.000289699",
+      "finite": "1"
+    },
+    "silent_presets": []
+  }
+}
