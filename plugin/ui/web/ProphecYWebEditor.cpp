@@ -29,6 +29,7 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
     auto options=juce::WebBrowserComponent::Options{}
         .withNativeIntegrationEnabled()
         .withEventListener("prophecyParameter",[this](juce::var v){handleParameter(v);})
+        .withEventListener("prophecyResetClips",[this](juce::var){processor_.resetOutputClips();})
         .withEventListener("prophecyGesture",[this](juce::var v){handleGesture(v);})
         .withEventListener("prophecyResize",[this](juce::var v){handleResize(v);})
         .withEventListener("prophecyPresetNavigate",[this](juce::var v){handlePresetNavigate(v);})
@@ -261,6 +262,8 @@ void ProphecYWebEditor::timerCallback()
     for(int nrpn:kFaderNrpn)append(nrpnId(nrpn));
     for(int nrpn:kSwitchNrpn)append(nrpnId(nrpn));
     append("wrapper_master_output_db");
+    append("wrapper_oversampling");
+    append(p6plugin::kMidiInputChannelID);
     append("wrapper_arp_hold");
     append("wrapper_arp_beat_sync");
     append("wrapper_clock_source");
@@ -311,11 +314,25 @@ void ProphecYWebEditor::timerCallback()
     else delete object;
     const auto levels=processor_.consumeOutputReadings();
     auto* meter=new juce::DynamicObject;
-    meter->setProperty("leftPeak",std::clamp(levels.peak[0],0.f,1.f));
-    meter->setProperty("rightPeak",std::clamp(levels.peak[1],0.f,1.f));
+    meter->setProperty("leftPeak",levels.peak[0]);
+    meter->setProperty("rightPeak",levels.peak[1]);
     meter->setProperty("leftRms",std::clamp(levels.rms[0],0.f,1.f));
     meter->setProperty("rightRms",std::clamp(levels.rms[1],0.f,1.f));
     meter->setProperty("clips",static_cast<int>(levels.clips));
+    meter->setProperty("activeOversampling",processor_.activeOversampling());
+    meter->setProperty("preMasterLeft",levels.prePeak[0]);
+    meter->setProperty("preMasterRight",levels.prePeak[1]);
+    juce::StringArray midiActivity;
+    for (const auto& event : processor_.recentMidiEvents()) {
+        if (!event.valid) continue;
+        juce::String line = juce::String("Ch ") + juce::String(event.channel) + " · ";
+        if (event.pitchBend) line += "Pitch bend";
+        else line += juce::String("CC ") + juce::String(event.controller);
+        line += juce::String(" · ") + juce::String(event.value);
+        if (event.filtered) line += " · filtered";
+        midiActivity.add(line);
+    }
+    meter->setProperty("midiActivity",midiActivity.joinIntoString("\n"));
     meter->setProperty("playStep",processor_.arpPlaybackStep());
     meter->setProperty("sequenceStep",processor_.sequencePlaybackStep());
     const auto c=processor_.characterTelemetry();

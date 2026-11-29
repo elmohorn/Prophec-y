@@ -1,5 +1,8 @@
 #include "p6/P6Engine.h"
 #include "p6/P6PatchState.h"
+#include "p6/NrpnCodec.h"
+#include "p6/ParameterRegistry.h"
+#include <stdexcept>
 
 #include <algorithm>
 #include <array>
@@ -16,7 +19,10 @@ using Clock = std::chrono::steady_clock;
 
 void setRaw(p6::P6PatchState& patch, std::uint16_t id, std::uint16_t raw)
 {
-    patch.rawParameters.push_back({id, raw, 0.0f, true});
+    const auto* info = p6::findProgramParameter(id);
+    if (!info || raw < info->minimum || raw > info->maximum)
+        throw std::invalid_argument("Invalid benchmark NRPN");
+    p6::applyRawNrpn(patch, {id, raw});
 }
 
 p6::P6PatchState benchmarkPatch(bool effectsOn)
@@ -28,16 +34,15 @@ p6::P6PatchState benchmarkPatch(bool effectsOn)
     setRaw(patch, 2, 110);
     setRaw(patch, 3, 155);
     setRaw(patch, 4, 127);
-    setRaw(patch, 5, 1);
-    setRaw(patch, 8, 28);
-    setRaw(patch, 10, 92);
-    setRaw(patch, 11, 188);
-    setRaw(patch, 12, 110);
-    setRaw(patch, 13, 1);
-    setRaw(patch, 14, 55);
-    setRaw(patch, 15, 100);
-    setRaw(patch, 16, 90);
-    setRaw(patch, 17, 25);
+    setRaw(patch, 5, 24);
+    setRaw(patch, 6, 128);
+    setRaw(patch, 7, 110);
+    setRaw(patch, 8, 92);
+    setRaw(patch, 9, 188);
+    setRaw(patch, 10, 0);
+    setRaw(patch, 11, 1);
+    setRaw(patch, 27, 90);
+    setRaw(patch, 32, 25);
     setRaw(patch, 45, 118);
     setRaw(patch, 46, 155);
     setRaw(patch, 49, 42);
@@ -135,13 +140,15 @@ Result runScenario(const Scenario& scenario)
 
 int main()
 {
-    constexpr std::array<Scenario, 9> scenarios{{
+    constexpr std::array<Scenario, 11> scenarios{{
         {"48k_1x_1voice_dry", 48000.0, 1, 1, false, 64},
         {"48k_2x_1voice_dry", 48000.0, 2, 1, false, 64},
         {"48k_2x_6voice_dry", 48000.0, 2, 6, false, 64},
         {"48k_2x_6voice_pan", 48000.0, 2, 6, false, 64, 1.0},
         {"48k_2x_6voice_fx", 48000.0, 2, 6, true, 64},
         {"48k_4x_6voice_fx", 48000.0, 4, 6, true, 64},
+        {"48k_2x_6voice_fx_128", 48000.0, 2, 6, true, 128},
+        {"48k_4x_6voice_fx_128", 48000.0, 4, 6, true, 128},
         {"96k_1x_6voice_fx", 96000.0, 1, 6, true, 64},
         {"96k_2x_6voice_dry", 96000.0, 2, 6, false, 64},
         {"96k_2x_6voice_fx", 96000.0, 2, 6, true, 64},

@@ -21,6 +21,28 @@ await page.addInitScript(() => {
 try {
   await page.goto(pathToFileURL(resolve('plugin/ui/web/ProphecY_v3_0.html')).href);
   await page.waitForFunction(() => window.__nativeEvents?.some(e => e.name === 'prophecyReady'), { timeout: 15000 });
+  const glass = page.locator('prophecy-glass-panel');
+  await page.evaluate(() => {
+    window.__nativeListeners.prophecyHostState({
+      wrapper_oversampling: 2/3, wrapper_midi_input_channel: 3/16,
+    });
+    window.__nativeListeners.prophecyTelemetry({ clips: 12, activeOversampling: 2, leftPeak: 0 });
+  });
+  assert.equal(await glass.locator('#clip-reset').textContent(), 'PRE-MASTER CLIP');
+  assert.equal(await glass.locator('#clip-reset').isVisible(), true);
+  await glass.locator('#clip-reset').click();
+  assert.equal(await page.evaluate(() => window.__nativeEvents.some(e => e.name === 'prophecyResetClips')), true);
+  await glass.locator('[data-page="MENU"]').click();
+  assert.equal(await glass.locator('#glass-quality').inputValue(), '2');
+  assert.match(await glass.locator('#glass-active-quality').textContent(), /Active: 2×.*4×/);
+  await glass.locator('[data-page="MIDI"]').click();
+  assert.equal(await glass.locator('#glass-menu').isVisible(), false);
+  assert.equal(await glass.locator('#glass-midi-channel').inputValue(), '3');
+  await glass.locator('#glass-midi-channel').selectOption('5');
+  assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
+    e.name === 'prophecyParameter' && e.payload.id === 'wrapper_midi_input_channel' && e.payload.value === 5/16)), true);
+  await glass.locator('[data-page="MIDI"]').click();
+  await page.evaluate(() => { window.__nativeEvents.length = 0; });
   assert.equal(await page.locator('.knob-slot').count(), 39);
   assert.equal(await page.locator('.tactile-btn').count(), 25);
   assert.equal(await page.locator('body').evaluate(el => el.classList.contains('juce-hosted')), true);

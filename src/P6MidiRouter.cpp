@@ -25,6 +25,13 @@ bool isSupportedProgramNrpn(std::uint16_t nrpn)
 
 int P6MidiRouter::rawValueFor(const P6PatchState& patch, std::uint16_t nrpn, int fallback)
 {
+    SequenceNrpnAddress sequence{};
+    if (sequenceAddressForNrpn(nrpn, sequence)) {
+        const auto offset = P6Sequence::kPayloadOffset + sequence.track * P6Sequence::kBytesPerTrack
+                          + (sequence.velocity ? P6Sequence::kSteps : 0) + sequence.step;
+        const int value = patch.rawPayload[offset];
+        return sequence.velocity ? value & 0x7f : value;
+    }
     for (const auto& raw : patch.rawParameters)
         if (raw.id == nrpn)
             return static_cast<int>(raw.raw);

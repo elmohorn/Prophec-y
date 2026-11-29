@@ -42,7 +42,9 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    // Two serial 1 s delays at maximum feedback (.92) can each take
+    // about 83 seconds to decay by 60 dB, in addition to the voice release.
+    double getTailLengthSeconds() const override { return 180.0; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -92,6 +94,7 @@ public:
     void selectCharacterType(int);
     unsigned characterTelemetryRevision() const noexcept { return characterTelemetryMailbox_.revision(); }
     p6plugin::OutputReadings consumeOutputReadings() noexcept;
+    int activeOversampling() const noexcept { return activeOversampling_.load(std::memory_order_relaxed); }
     void resetOutputClips() noexcept { outputClips_.store(0,std::memory_order_relaxed); }
     unsigned outputRevision() const noexcept { return outputRevision_.load(std::memory_order_relaxed); }
     int arpPlaybackStep() const noexcept { return arpPlaybackStep_.load(std::memory_order_relaxed); }
@@ -135,6 +138,7 @@ private:
     void handleMidiMessage (const juce::MidiMessageMetadata& metadata);
     void timerCallback() override;
     void queueNrpnMirror (p6::NrpnUpdate update) noexcept;
+    void drainSequenceNrpnToCanonical(); // Requires patchLock_.
     void drainPendingNrpnToCanonical (bool mirrorHost);
     void clearPendingNrpn() noexcept;
     p6::MapperCalibration selectedCalibration() const;
@@ -207,7 +211,7 @@ private:
 
     // Cached wrapper-only controls. Hardware-program bytes remain canonical in
     // patch_; these values intentionally live outside the SysEx payload.
-    int oversampling_{2};
+    std::atomic<int> activeOversampling_{0};
     ClockSource clockSource_{ClockSource::Host};
     bool midiStartStop_{true};
     bool arpHold_{};

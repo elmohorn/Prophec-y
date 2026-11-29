@@ -57,7 +57,7 @@ int main()
     std::thread saver([&]{saveStarted.store(true,std::memory_order_release);processor.getStateInformation(saved);saveFinished.store(true,std::memory_order_release);});
     while(!saveStarted.load(std::memory_order_acquire))std::this_thread::yield();
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    const bool coherentBefore=audioMatchesOldState && type==0 && observedGain>0.f && std::abs(observedGain-std::pow(10.f,-18.f/20.f))<.001f;
+    const bool coherentBefore=audioMatchesOldState && type==0 && observedGain>0.f && std::abs(observedGain-std::pow(10.f,p6plugin::kNewMasterDb/20.f))<.001f;
     const bool saveWaited=!saveFinished.load(std::memory_order_acquire);
     pause.proceed.store(true,std::memory_order_release);restore.join();saver.join();selector->removeListener(&pause);
     p6plugin::WrapperState savedState;const bool savedOk=p6plugin::decodeState({static_cast<const std::uint8_t*>(saved.getData()),saved.getSize()},savedState);
@@ -90,6 +90,32 @@ int main()
         competingWritersCoherent=competingWritersCoherent&&(matchesA||matchesB);
     }
     std::cout<<"24 competing-writer rounds: "<<(competingWritersCoherent?"coherent":"mixed state observed")<<'\n';
+    P6AudioProcessor sequencer;
+    sequencer.prepareToPlay(48000,128);
+    const auto sendSequenceNote = [&](int note) {
+        midi.clear();
+        for (const auto& [cc,value] : std::array<std::pair<int,int>,4>{{{99,2},{98,0},{6,0},{38,note}}})
+            midi.addEvent(juce::MidiMessage::controllerEvent(1,cc,value),0);
+        sequencer.processBlock(audio,midi);
+        midi.clear();
+    };
+    sendSequenceNote(60);
+    const bool edited = sequencer.editSequenceCell(0,0,72,100);
+    const bool uiWon = sequencer.sequenceSnapshot().tracks[0][0].noteRaw == 72;
+    sendSequenceNote(65);
+    const bool midiWon = p6::decodeSequence(sequencer.presetSnapshot().patch).tracks[0][0].noteRaw == 65;
+    auto qualityState=sequencer.presetSnapshot();
+    qualityState.extras[0]=2; // saved 4× quality
+    const auto qualityBytes=p6plugin::encodeState(qualityState);
+    sequencer.setStateInformation(qualityBytes.data(),static_cast<int>(qualityBytes.size()));
+    sequencer.processBlock(audio,midi);
+    const bool deferredQuality=sequencer.activeOversampling()==2 && sequencer.presetSnapshot().extras[0]==2;
+    sequencer.releaseResources();
+    sequencer.prepareToPlay(48000,128);
+    const bool appliedQuality=sequencer.activeOversampling()==4;
+    sequencer.releaseResources();
+    std::cout<<"Oversampling restoration: "<<(deferredQuality&&appliedQuality?"verified":"failed")<<'\n';
+    std::cout<<"Sequence edit ordering: "<<(edited&&uiWon&&midiWon?"verified":"failed")<<'\n';
     processor.releaseResources();reference.releaseResources();
-    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent?0:1;
+    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality?0:1;
 }

@@ -20,4 +20,29 @@ for(int rate:{44100,48000,96000,192000,384000}){p6plugin::CharacterFx f;f.prepar
  v.bypass=true;fx.setState(v);for(int i=0;i<96000;i++){fx.advanceRoute();fx.process({0,0});}
  v.bypass=false;fx.setState(v);double peak=0;for(int i=0;i<24000;i++){fx.advanceRoute();auto x=fx.process({0,0});peak=std::max(peak,std::abs(x.left));}assert(peak<1e-7);
 }
+// Auto Level applies linked gain and must preserve the stopped rotor's stereo correction.
+{
+    p6plugin::CharacterFx dryLevel, autoLevel;
+    dryLevel.prepare(48000);
+    autoLevel.prepare(48000);
+    p6plugin::CharacterState settings;
+    settings.type=6;
+    settings.rotary={0,0,.5f,1,.5f};
+    dryLevel.setState(settings);
+    settings.autoLevel=true;
+    autoLevel.setState(settings);
+    double difference=0, energy=0;
+    for (int i=0;i<48000*6;++i) {
+        const double input=.1*std::sin(6.283185307179586*350*i/48000.);
+        dryLevel.advanceRoute();
+        autoLevel.advanceRoute();
+        const auto a=dryLevel.process({input,input});
+        const auto b=autoLevel.process({input,input});
+        if (i>=48000*5) {
+            difference+=std::abs(a.left*b.right-a.right*b.left);
+            energy+=std::abs(a.left*b.right)+std::abs(a.right*b.left);
+        }
+    }
+    assert(energy>1. && difference/energy<1.e-6);
+}
 }

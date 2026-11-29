@@ -206,7 +206,6 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
         out.right*=correction;
         if(p.levelAmount==0.)
             p.resetLevel();
-            p.resetRotaryCorrection();
     }
     const double dl=out.left-dry.left, dr=out.right-dry.right;
     p.inputPower+=p.meterAlpha*(.5*(x.left*x.left+x.right*x.right)-p.inputPower);

@@ -1161,6 +1161,13 @@ prophecy-glass-panel{display:block;width:470px;height:760px;min-width:470px;min-
 .master-pointer{position:absolute;top:4px;left:calc(50% - 3px);width:6px;height:28px;border-radius:3px;background:linear-gradient(90deg,#990c0c,#ff4b44 50%,#ffb3a7);box-shadow:0 0 4px #f52627a9,inset 0 1px 1px #ffb2b2;transform-origin:3px 69px;transform:rotate(var(--angle,0deg))}
 .master-shell:hover .master-face{filter:brightness(1.05)}.master-shell:focus-visible .master-face{outline:1px solid #8bd9e9;outline-offset:4px}
 .knob-hud{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:11px 'Courier New',monospace;color:#a3e7ef;opacity:0;transition:opacity .18s}.master-area.dragging .knob-hud{opacity:1}
+.bottom{position:relative}
+.glass-settings{position:absolute;z-index:12;bottom:100%;left:0;right:0;padding:12px;background:#111820;color:#b9c8d4;border:1px solid #536475;border-radius:6px;font:11px system-ui}
+.glass-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.glass-settings label+label{margin-top:8px}
+.glass-settings select,.glass-clip{color:inherit;background:#202b36;border:1px solid #536475;border-radius:4px;padding:3px 6px}
+.glass-settings output{display:block;margin-top:8px;white-space:pre-line}
+.glass-clip{color:#ff9d83;white-space:nowrap;cursor:pointer}
 .bottom{border-top:1px solid #9ca6ae3a;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:12px;padding:11px 3px 0}.capacitive{background:none;border:0;color:#aeb3b9;cursor:pointer;font-size:12px;font-weight:400;letter-spacing:1.5px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-shadow:0 1px 2px #000}.capacitive .under{height:4px;width:70%;border-radius:4px;background:#3a4149;box-shadow:inset 0 1px 2px #000}.capacitive.active{color:#f2d0d0}.capacitive.active .under{background:linear-gradient(180deg,#ff7b70,#ed272d);box-shadow:0 0 7px #f52228,0 0 15px #f522286e}.capacitive:hover{color:#fff}
 .statusline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;color:#79818c;font-size:10px;letter-spacing:.4px}.statusline code{font-family:monospace;color:#b3bcc8}
 @media(max-width:1080px){.stage{gap:20px}.ref-image{width:390px}}@media(max-width:930px){.stage{flex-direction:column;align-items:center}.reference-wrap{order:2}.ref-image{width:470px}.page{padding:20px 8px}.page-top{padding-left:8px;padding-right:8px}.hardware{max-width:calc(100vw - 20px);transform-origin:top center}}
@@ -1261,11 +1268,20 @@ prophecy-glass-panel{display:block;width:470px;height:760px;min-width:470px;min-
 <div class="parameter-note" id="parameter-note">OUTPUT LEVEL</div>
 </div>
 </div>
-<div class="display-foot"><span id="display-foot-left">MODULATION MONITOR</span><span class="display-dots"><i class="on"></i><i></i><i></i></span><span id="display-foot-right">TAP VIEW TO CYCLE</span></div>
+<div class="display-foot"><span id="display-foot-left">MODULATION MONITOR</span><span class="display-dots"><i class="on"></i><i></i><i></i></span><button type="button" id="clip-reset" class="glass-clip" hidden title="Clear clipping indicators">CLIP</button><span id="display-foot-right">TAP VIEW TO CYCLE</span></div>
 </section>
 <div aria-label="Pantalla OLED independiente de presets" class="preset oled-strip"><div class="preset-header"><span>PRESET</span><span id="bank-label">BANK A · 001</span></div><div class="preset-main"><button aria-label="Preset anterior" class="nav" id="prev">◀</button><div class="preset-name" id="preset-name">Church Organ AB</div><button aria-label="Preset siguiente" class="nav" id="next">▶</button></div></div>
 <div class="master-area" id="master-area"><span class="master-label">MASTER</span><svg aria-hidden="true" class="master-ticks" id="ticks" viewbox="0 0 224 224"></svg><div aria-label="Master level" aria-valuemax="100" aria-valuemin="0" aria-valuenow="50" class="master-shell" id="master" role="slider" tabindex="0"><div class="master-grip"></div><div class="master-face"><div class="master-pointer"></div></div></div><span class="knob-hud" id="hud">50%</span></div>
-<div class="bottom"><button class="capacitive active" data-page="PRESETS">PRESETS<span class="under"></span></button><button class="capacitive" data-page="MIDI">MIDI<span class="under"></span></button><button class="capacitive" data-page="MENU">MENU<span class="under"></span></button></div></div></div></div></template>
+<div class="bottom">
+<div id="glass-midi" class="glass-settings" hidden>
+  <label>MIDI input <select id="glass-midi-channel"><option value="0">Omni</option></select></label>
+  <output id="glass-midi-activity">Waiting for MIDI activity</output>
+</div>
+<div id="glass-menu" class="glass-settings" hidden>
+  <label>Oversampling <select id="glass-quality"><option value="0">1×</option><option value="1">2×</option><option value="2">4×</option><option value="3">8×</option></select></label>
+  <output id="glass-active-quality"></output>
+</div>
+<button class="capacitive active" data-page="PRESETS">PRESETS<span class="under"></span></button><button class="capacitive" data-page="MIDI">MIDI<span class="under"></span></button><button class="capacitive" data-page="MENU">MENU<span class="under"></span></button></div></div></div></div></template>
 <script>
 function initializeGlass(root, host){
 const $=s=>root.querySelector(s);
@@ -1279,7 +1295,42 @@ function parameterFlash(name,value,unit,note,percent){if(overlayTimer)clearTimeo
 function showPreset(){ $('#preset-name').textContent=presets[preset];$('#bank-label').textContent='BANK A · '+String(preset+1).padStart(3,'0') }
 $('#prev').addEventListener('click',()=>{preset=(preset+presets.length-1)%presets.length;showPreset();parameterFlash('PRESET SELECTED',String(preset+1).padStart(3,'0'),'','BANK A · '+presets[preset],(preset+1)/presets.length*100)});
 $('#next').addEventListener('click',()=>{preset=(preset+1)%presets.length;showPreset();parameterFlash('PRESET SELECTED',String(preset+1).padStart(3,'0'),'','BANK A · '+presets[preset],(preset+1)/presets.length*100)});
-root.querySelectorAll('.capacitive').forEach(b=>b.addEventListener('click',()=>{root.querySelectorAll('.capacitive').forEach(x=>x.classList.toggle('active',x===b))}));
+const settings={MIDI:$('#glass-midi'),MENU:$('#glass-menu')};
+const midiChannel=$('#glass-midi-channel'), quality=$('#glass-quality');
+for(let channel=1;channel<=16;++channel) midiChannel.add(new Option(String(channel),String(channel)));
+let activeQuality=0;
+function showQuality(){
+  const requested=2**Number(quality.value);
+  $('#glass-active-quality').textContent=activeQuality
+    ? (requested===activeQuality ? 'Active: '+activeQuality+'×'
+       : 'Active: '+activeQuality+'× · '+requested+'× when the host restarts audio')
+    : requested+'× when audio starts';
+}
+function setParameter(id,value){
+  const bridge=window.ProphecYBridge;
+  if(!bridge?.enabled)return;
+  bridge.gesture(id,'begin');
+  bridge.setNormalized(id,value);
+  bridge.gesture(id,'end');
+}
+midiChannel.addEventListener('change',()=>setParameter('wrapper_midi_input_channel',Number(midiChannel.value)/16));
+quality.addEventListener('change',()=>{
+  setParameter('wrapper_oversampling',Number(quality.value)/3);
+  showQuality();
+});
+host.setSystemState=state=>{
+  if('wrapper_midi_input_channel' in state) midiChannel.value=String(Math.round(Number(state.wrapper_midi_input_channel)*16));
+  if('wrapper_oversampling' in state) quality.value=String(Math.round(Number(state.wrapper_oversampling)*3));
+  showQuality();
+};
+root.querySelectorAll('.capacitive').forEach(button=>button.addEventListener('click',()=>{
+  const page=button.dataset.page;
+  const panel=settings[page];
+  const open=panel?.hidden;
+  for(const [key,view] of Object.entries(settings))view.hidden=key!==page||!open;
+  root.querySelectorAll('.capacitive').forEach(item=>item.classList.toggle('active',item===button&&(!panel||open)));
+}));
+$('#clip-reset').addEventListener('click',()=>window.__JUCE__?.backend?.emitEvent('prophecyResetClips',{}));
 const ticks=$('#ticks');for(let i=0;i<=28;i++){let angle=(-132+i*264/28)*Math.PI/180;let r1=89,r2=i%7===0?99:95;let x1=112+Math.sin(angle)*r1,y1=112-Math.cos(angle)*r1,x2=112+Math.sin(angle)*r2,y2=112-Math.cos(angle)*r2;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1,y1,x2,y2,stroke:'#b9c1c7','stroke-width':i%7===0?'1.6':'.85',opacity:i%7===0?'.85':'.5'}))l.setAttribute(k,v);ticks.appendChild(l)}
 const master=$('#master'),area=$('#master-area');let val=50,startY=0,startVal=0,drag=false;
 function setVal(v,feedback=true){let next=Math.max(0,Math.min(100,Math.round(v)));if(next===val&&feedback)return;val=next;master.style.setProperty('--angle',(-132+val*2.64)+'deg');master.setAttribute('aria-valuenow',val);$('#hud').textContent=val+'%';if(feedback){parameterFlash('MASTER LEVEL',val,'%','OUTPUT LEVEL',val);if(window.ProphecYBridge?.enabled&&!window.ProphecYBridge.suppress)window.ProphecYBridge.setNormalized('wrapper_master_output_db',val/100);}}host.setMasterNormalized=v=>setVal(v*100,false);setVal(50,false);
@@ -1303,10 +1354,20 @@ host.enableLiveMeters=()=>{
   if(title)title.textContent='LIVE OUTPUT';
 };
 host.setOutputTelemetry=(d)=>{
+  const clips=Number(d?.clips)||0;
+  const reset=$('#clip-reset');
+  reset.hidden=clips===0;
+  reset.textContent=[clips&3?'OUTPUT CLIP':'',clips&12?'PRE-MASTER CLIP':''].filter(Boolean).join(' · ');
+  const pre=[Number(d?.preMasterLeft)||0,Number(d?.preMasterRight)||0];
+  if(clips&12) reset.title='Clear clipping indicators · pre-master L/R '+pre.map(x=>x>0?(20*Math.log10(x)).toFixed(1)+' dBFS':'—').join(' / ');
+  else reset.title='Clear clipping indicators';
+  activeQuality=Number(d?.activeOversampling)||0;
+  showQuality();
+  $('#glass-midi-activity').textContent=d?.midiActivity||'Waiting for MIDI activity';
   const levels=[Number(d?.leftPeak)||0,Number(d?.rightPeak)||0];
   const rms=[Number(d?.leftRms)||0,Number(d?.rightRms)||0];
   levels.forEach((level,j)=>{
-    const db=Math.max(-60,Math.min(0,20*Math.log10(Math.max(1e-6,level))));
+    const db=Math.max(-60,20*Math.log10(Math.max(1e-6,level)));
     const count=Math.max(0,Math.min(22,Math.round((db+48)/48*22)));
     [...ledRows[j].children].forEach((led,i)=>led.classList.toggle('on',i<count));
     $(j?'#db-r':'#db-l').textContent=db.toFixed(1);
@@ -1608,7 +1669,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
 <div class="seq-advanced" id="seq-advanced">
 <span class="mod-sub">ADVANCED PLAYBACK</span>
 <div class="arp-sliders" id="arp-sliders"></div>
-<span class="seq-advanced-caption">Prototype controls · no MIDI / DSP connection</span>
+<span class="seq-advanced-caption"></span>
 </div>
 </section>
 </main>
@@ -1638,7 +1699,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
 </aside>
 </div>
 </div>
-<div class="prototype-note">UI PROTOTYPE · NO DSP / MIDI CONNECTED</div>
+
 <script>
 (function() {
   // Visual component adapters follow the options and material system of
@@ -2969,7 +3030,8 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
         slot.dataset.val=(v*100).toFixed(2);slot._knob?.setValue(v);});
       faderIds.forEach((id,i)=>{if(id in state)window.__prophecyFaderObjects?.[i]?.setValue(clamp(state[id]));});
       switchIds.forEach((id,i)=>{if(id in state)buttons[i]?.classList.toggle('on',Number(state[id])>=.5);});
-      if('wrapper_master_output_db' in state)window.prophecyGlass?.setMasterNormalized?.(clamp(state.wrapper_master_output_db));
+      window.prophecyGlass?.setSystemState?.(state);
+    if('wrapper_master_output_db' in state)window.prophecyGlass?.setMasterNormalized?.(clamp(state.wrapper_master_output_db));
       nativeTypeIds.forEach((id,i)=>{
         if(!(id in state))return;
         const raw=Math.round(clamp(state[id])*nativeTypeMax[i]);
@@ -3317,6 +3379,7 @@ function attachGlass(){
   root.append(plane);
  }
  root.querySelector('.capacitive[data-page="PRESETS"]')?.addEventListener('click',()=>setOpen(!drawer.classList.contains('open')));
+ root.querySelectorAll('.capacitive:not([data-page="PRESETS"])').forEach(button=>button.addEventListener('click',()=>setOpen(false)));
 }
 if(glass?.shadowRoot?.querySelector('.hardware'))attachGlass();
 else glass?.addEventListener('glass-ready',attachGlass,{once:true});

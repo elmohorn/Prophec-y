@@ -44,16 +44,19 @@ jobs:
           }
       - name: Configure JUCE WebView2 VST3
         shell: pwsh
-        run: cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DP6_BUILD_PLUGIN=ON -DP6_FETCH_JUCE=ON -DP6_USE_WEB_UI=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:RUNNER_TEMP/webview2"
+        run: cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DP6_BUILD_PLUGIN=ON -DP6_FETCH_JUCE=ON -DP6_USE_WEB_UI=ON -DP6_BUILD_UI_SMOKE=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:RUNNER_TEMP/webview2"
       - name: Compile WebView2 VST3
         shell: pwsh
         run: cmake --build build-web --config Release --target P6CorePlugin_VST3 --parallel 2
       - name: Compile DSP and state regression tests
         shell: pwsh
-        run: cmake --build build-web --config Release --target p6core_tests p6_control_contract_tests p6_realtime_contract_tests p6_plugin_state_tests p6_character_tests p6_rotary_integration_tests p6_rotary_motion_tests p6_preset_bank_tests p6_arp_state_tests --parallel 2
-      - name: Run DSP and state regression tests
+        run: cmake --build build-web --config Release --parallel 2
+      - name: Run all registered suites
         shell: pwsh
-        run: ctest --test-dir build-web -C Release --output-on-failure -R "^(p6core_tests|p6_control_contract_tests|p6_realtime_contract_tests|p6_plugin_state_tests|p6_character_tests|p6_rotary_integration_tests|p6_rotary_motion_tests|p6_preset_bank_tests|p6_arp_state_tests)$"
+        run: ctest --test-dir build-web -C Release --output-on-failure --no-tests=error
+      - name: Verify processor restoration and sequence edit ordering
+        shell: pwsh
+        run: ./build-web/plugin/P6RestoreProbe_artefacts/Release/P6RestoreProbe.exe
       - name: Assert embedded approved HTML in VST3 binary
         shell: pwsh
         run: |
@@ -69,6 +72,16 @@ jobs:
       - name: Repair and validate strict VST3 moduleinfo JSON
         shell: pwsh
         run: python tests/validate_vst3_moduleinfo.py
+      - name: Validate the WebView VST3 bundle
+        shell: pwsh
+        run: |
+          curl.exe --fail --location --output pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $validator = Get-ChildItem pluginval -Recurse -Filter pluginval.exe | Select-Object -First 1
+          $bundle = Get-ChildItem build-web -Recurse -Directory -Filter 'P6 Core.vst3' | Select-Object -First 1
+          if (!$validator -or !$bundle) { throw 'Missing pluginval or VST3 bundle' }
+          & $validator.FullName --strictness-level 10 --verbose --validate $bundle.FullName
       - name: Upload verified complete WebView VST3
         uses: actions/upload-artifact@v4
         with:

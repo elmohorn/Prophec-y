@@ -426,8 +426,9 @@ void P6AudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamp
 
     juce::ignoreUnused (maximumExpectedSamplesPerBlock);
     sampleRate_ = sampleRate;
-    oversampling_ = selectedOversampling();
-    engine_.prepare (sampleRate_, oversampling_);
+    const auto quality = selectedOversampling();
+    engine_.prepare (sampleRate_, quality);
+    activeOversampling_.store(quality, std::memory_order_relaxed);
     character_.prepare(sampleRate_);
     setLatencySamples(character_.latency());
     engine_.setCharacterInsert(&character_, [](void* context,p6::StereoSample x) noexcept {
@@ -449,6 +450,7 @@ void P6AudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamp
 void P6AudioProcessor::releaseResources()
 {
     prepared_ = false;
+    activeOversampling_.store(0, std::memory_order_relaxed);
 }
 
 bool P6AudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -459,7 +461,6 @@ bool P6AudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 
 void P6AudioProcessor::applyRuntimeControls (bool force)
 {
-    const auto newOversampling = selectedOversampling();
     const auto newClock = selectedClockSource();
     const auto newMidiStartStop = apvts_.getRawParameterValue (kMidiStartStopID)->load() >= 0.5f;
     const auto newArpHold = apvts_.getRawParameterValue (kArpHoldID)->load() >= 0.5f;
@@ -474,28 +475,15 @@ void P6AudioProcessor::applyRuntimeControls (bool force)
     const bool actualHostSequencePlayChanged = newSequencePlayInt != previousHostSequencePlay;
     const bool applySequencePlay = force || actualHostSequencePlayChanged;
 
-    const bool qualityChanged = newOversampling != oversampling_;
     const bool mappingChanged = newSlop != slopMode_ || newCalibration != calibrationProfile_;
     const bool clockChanged = force || newClock != clockSource_;
 
-    // JUCE parameters may be automated from the realtime thread. P6Voice::prepare()
-    // resizes the decimator buffers, so changing oversampling here would allocate
-    // in processBlock(). Cache the requested quality now and apply it only from
-    // prepareToPlay(), where allocation/reinitialisation is explicitly allowed.
-    oversampling_ = newOversampling;
     clockSource_ = newClock;
     midiStartStop_ = newMidiStartStop;
     arpHold_ = newArpHold;
     arpBeatSync_ = newBeatSync;
     slopMode_ = newSlop;
     calibrationProfile_ = newCalibration;
-
-    if (qualityChanged && prepared_)
-    {
-        // Deliberately no prepare() here. The requested value is persisted and
-        // becomes active at the next host prepareToPlay(). This keeps parameter
-        // automation realtime-safe and avoids a hidden heap allocation.
-    }
 
     if (mappingChanged && prepared_)
         scheduler_.updatePatch (audioPatch_, selectedCalibration());
@@ -581,6 +569,16 @@ void P6AudioProcessor::clearPendingNrpn() noexcept
     sequencePlayMailbox_.clear();
 }
 
+void P6AudioProcessor::drainSequenceNrpnToCanonical()
+{
+    for (std::size_t id=256;id<=1023;++id)
+        if (const auto edit=nrpnMailbox_.takeCanonicalIfLatest(id);
+            edit && nrpnMailbox_.isLatest(id,edit->generation)) {
+            p6::applyRawNrpn(patch_,{static_cast<std::uint16_t>(id),edit->value});
+            sequenceRevision_.fetch_add(1,std::memory_order_release);
+        }
+}
+
 void P6AudioProcessor::drainPendingNrpnToCanonical (bool mirrorHost)
 {
     // A host edit may be visible in APVTS before the audio callback has applied
@@ -589,15 +587,14 @@ void P6AudioProcessor::drainPendingNrpnToCanonical (bool mirrorHost)
 
     {
         const juce::SpinLock::ScopedLockType lock (patchLock_);
-        for (std::size_t i = 0; i < 1024; ++i)
+        for (std::size_t i = 0; i < 256; ++i)
         {
             const auto edit = nrpnMailbox_.takeCanonicalIfLatest (i);
             if (! edit || ! nrpnMailbox_.isLatest (i, edit->generation))
                 continue;
             p6::applyRawNrpn (patch_, { static_cast<std::uint16_t> (i), edit->value });
-            if (i >= 256 && i <= 1023)
-                sequenceRevision_.fetch_add(1,std::memory_order_release);
         }
+        drainSequenceNrpnToCanonical();
     }
 
     if (! mirrorHost)
@@ -691,6 +688,8 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
                 scheduler_.loadPatch(audioPatch_,audioCalibration_);
             } else if(hardwareChanged) scheduler_.updatePatch(audioPatch_,audioCalibration_);
             if (!fullLoad && sequenceEditPending_.exchange(false,std::memory_order_acq_rel)) {
+                // MIDI received after the UI edit is newer than the staged payload.
+                drainSequenceNrpnToCanonical();
                 std::copy_n(patch_.rawPayload.begin()+p6::P6Sequence::kPayloadOffset,
                             p6::P6Sequence::kPayloadSize,
                             audioPatch_.rawPayload.begin()+p6::P6Sequence::kPayloadOffset);
@@ -883,6 +882,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     StateUpdateGuard update(*this);
     clearPendingNrpn();
     p6::P6PatchState hostSnapshot;
+    reserveRealtimePatchStorage(state.patch);
     {
         const juce::SpinLock::ScopedLockType lock (patchLock_);
         patch_ = std::move (state.patch);
@@ -951,6 +951,8 @@ bool P6AudioProcessor::editSequenceCell(int track,int step,int note,int velocity
     {
         const juce::SpinLock::ScopedLockType lock(patchLock_);
         const auto base=256+track*128+step;
+        static_cast<void>(nrpnMailbox_.markHost(static_cast<std::size_t>(base)));
+        static_cast<void>(nrpnMailbox_.markHost(static_cast<std::size_t>(base+64)));
         // applyRawNrpn preserves the opaque high velocity flag from imported
         // Sequential factory programs; the UI never assigns it tie semantics.
         p6::applyRawNrpn(patch_,{static_cast<std::uint16_t>(base),

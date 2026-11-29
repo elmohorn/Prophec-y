@@ -15,10 +15,17 @@ int main()
 {
     using Clock=std::chrono::steady_clock;
     std::cout << "device,sample_rate,block_size,mean_us,p99_us,max_us,budget_us,p99_budget_percent,checksum\n";
-    for(double sr:{48000.,96000.})for(int blockSize:{32,64,128})for(int type=0;type<6;++type) {
+    for(double sr:{48000.,96000.})for(int blockSize:{32,64,128})for(int type=0;type<p6plugin::kCharacterTypes;++type) {
         p6::P6Engine engine;engine.prepare(sr,2);
         p6plugin::CharacterFx fx;fx.prepare(sr);p6plugin::CharacterState state;state.type=type;
-        if(type>=2){auto& v=state.custom[static_cast<std::size_t>(type-2)];v[0]=.8f;v[1]=.8f;v[5]=1.f;}
+        if (type >= 2 && type <= 5) {
+            auto& controls = state.custom[static_cast<std::size_t>(type-2)];
+            controls[0]=.8f;
+            controls[1]=.8f;
+            controls[5]=1.f;
+        } else if (type == 6) {
+            state.rotary[3]=1.f;
+        }
         fx.setState(state);engine.setCharacterInsert(&fx,insert,false);
         for(int note:{48,52,55,60,64,67})engine.noteOn(note,.8);
         constexpr int blocks=250;std::vector<double> durations;durations.reserve(blocks);double checksum=0;
