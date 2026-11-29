@@ -10,6 +10,9 @@ struct CharacterFx::Impl {
     dspark::TubePreamp<float> tube;
     CustomCharacter custom;
     RotarySetBfree rotary; bool rotaryReady{}; float wheel{},rotaryGain{1.f}; int rotarySpeedMode{-1};
+    double rotaryLow{}, rotaryBand{}, rotaryStopBlend{};
+    double rotaryLowAlpha{}, rotaryHighAlpha{}, rotaryStopAlpha{};
+
     CharacterState requested{}, active{};
     std::array<p6::StereoSample, 512> dry{}, rotaryWetDelay{};
     std::size_t write{};
@@ -24,6 +27,25 @@ struct CharacterFx::Impl {
     double envelopeDecay{}, gainAlpha{}, referenceTrim{1.};
     std::array<double,7> levelAlpha{};
     int levelTick{}, levelInterval{1};
+
+    void resetRotaryCorrection() noexcept
+    {
+        rotaryLow = rotaryBand = rotaryStopBlend = 0.;
+    }
+
+    double rotaryCenterCorrection(double dryCenter, double wetCenter) noexcept
+    {
+        const bool stopped = rotarySpeedMode == 1 &&
+            std::abs(rotary.hornHz()) < .08 && std::abs(rotary.drumHz()) < .08;
+        rotaryStopBlend += rotaryStopAlpha * (static_cast<double>(stopped) - rotaryStopBlend);
+
+        // Restore a little band-limited center after the rotors have settled.
+        // Apply the same contribution to both channels to retain the side signal.
+        const double difference = dryCenter - wetCenter;
+        rotaryLow += rotaryLowAlpha * (difference - rotaryLow);
+        rotaryBand += rotaryHighAlpha * ((difference - rotaryLow) - rotaryBand);
+        return .34 * rotaryStopBlend * rotaryBand;
+    }
 
     void resetLevel() noexcept
     {
@@ -54,6 +76,10 @@ void CharacterFx::prepare(double sr)
     constexpr std::array seconds{.45,.45,.65,1.1,1.1,.45,2.5};
     for (std::size_t i=0;i<seconds.size();++i)
         p.levelAlpha[i]=1.-std::exp(-1./(sr*seconds[i]));
+    p.rotaryLowAlpha = 1. - std::exp(-6.283185307179586 * 200. / sr);
+    p.rotaryHighAlpha = 1. - std::exp(-6.283185307179586 * 800. / sr);
+    p.rotaryStopAlpha = 1. - std::exp(-1. / (sr * .04));
+    p.resetRotaryCorrection();
     p.resetLevel();
 }
 void CharacterFx::setState(const CharacterState& state) noexcept
@@ -99,6 +125,7 @@ bool CharacterFx::advanceRoute() noexcept
             p.active.position=desired;p.active.type=p.requested.type;p.active.plasmaMode=p.requested.plasmaMode;
             p.tube.reset();p.custom.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0; p.blend=0;
             p.resetLevel();
+            p.resetRotaryCorrection();
             p.hold=p.delay;
             return true;
         }
@@ -117,7 +144,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     const float target=enabled?(p.active.type==6?p.requested.rotary[3]:selected[5]):0.f;
     // 10 ms linear crossfade, aligned to the wet latency. Finish the fade
     // before suspending the tube; reset on the stream thread before reuse.
-    if(enabled && p.blend==0.f && target>0.f){p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});}}
+    if(enabled && p.blend==0.f && target>0.f){p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
     p.blend+=std::clamp(target-p.blend,-p.step,p.step);
     p6::StereoSample wet=dry;
     if(enabled || p.blend>0.f) {
@@ -132,7 +159,9 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 const auto prev=(p.write+p.rotaryWetDelay.size()-1)%p.rotaryWetDelay.size();
                 p.rotaryWetDelay[prev]={l,r};
                 const double side=(dry.left-dry.right)*.5;
-                wet={(delayed.left+side)*p.rotaryGain,(delayed.right-side)*p.rotaryGain};
+                const double center = p.rotaryCenterCorrection(
+                    (dry.left + dry.right) * .5, (delayed.left + delayed.right) * .5);
+                wet={(delayed.left+side+center)*p.rotaryGain,(delayed.right-side+center)*p.rotaryGain};
             }
         }
         else if(p.active.type>=2)wet=p.custom.process(x,p.active.type,selected,p.active.plasmaMode);
@@ -177,6 +206,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
         out.right*=correction;
         if(p.levelAmount==0.)
             p.resetLevel();
+            p.resetRotaryCorrection();
     }
     const double dl=out.left-dry.left, dr=out.right-dry.right;
     p.inputPower+=p.meterAlpha*(.5*(x.left*x.left+x.right*x.right)-p.inputPower);

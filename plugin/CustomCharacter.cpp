@@ -80,6 +80,19 @@ float foldNeonAntialiased(daisysp::Wavefolder& folder, float current, float prev
 }
 }
 struct CustomCharacter::Impl {
+    struct AllPass {
+        double a1{}, a2{};
+        double process(double input, std::array<double, 2>& state) const noexcept
+        {
+            const double output = a2 * input + state[0];
+            state[0] = a1 * (input - output) + state[1];
+            state[1] = input - a2 * output;
+            return output;
+        }
+    };
+    static constexpr std::array springDispersionHz{750., 900., 1050., 1220., 1410., 1640., 1900., 2200.};
+    std::array<double, springDispersionHz.size()> dispersionCos{}, dispersionSin{};
+    std::array<AllPass, springDispersionHz.size()> springDispersion{};
     dspark::Oversampling<float,2> os{2,dspark::Oversampling<float,2>::Quality::High};
     // 4x medium has 48 samples of round-trip delay, leaving room to align
     // Neon to the established 71-sample wrapper latency.
@@ -87,7 +100,7 @@ struct CustomCharacter::Impl {
     p6::P6ReverbEffects spring;
     struct Channel {
         daisysp::Svf filter;daisysp::DcBlock dc;daisysp::Wavefolder folder;
-        std::array<float,6> dispersion{};
+        std::array<std::array<double, 2>, springDispersionHz.size()> dispersion{};
         float envelope{},conduction{},tone{},hold{},neonPreviousInput{};bool lit{};
     };
     std::array<Channel,2> channels;
@@ -105,6 +118,11 @@ CustomCharacter::~CustomCharacter()=default;
 void CustomCharacter::prepare(double rate,int latency)
 {
     auto& p=*p_;p.rate=std::max(rate,8000.);p.highRate=p.rate*2.;p.os.prepare({p.rate,1,2});p.neonOs.prepare({p.rate,1,2});p.spring.prepare(p.highRate);
+    for (std::size_t i = 0; i < p.springDispersion.size(); ++i) {
+        const double angle = 6.283185307179586 * p.springDispersionHz[i] / p.highRate;
+        p.dispersionCos[i] = std::cos(angle);
+        p.dispersionSin[i] = std::sin(angle);
+    }
     p.hybridGateAttack=1.f-std::exp(-1.f/(.002f*static_cast<float>(p.highRate)));
     p.hybridReferenceOutput=gain(-6.f); // output knob midpoint; do not cancel user gain changes
     p.delay=std::max(0,latency-p.os.getLatency());p.neonDelay=std::max(0,latency-p.neonOs.getLatency());p.scopeAlpha=1.f-std::exp(static_cast<float>(-1./(.02*p.rate)));
@@ -144,6 +162,16 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
         const auto& v=p.current;
         if(p.tick++%16==0) {
             p.springDecay=v[1];p.springDamping=1.f-v[4];
+            if (type == 3) {
+                // Staggered all-pass sections spread an impulse in time
+                // without imposing a matching peak in the magnitude response.
+                const double q = 2. + 7. * v[2];
+                for (std::size_t i = 0; i < p.springDispersion.size(); ++i) {
+                    const double width = p.dispersionSin[i] / (2. * q);
+                    const double norm = 1. / (1. + width);
+                    p.springDispersion[i] = {-2. * p.dispersionCos[i] * norm, (1. - width) * norm};
+                }
+            }
             p.drive=type==3?gain(-12.f+24.f*v[0]):type==5?neonDrive(v[0]):gain(36.f*v[0]);
             p.threshold=.015f+.735f*v[1];
             if (type == 2) {
@@ -170,9 +198,13 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
         std::array<float,2> samples{up.getChannel(0)[n],up.getChannel(1)[n]};
         float conductionTarget=0.f,foldTarget=0.f;
         if(type==3) {
-            // Existing spring FDN plus a six-stage dispersive input network.
-            // Three real internal delay-line taps become optical pickups.
-            for(std::size_t c=0;c<2;++c)for(auto& z:p.channels[c].dispersion){const float a=.15f+.65f*v[2],y=a*samples[c]+z;z=samples[c]-a*y;samples[c]=y;}
+            // Disperse the excitation before the spring's three pickup taps.
+            for (std::size_t c = 0; c < samples.size(); ++c) {
+                double signal = samples[c];
+                for (std::size_t i = 0; i < p.springDispersion.size(); ++i)
+                    signal = p.springDispersion[i].process(signal, p.channels[c].dispersion[i]);
+                samples[c] = static_cast<float>(signal);
+            }
             (void)p.spring.process(std::tanh(samples[0]*p.drive),std::tanh(samples[1]*p.drive),p6::P6ReverbEffects::Type::Spring,p.springDecay,p.springDamping);
             const auto& taps=p.spring.pickupTaps();
             for(std::size_t i=0;i<3;++i)p.tapPower[i]+=p.meterAlpha*(taps[i]*taps[i]-p.tapPower[i]);
