@@ -2116,9 +2116,9 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
   document.querySelector('.character-fx.tube').appendChild(tubeAdvanced);
   const characterKnobGroups = new Map();
   const knobSpecs = [
-    {selector:'.character-fx.generic[data-character-type="2"]', ids:['character_plasma_drive','character_plasma_character','character_plasma_mix'], labels:['DRIVE','CHARACTER','MIX']},
+    {selector:'.character-fx.generic[data-character-type="2"]', ids:['character_plasma_drive','character_plasma_sustain','character_plasma_mix'], labels:['DRIVE','SUSTAIN','MIX']},
     {selector:'.character-fx.generic[data-character-type="4"]', ids:['character_ferro_cutoff','character_ferro_resonance','character_ferro_mix'], labels:['CUTOFF','RESONANCE','MIX']},
-    {selector:'.character-fx.generic[data-character-type="5"]', ids:['character_neon_folds','character_neon_symmetry','character_neon_mix'], labels:['FOLD','SYMMETRY','MIX']},
+    {selector:'.character-fx.generic[data-character-type="5"]', ids:['character_neon_drive','character_neon_folds','character_neon_mix'], labels:['DRIVE','FOLDS','MIX']},
     {selector:'.character-fx.rotary', ids:['character_rotary_speed','character_rotary_motion','character_rotary_mix'], labels:['SPEED','MOTION','MIX']}
   ];
   for (const spec of knobSpecs) {
@@ -2492,7 +2492,6 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
   }
 
   // Truly chaotic stochastic fractal Xenon Plasma discharge between the two dark electrodes
-  let plasmaFlicker = 0;
   function buildFractalArc(ax, ay, bx, by, disp, depth, pts) {
     if (depth === 0) {
       pts.push([bx, by]);
@@ -2504,19 +2503,18 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
     buildFractalArc(mx, my, bx, by, disp * 0.56, depth - 1, pts);
   }
 
-  function drawPlasmaArcs(now, signal, voltage) {
+  function drawPlasmaArcs(energy) {
     const W = 480, H = 311, ctx = fxCtx;
     ctx.clearRect(0, 0, W, H);
 
     const x1 = 150, x2 = 333, y0 = 157;
-    const energy = signal * (0.38 + voltage * 0.98);
-    if (energy < 0.08) return;
-    if (Math.random() < 0.12 && energy < 0.42) return;
+    if (energy < 0.005) return;
 
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(66, 86, 348, 140, 58);
     ctx.clip();
+    ctx.globalAlpha = Math.sqrt(energy);
 
     // 1. Ambient ionized xenon gas glow filling the wider glass tube
     const tubeGlow = ctx.createRadialGradient((x1 + x2) * 0.5, y0, 10, (x1 + x2) * 0.5, y0, 175);
@@ -2749,10 +2747,10 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
   }
 
 
-  function drawMeasuredNeon(trace, strength) {
+  function drawMeasuredNeon(trace, input, folding) {
     if (!Array.isArray(trace) || trace.length<2) return;
     const ctx=fxCtx;ctx.clearRect(0,0,480,311);
-    if (strength<0.001) return;
+    if (input<0.001) return;
     ctx.save();ctx.beginPath();ctx.ellipse(240,156,150,92,0,0,Math.PI*2);ctx.clip();
     ctx.beginPath();
     trace.forEach((sample,i)=>{
@@ -2760,7 +2758,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
       if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
     });
     ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.shadowColor='#ff452c';ctx.shadowBlur=18;ctx.strokeStyle='rgba(255,75,42,.70)';ctx.lineWidth=8;ctx.stroke();
+    ctx.shadowColor='#ff452c';ctx.shadowBlur=4+14*folding;ctx.strokeStyle=`rgba(255,75,42,${.15+.55*folding})`;ctx.lineWidth=8;ctx.stroke();
     ctx.shadowBlur=5;ctx.strokeStyle='#ffe4b7';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   }
   const springWindow=document.querySelector('.character-fx.spring .character-window');
@@ -2782,15 +2780,20 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
     canvas.style.mixBlendMode=type===4?'normal':'screen';
     const values=Array.isArray(data?.characterDevice)?data.characterDevice:[];
     const input=Math.max(0,Math.min(1,Number(data?.characterInput||0)*4));
-    characterMeter.querySelector('i').style.width=(active?input*100:0)+'%';
+    const conduction=clamp(Number(values[0])||0);
+    const folding=clamp(Number(values[7])||0);
+    const label=type===2?'CONDUCTION':type===5?'FOLDING':'SIGNAL';
+    const amount=type===2?conduction:type===5?folding:input;
+    characterMeter.querySelector('span').textContent=label;
+    characterMeter.querySelector('i').style.width=(active?amount*100:0)+'%';
     const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-characterVisualLast)/1000));characterVisualLast=now;
     win.classList.toggle('is-inactive',!active);
     if(!active)return;
     const param=id=>Number(genericControls.get(id)?.value||0)/1000;
     if(type===6){trebleAngle=Number(data.rotaryHorn||0)*Math.PI*2;bassAngle=Number(data.rotaryDrum||0)*Math.PI*2;drawOrganicRotary(input,.9,param('character_rotary_mix'));}
-    else if(type===2)drawPlasmaArcs(now,Math.max(0,Math.min(1,Number(values[0]||0))),param('character_plasma_drive'));
+    else if(type===2)drawPlasmaArcs(conduction);
     else if(type===4)drawFerrofluid(dt,now,Math.max(0,Math.min(1,Number(values[6]||0)*4)),param('character_ferro_sensitivity'),param('character_ferro_response'),param('character_ferro_mix'));
-    else if(type===5)drawMeasuredNeon(data.characterWetTrace,input);
+    else if(type===5)drawMeasuredNeon(data.characterWetTrace,input,folding);
     else if(type===3){const energy=Math.min(1,(Number(values[2]||0)+Number(values[3]||0)+Number(values[4]||0))*4);win.style.setProperty('--spring-energy',String(energy));}
   }
   backend.addEventListener('prophecyTelemetry',data=>{

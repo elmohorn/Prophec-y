@@ -112,6 +112,23 @@ try {
     'Keyboard edits must delimit host automation gestures');
   assert.equal(await page.locator('.character-fx.char-active').count(), 1,
     'Only one Character FX device may be displayed as active');
+  const characterMeter = page.locator('.character-signal-meter');
+  await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
+    characterType:2, characterActive:true, characterInput:.02, characterDevice:[.5]
+  }));
+  assert.equal(await characterMeter.locator('span').textContent(), 'CONDUCTION');
+  assert.equal(await characterMeter.locator('i').evaluate(el => el.style.width), '50%');
+  await page.locator('.character-device-picker [data-character-type="5"]').click();
+  await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
+    characterType:5, characterActive:true, characterInput:.1,
+    characterDevice:[0,0,0,0,0,0,0,.25], characterWetTrace:[-.1,.1]
+  }));
+  assert.equal(await characterMeter.locator('span').textContent(), 'FOLDING');
+  assert.equal(await characterMeter.locator('i').evaluate(el => el.style.width), '25%');
+  await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
+    characterType:5, characterActive:false, characterDevice:[0,0,0,0,0,0,0,.25]
+  }));
+  assert.equal(await characterMeter.locator('i').evaluate(el => el.style.width), '0%');
   await page.locator('#character-position').selectOption('1');
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_position' && e.payload.value === 1)), true);
