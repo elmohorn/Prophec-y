@@ -57,7 +57,7 @@ try {
     window.__nativeEvents.length = 0;
     window.__nativeListeners.prophecyHostState({character_neon_folds: .8, character_ferro_cutoff: .2});
   });
-  assert.equal(await page.locator('.character-fx[data-character-type="5"] .character-main-knob .knob-val').first().textContent(), '80%');
+  assert.equal(await page.locator('.character-fx[data-character-type="5"] .character-main-knob .knob-val').nth(1).textContent(), '80%');
   assert.equal(await page.locator('.character-fx[data-character-type="4"] .character-main-knob .knob-val').first().textContent(), '20%');
   assert.equal(await page.evaluate(() => window.__nativeEvents.filter(e => e.name === 'prophecyParameter').length), 0);
   // A preset load updates many knobs. It must NOT display the final knob
@@ -125,6 +125,24 @@ try {
   }));
   assert.equal(await characterMeter.locator('span').textContent(), 'FOLDING');
   assert.equal(await characterMeter.locator('i').evaluate(el => el.style.width), '25%');
+  const neonScope = page.locator('prophec-neon-screen');
+  const neonHasTrace = () => neonScope.evaluate(el => {
+    const canvas = el.shadowRoot.querySelector('canvas');
+    return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean);
+  });
+  assert.equal(await neonHasTrace(), true);
+  assert.equal(await neonScope.locator('canvas').count(), 1);
+  await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
+    characterType:2, characterActive:true, characterInput:.1, characterWetTrace:[-.1,.1]
+  }));
+  assert.equal(await neonHasTrace(), false, 'Neon must ignore telemetry from another effect');
+  await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
+    characterType:5, characterActive:true, characterInput:.1, characterWetTrace:[-.1,.1]
+  }));
+  assert.equal(await neonHasTrace(), true);
+  await page.locator('.character-fx.char-active .character-device-on').click();
+  assert.equal(await neonHasTrace(), false, 'Bypass should clear the trace immediately');
+  await page.locator('.character-fx.char-active .character-device-on').click();
   await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
     characterType:5, characterActive:false, characterDevice:[0,0,0,0,0,0,0,.25]
   }));
