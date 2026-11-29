@@ -107,7 +107,15 @@ Play mediante el parámetro real con un AudioPlayHead detenido.
 Ese commit también espera a que el canvas de Neon tenga tamaño y trazado antes
 de leer sus píxeles en Chromium. El VST compiló, pero los probes no encontraban
 WebView2.h; `6d7e243` enlaza el SDK en los dos ejecutables que compilan módulos
-JUCE por separado. Consultar el resultado del workflow para la validación Windows.
+JUCE por separado.
+
+Validación Windows completada en el run `46312432111` sobre `6d7e243`:
+22 suites aprobadas; `Sequence Play with stopped host: 1`; pluginval con
+strictness 10 aprobado. El commit posterior de auditoría añade únicamente
+herramientas/datos/documentación, sin cambios en el código del VST.
+
+[Paquete Windows VST3 verificado](https://github.com/elmohorn/Prophec-y/actions/runs/46312432111/artifacts/15330389828)
+
 
 ## Reproducción
 
