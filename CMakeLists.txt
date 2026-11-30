@@ -147,6 +147,9 @@ target_link_libraries(p6_neon_rate_probe PRIVATE p6character)
 add_executable(p6_character_benchmark tools/character_benchmark.cpp)
 target_link_libraries(p6_character_benchmark PRIVATE p6character)
 
+add_executable(p6_character_voice_render EXCLUDE_FROM_ALL tools/character_voice_render.cpp)
+target_link_libraries(p6_character_voice_render PRIVATE p6character p6core)
+
 add_executable(p6_character_level_matrix tools/character_level_matrix.cpp)
 add_executable(p6_factory_sound_audit tools/factory_sound_audit.cpp)
 target_link_libraries(p6_factory_sound_audit PRIVATE p6character p6core)

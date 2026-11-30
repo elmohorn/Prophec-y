@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core';
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 2100, height: 1000 } });
+await page.addInitScript({path:resolve('plugin/ui/web/CharacterVoices.js')});
 const errors = [];
 page.on('pageerror', error => errors.push(String(error)));
 await page.addInitScript(() => {
@@ -14,7 +15,8 @@ await page.addInitScript(() => {
   window.__JUCE__ = {
     backend: {
       emitEvent: (name, payload) => window.__nativeEvents.push({ name, payload }),
-      addEventListener: (name, callback) => { window.__nativeListeners[name] = callback; }
+      addEventListener: (name, callback) => { const previous=window.__nativeListeners[name];
+        window.__nativeListeners[name]=data=>{previous?.(data);callback(data);}; }
     }
   };
 });
@@ -103,6 +105,11 @@ try {
     e.name === 'prophecyParameter' && e.payload.id === 'character_custom_type'
       && Math.abs(e.payload.value - 0.5) < 1e-6)), true);
 
+  const wire = page.getByRole('button',{name:'LONG WIRE',exact:true});
+  await wire.click();
+  assert.equal(await page.evaluate(() => window.__nativeEvents.some(event =>
+    event.name === 'prophecyParameter' && event.payload.id === 'character_spring_tension'
+      && event.payload.value === .72)),true);
   // Native Character is a one-device insert: Tube, then Spring, then bypass.
   await page.evaluate(() => { window.__nativeEvents.length = 0; });
   await page.locator('.character-device-picker [data-character-type="1"]').click();

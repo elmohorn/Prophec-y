@@ -28,6 +28,8 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
 {
     auto options=juce::WebBrowserComponent::Options{}
         .withNativeIntegrationEnabled()
+        .withUserScript(juce::String::fromUTF8(BinaryData::CharacterVoices_js,
+                                              BinaryData::CharacterVoices_jsSize))
         .withEventListener("prophecyParameter",[this](juce::var v){handleParameter(v);})
         .withEventListener("prophecyResetClips",[this](juce::var){processor_.resetOutputClips();})
         .withEventListener("prophecyGesture",[this](juce::var v){handleGesture(v);})
@@ -337,6 +339,7 @@ void ProphecYWebEditor::timerCallback()
     meter->setProperty("sequenceStep",processor_.sequencePlaybackStep());
     const auto c=processor_.characterTelemetry();
     meter->setProperty("characterInput",c.inputRms);
+    meter->setProperty("characterChange",c.changeRms);
     meter->setProperty("characterActive",c.active);
     meter->setProperty("characterType",c.type);
     meter->setProperty("characterSampleRate",processor_.getSampleRate());

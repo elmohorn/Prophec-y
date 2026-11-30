@@ -1,0 +1,40 @@
+# Seis voces de Character FX
+
+Cada botón escribe parámetros nativos automatizables del dispositivo. El ajuste
+se guarda en el estado del plugin. La ventana recibe el RMS de la diferencia
+entre salida y entrada alineadas en el tiempo. La luz local responde a esa
+diferencia. Spring usa además la energía de sus tomas para mover la imagen de
+las espiras y Rotary orienta el reflejo según la posición del rotor de agudos.
+
+La matriz contiene 150 renders de cuatro segundos a 48 kHz con cuatro fuentes
+musicales (bajo, lead con sync, acorde y pad con Poly Mod sobre PWM), seno de
+220 Hz y par de tonos de 220/337 Hz. Se sueltan las notas a los dos segundos.
+Por fuente se mide bypass y, para cada dispositivo, el control principal al
+20 %, de fábrica y al 85 %, además de la voz completa. Para Rotary se varía
+Motion, para Ferrofluid Cutoff y para los restantes Drive. El lead cambia de
+forma de onda durante la nota. Se usó un nivel fijo de entrada y Auto Level
+desactivado. Las comparaciones de armónicos, brillo y envolvente son relativas
+al nivel de la propia señal. La selección de los seis ajustes es artística.
+
+**Columnas en dB.** level es la potencia estéreo ponderada K de los dos primeros
+segundos. attack y tail son diferencias frente a ese nivel en 0–50 ms y
+2,1–3 s. mono compara RMS de la suma normalizada y RMS estéreo. brightness mide
+la fracción de energía sobre 3 kHz. harm compara los armónicos 2–10 con la
+fundamental. imd compara seis productos de intermodulación seleccionados con
+las dos portadoras. La FFT usa una ventana Hann de un segundo desde t=1 s.
+Los indicadores espectrales son específicos del estímulo. La tabla registra
+audio del motor y el insert de Character, antes del Master del VST.
+
+| Voz | Resultado medido en el ajuste completo |
+|---|---|
+| Velvet Bias | Armónicos del seno −25,8 dB respecto de la fundamental |
+| Arc Strike | Armónicos −14,2 dB y productos de intermodulación −15,4 dB |
+| Long Wire | Cola del bajo a −6,8 dB respecto del tramo tocado |
+| Magnetic Sweep | Energía sobre 3 kHz en el lead −21,2 dB frente a −8,1 en bypass |
+| Amber Fold | Armónicos −0,7 dB respecto de la fundamental |
+| Fast Cabinet | Relación mono/estéreo de −3,7 dB en el acorde |
+
+El renderizador de diagnóstico recibe tipo, etiqueta y carpeta de salida.
+Lee por stdin parejas de ID de parámetro y valor normalizado. Las voces y sus
+valores están en plugin/ui/web/CharacterVoices.js. Un stdin vacío utiliza
+los ajustes iniciales. Los archivos f32 son estéreo intercalado.
