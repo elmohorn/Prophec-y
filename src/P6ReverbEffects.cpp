@@ -170,10 +170,13 @@ P6ReverbStereoSample P6ReverbEffects::process(double left, double right,
     earlyWrite_ = (earlyWrite_ + 1u) % early_.size();
     earlyValidSamples_ = std::min(earlyValidSamples_ + 1u, early_.size());
 
-    double wetL = 0.34 * (y[0] + y[2]) - 0.22 * (y[1] + y[3]);
-    double wetR = 0.34 * (y[1] + y[3]) - 0.22 * (y[0] + y[2]);
-    wetL += early * cached_.earlyAmount * 0.45;
-    wetR -= early * cached_.earlyAmount * 0.35;
+    // Pick up the alternating injection pattern in Mid. A separate, orthogonal
+    // pickup keeps the late tail wide while early reflections survive mono.
+    const double mid = 0.20 * (y[0] - y[1] + y[2] - y[3])
+                     + 0.40 * early * cached_.earlyAmount;
+    const double side = 0.20 * (y[0] + y[1] - y[2] - y[3]);
+    double wetL = mid + side;
+    double wetR = mid - side;
 
     if (cached_.spring) {
         wetL += 0.10 * (y[0] - y[2]);

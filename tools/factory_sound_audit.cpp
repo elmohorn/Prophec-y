@@ -17,18 +17,24 @@ int main(int argc, char** argv)
 {
     if (argc < 3) return 2;
     bool focused = false, referenceA = false, longChain = false, noStandardFx = false;
-    int shard = 0, shards = 1;
+    int shard = 0, shards = 1, sampleRate = 48000, onlySlot = 0;
     for (int i=3;i<argc;++i) {
         const std::string argument=argv[i];
         if (argument=="--focus") focused=true;
         else if (argument=="--long-chain") longChain=true;
         else if (argument=="--no-standard-fx") noStandardFx=true;
         else if (argument=="--reference-a") referenceA=true;
+        else if (argument=="--sample-rate" && i+1<argc) sampleRate=std::stoi(argv[++i]);
+        else if (argument=="--only-slot" && i+1<argc) {
+            const std::string slot=argv[++i];
+            if (slot!="A" && slot!="B") return 2;
+            onlySlot=slot=="A"?1:2;
+        }
         else if (argument=="--shard" && i+2<argc) {
             shard=std::stoi(argv[++i]); shards=std::stoi(argv[++i]);
         } else return 2;
     }
-    if(shards<1 || shard<0 || shard>=shards) return 2;
+    if(sampleRate<8000 || sampleRate>192000 || shards<1 || shard<0 || shard>=shards) return 2;
     const auto calibration = referenceA ? p6::referenceACandidateV09() : p6::MapperCalibration{};
     std::ifstream input(argv[1], std::ios::binary);
     std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
@@ -40,15 +46,20 @@ int main(int argc, char** argv)
     std::vector<Result> ranking;
     auto render = [&](int preset, int voices, double velocity, bool unison, int type, int position, int frames) {
         p6::P6Engine engine;
-        engine.prepare(48000,2);
+        engine.prepare(sampleRate,2);
         auto patch = bank.entries[preset].patch;
-        if(noStandardFx)
-            for(auto& parameter:patch.rawParameters)
-                if(parameter.id==135) { parameter.raw=0; parameter.normalized=0.f; }
+        for (auto& parameter : patch.rawParameters) {
+            if ((noStandardFx && parameter.id == 135)
+                || (onlySlot == 1 && parameter.id == 127)
+                || (onlySlot == 2 && parameter.id == 119)) {
+                parameter.raw = 0;
+                parameter.normalized = 0.f;
+            }
+        }
         engine.loadPatch(patch, calibration);
         if (unison) engine.setUnison(true,0,6);
         p6plugin::CharacterFx character;
-        character.prepare(48000);
+        character.prepare(sampleRate);
         p6plugin::CharacterState state;
         state.type=type;
         state.position=position;
@@ -85,7 +96,7 @@ int main(int argc, char** argv)
     if (longChain) {
         for(int type=0;type<7;++type)
             for(int position:{0,1})
-                render(481,6,1.,false,type,position,480000);
+                render(481,6,1.,false,type,position,sampleRate*10);
         return 0;
     }
     if (focused) {
@@ -94,11 +105,11 @@ int main(int argc, char** argv)
             std::cerr << preset << " " << bank.entries[preset].patch.name
                       << " volume=" << mapped.programVolume
                       << " ampAmount=" << mapped.voice.ampEnvAmount << '\n';
-            render(preset,6,1.,false,0,1,480000);
+            render(preset,6,1.,false,0,1,sampleRate*10);
         }
         for (int type : {0,6})
             for (int position : {0,1})
-                render(316,6,1.,false,type,position,480000);
+                render(316,6,1.,false,type,position,sampleRate*10);
         return 0;
     }
     for(int preset=shard;preset<500;preset+=shards)
@@ -116,5 +127,5 @@ int main(int argc, char** argv)
             for(bool unison:{false,true})
                 for(int type=1;type<7;++type)
                     for(int position:{0,1})
-                        render(preset,unison?1:6,velocity,unison,type,position,96000);
+                        render(preset,unison?1:6,velocity,unison,type,position,sampleRate*2);
 }

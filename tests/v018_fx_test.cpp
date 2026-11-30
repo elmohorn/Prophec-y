@@ -416,6 +416,29 @@ void testLegacyReverbsCreateFiniteTails()
     }
 }
 
+void testWetReverbRetainsMonoAndStereoEnergy()
+{
+    using Type = p6::P6ReverbEffects::Type;
+    for (const auto type : {Type::Hall, Type::Room, Type::Plate, Type::Spring}) {
+        p6::P6ReverbEffects reverb;
+        reverb.prepare(48000.0);
+        double midEnergy = 0.0;
+        double sideEnergy = 0.0;
+        for (int i = 0; i < 48000; ++i) {
+            const double input = i == 0 ? 1.0 : 0.0;
+            const auto wet = reverb.process(input, input, type, 0.65, 0.55);
+            const double mid = 0.5 * (wet.left + wet.right);
+            const double side = 0.5 * (wet.left - wet.right);
+            midEnergy += mid * mid;
+            sideEnergy += side * side;
+        }
+        const double stereoEnergy = midEnergy + sideEnergy;
+        P6_CHECK(stereoEnergy > 1.0e-5);
+        P6_CHECK(midEnergy > 0.25 * stereoEnergy);
+        P6_CHECK(sideEnergy > 0.05 * stereoEnergy);
+    }
+}
+
 void testReverbCacheInvalidatesAcrossSampleRateReprepare()
 {
     constexpr auto type = p6::P6ReverbEffects::Type::Hall;
@@ -544,6 +567,7 @@ int main()
     testSchedulerOwnsFxTempoAcrossInternalHostAndMidiClock();
     testLegacyPhasersAreAudibleAndFinite();
     testLegacyReverbsCreateFiniteTails();
+    testWetReverbRetainsMonoAndStereoEnergy();
     testReverbCacheInvalidatesAcrossSampleRateReprepare();
     testLaterOsInternalCandidatesAreAudibleButNotRawMapped();
     testEngineOwnsFxMappingAndAllSoundOffClearsTail();

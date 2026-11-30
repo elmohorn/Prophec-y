@@ -906,6 +906,20 @@ static void testParameterMapper()
     assert(std::abs(refA9Mapped.voice.polyMod.osc1FreqAmount - 4.0) < 1.0e-12);
     assert(std::abs(refA9Mapped.voice.lowPass.polyModAmountOctaves - 7.0) < 1.0e-12);
 
+    auto resonancePatch = patch;
+    double previousResonance = -1.0;
+    for (std::uint16_t raw = 0; raw <= 255; ++raw) {
+        applyRawNrpn(resonancePatch, {46, raw});
+        const double resonance = mapPatchToDSP(resonancePatch, refA9).voice.lowPass.resonance;
+        assert(resonance >= previousResonance);
+        if (raw <= 178)
+            assert(std::abs(resonance - 0.7 * raw / 255.0) < 1.0e-12);
+        if (raw == 238)
+            assert(resonance > 4.0 / 4.6);
+        previousResonance = resonance;
+    }
+    assert(std::abs(previousResonance - 1.0) < 1.0e-12);
+
     // Glide lives at raw offsets 14..16 / NRPN 30,28,29.
     auto glidePatch = patch;
     glidePatch.rawPayload[14] = 70;

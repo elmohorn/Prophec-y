@@ -41,6 +41,7 @@ struct MapperCalibration {
     double filterKneeRaw{100.0};
     double filterHighSemitonesPerRaw{0.0};
     double lowPassResonanceScale{1.0};      // calibration hook around raw 0..255 mapping
+    bool lowPassFullResonanceRange{};      // recover the self-oscillating upper range
     double highPassResonanceScale{1.0};     // calibration hook around raw 0..255 mapping
     double filterEnvRangeOctaves{10.5833333333}; // 127 semitones at full amount candidate
     double polyModOscPitchRangeOctaves{4.0}; // provisional full-scale destination depth

@@ -137,3 +137,38 @@ build/p6_factory_sound_audit plugin/assets/presets/sequential_factory.syx long-n
 No se ha evaluado escucha subjetiva. Quedan fuera de esta pasada la certificación
 de aliasing/IMD del conjunto, true peak, todas las frecuencias de muestreo,
 automatización extrema y todas las colas largas de los 500 presets.
+
+## Correcciones y nueva verificación
+
+**A01.** Reference A v0.9 conserva la curva de resonancia hasta el 70 % del
+control y llega de forma continua a 1,0 en el extremo superior. Los cinco
+presets recuperaron audio en renders de diez segundos a 44,1, 48 y 96 kHz,
+con 2× y Master −29 dB. Los picos de muestra de esos quince renders
+quedaron entre −19,66 y −7,39 dBFS.
+
+**A02.** Se corrigió la suma estéreo en el modelo que comparten Hall, Room,
+Plate y Spring. La salida central recoge el patrón de excitación de las
+líneas de retardo y comparte las reflexiones tempranas entre canales.
+La señal lateral usa una combinación independiente de las líneas, con lo
+que el efecto conserva anchura. Cambia la imagen estéreo de esas reverbs
+en sesiones guardadas, especialmente con una mezcla de efecto alta.
+
+Brainscanners, Default, misma secuencia de seis notas y ventana de diez segundos.
+
+| Ruta | Pérdida mono anterior | Pérdida mono nueva |
+|---|---:|---:|
+| Solo Chorus (A) | −0,02 dB | −0,02 dB |
+| Solo Room (B) | −16,12 dB | −1,92 dB |
+| Chorus y Room | −16,16 dB | −1,81 dB |
+| Chorus y Room con Rotary al final | −19,23 dB | −5,12 dB |
+
+Para repetir el aislamiento, ejecutar el probe de fábrica con
+`--long-chain --only-slot A` o `--long-chain --only-slot B`.
+Para la comprobación de resonancia, usar `--focus --reference-a --sample-rate 44100`
+y repetir a 48000 y 96000 Hz.
+
+En la respuesta a impulso de las cuatro reverbs con controles 0,65/0,55
+a 48 kHz, la pérdida mono en las bandas 20–250, 250–2.000, 2.000–8.000
+y 8.000–20.000 Hz pasó del intervalo −16,74 a −12,28 dB al intervalo
+−2,49 a −1,17 dB. Se añadió una prueba de regresión que comprueba energía
+en ambas componentes, central y lateral. Pasaron las 20 suites locales.

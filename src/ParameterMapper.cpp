@@ -168,6 +168,7 @@ MapperCalibration referenceACandidateV08()
 MapperCalibration referenceACandidateV09()
 {
     auto c = referenceACandidateV08();
+    c.lowPassFullResonanceRange = true;
     // Poly Mod destination spans cross-checked against the MIT-licensed
     // Phosphor Prophet-6 model. These are kept in the versioned Reference-A
     // candidate rather than promoted to the default until the online hardware
@@ -229,7 +230,15 @@ MappedPatch mapPatchToDSP(const P6PatchState& patch, const MapperCalibration& c)
     out.voice.filterRelease = mappedEnvelopeTime(81, rawByNrpn(patch, 81, 0), c);
 
     out.voice.lowPass.cutoffControl = rawByNrpn(patch, 45, 164);
-    out.voice.lowPass.resonance = std::clamp(unit(rawByNrpn(patch, 46, 0), 255.0) * c.lowPassResonanceScale, 0.0, 1.0);
+    const double resonance = unit(rawByNrpn(patch, 46, 0), 255.0);
+    double calibratedResonance = resonance * c.lowPassResonanceScale;
+    if (c.lowPassFullResonanceRange) {
+        // Keep the lower-range fit and recover unity at the top of the knob.
+        constexpr double knee = 0.7;
+        const double upperRange = std::max(0.0, resonance - knee) / (1.0 - knee);
+        calibratedResonance += upperRange * (1.0 - c.lowPassResonanceScale);
+    }
+    out.voice.lowPass.resonance = std::clamp(calibratedResonance, 0.0, 1.0);
     out.voice.lowPass.keyTrack = keyTrack(rawByNrpn(patch, 47, 0));
     out.voice.lowPass.velocity = rawByNrpn(patch, 48, 0) != 0;
     out.voice.lowPass.envAmountOctaves = signedCentered01(rawByNrpn(patch, 77, 127)) * c.filterEnvRangeOctaves;
