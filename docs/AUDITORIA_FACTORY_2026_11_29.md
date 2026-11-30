@@ -172,3 +172,32 @@ a 48 kHz, la pérdida mono en las bandas 20–250, 250–2.000, 2.000–8.000
 y 8.000–20.000 Hz pasó del intervalo −16,74 a −12,28 dB al intervalo
 −2,49 a −1,17 dB. Se añadió una prueba de regresión que comprueba energía
 en ambas componentes, central y lateral. Pasaron las 20 suites locales.
+Las dos suites modificadas pasaron con ASan y UBSan. LeakSanitizer se
+desactivó porque no puede inspeccionar procesos en este entorno.
+
+La repetición íntegra de la matriz dio 6.072 casos finitos sin picos de muestra
+a 0 dBFS o superiores (48 kHz, 2×, Master −29 dB).
+
+| Perfil | Pérdidas en mono mayores de 6 dB, antes → después (1.500 casos) | Pico máximo sin Character | Pico máximo con Character |
+|---|---:|---:|---:|
+| Default | 47 → 10 | −6,96 dBFS | −2,77 dBFS |
+| Reference A v0.9 | 43 → 8 | −7,47 dBFS | −5,97 dBFS |
+
+«Orbital Car Wash» pasó de −17,73 a −1,27 dB de relación mono/estéreo
+en Default en su prueba de una nota. En «Double Transistor» (seis notas),
+quedan −8,39 dB con los dos slots estándar apagados. Al centrar las voces
+la diferencia cae a 0 dB, señal de que su caso depende del paneo del motor.
+
+Una estimación del pico entre muestras mediante interpolación 8× en seis
+renders de diez segundos (Orbital Car Wash, Brainscanners y Alien Rainforest,
+cada uno sin Character y con Rotary al final) dio un máximo de −2,75 dBTP.
+La prueba abarca esos seis renders y el Master inicial.
+
+En el filtro aislado, a 88,2/96/192 kHz internos, la frecuencia de
+autooscilación se mantuvo a menos de 0,02 % del corte programado a
+110/440/1.760 Hz, con resonancia 0,887 y 1,0. Esta prueba mide el modelo DSP
+y su estabilidad entre tasas, sin constituir una calibración contra hardware.
+
+El VST3 de Windows de `e824ec7` pasó las 22 suites, la regresión de Play
+con el transporte detenido y pluginval con exigencia 10.
+[Paquete VST3 de esta corrección](https://github.com/elmohorn/Prophec-y/actions/runs/46340783560/artifacts/15341539955).
