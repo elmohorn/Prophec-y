@@ -38,3 +38,22 @@ El renderizador de diagnóstico recibe tipo, etiqueta y carpeta de salida.
 Lee por stdin parejas de ID de parámetro y valor normalizado. Las voces y sus
 valores están en plugin/ui/web/CharacterVoices.js. Un stdin vacío utiliza
 los ajustes iniciales. Los archivos f32 son estéreo intercalado.
+
+[Demostración audiovisual de los seis ajustes](Character-FX.mp4)
+
+Cada segmento reproduce la misma frase de cuatro segundos seca y procesada.
+Para la demo se igualó la potencia estéreo ponderada K durante los primeros
+tres segundos de cada frase. Las cámaras son capturas del HTML de producción
+en Chromium alimentadas con la telemetría de ese render a 12 cuadros/s.
+
+Como comprobación de margen se aplicaron los seis ajustes a trece presets
+de salida alta en ambas posiciones. Los 156 renders de seis segundos fueron
+finitos con Master −29 dB. El pico de muestra más alto fue −0,56 dBFS en
+Brainscanners con Fast Cabinet al final. En ese mismo caso se extendió la
+prueba a veinte segundos en 44,1/48/96 kHz. Los picos entre muestras estimados
+a 8× fueron −0,65/−0,59/−0,62 dBTP.
+
+En nueve renders adicionales se automatizaron ancho de pulso y corte sobre
+acordes de seis notas con sync y Poly Mod a esas tres tasas. Tras soltar las
+notas se midieron siete segundos de cola. Los nueve renders fueron finitos
+y llegaron por debajo de −120 dBFS durante el último segundo.
