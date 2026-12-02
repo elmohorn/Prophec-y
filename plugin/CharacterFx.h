@@ -42,6 +42,16 @@ inline constexpr std::array<std::array<float,7>,4> kCustomDefaults{{
 inline constexpr const char* kRotaryEnableID="character_rotary_enable";
 inline constexpr std::array<const char*,5> kRotaryIDs{"character_rotary_motion","character_rotary_wheel_depth","character_rotary_speed","character_rotary_mix","character_rotary_output"};
 inline constexpr std::array<float,5> kRotaryDefaults{.3f,1.f,0.f,.75f,.5f};
+// Factory voicings. Legacy state decoding retains the original defaults above.
+inline constexpr std::array<float, 7> kFactoryTube { .55f, .66f, .54f, .58f, .47f, .74f, .575f };
+inline constexpr std::array<std::array<float, 7>, 4> kFactoryCustom {{
+    { .72f, .39f, .26f, .68f, .67f, .62f, .745f }, // Plasma
+    { .64f, .76f, .72f, .57f, .39f, .46f, .72f },  // Optical Spring
+    { .32f, .57f, .82f, .36f, 1.f, .72f, .565f },  // Ferrofluid
+    { .48f, .48f, .62f, .54f, .68f, .57f, .30f }   // Neon
+}};
+inline constexpr std::array<float, 5> kFactoryRotary { .71f, .68f, 1.f, .78f, .49f };
+
 struct DeviceTelemetry {
     std::array<float,8> values{};
     std::array<float,32> input{},wet{};
@@ -58,6 +68,14 @@ struct CharacterState {
     std::array<float, 7> tube{kTubeDefaults};
     std::array<std::array<float,7>,4> custom{kCustomDefaults};
 };
+
+inline void applyFactoryCharacterVoicings(CharacterState& state) noexcept
+{
+    state.tube = kFactoryTube;
+    state.custom = kFactoryCustom;
+    state.rotary = kFactoryRotary;
+    state.plasmaMode = 1;
+}
 
 // Audio-thread snapshot. Levels are linear RMS, not dB or a THD estimate.
 // Change compares the mixed output with the latency-aligned dry waveform.

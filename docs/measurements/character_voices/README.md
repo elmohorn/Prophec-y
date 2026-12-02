@@ -1,7 +1,8 @@
 # Seis voces de Character FX
 
-Cada botón escribe parámetros nativos automatizables del dispositivo. El ajuste
-se guarda en el estado del plugin. La ventana recibe el RMS de la diferencia
+Los seis ajustes son los valores iniciales de Character de los presets de
+fábrica. El efecto se selecciona con el selector habitual. Los cambios hechos
+durante el uso se guardan al guardar el preset. La ventana recibe el RMS de la diferencia
 entre salida y entrada alineadas en el tiempo. La luz local responde a esa
 diferencia. Spring usa además la energía de sus tomas para mover la imagen de
 las espiras y Rotary orienta el reflejo según la posición del rotor de agudos.
@@ -35,8 +36,8 @@ audio del motor y el insert de Character, antes del Master del VST.
 | Fast Cabinet | Relación mono/estéreo de −3,7 dB en el acorde |
 
 El renderizador de diagnóstico recibe tipo, etiqueta y carpeta de salida.
-Lee por stdin parejas de ID de parámetro y valor normalizado. Las voces y sus
-valores están en plugin/ui/web/CharacterVoices.js. Un stdin vacío utiliza
+Lee por stdin parejas de ID de parámetro y valor normalizado. Los valores están en
+plugin/CharacterFx.h. Un stdin vacío utiliza
 los ajustes iniciales. Los archivos f32 son estéreo intercalado.
 
 [Demostración audiovisual de los seis ajustes](Character-FX.mp4)

@@ -280,7 +280,7 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
     for(std::size_t i=0;i<p6plugin::kTubeIDs.size();++i)
         layout.add(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{p6plugin::kTubeIDs[i],1},juce::String("Tube ")+p6plugin::kTubeNames[i],
-            juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kTubeDefaults[i]));
+            juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kFactoryTube[i]));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{p6plugin::kMasterOutputID,1},"Master Output",
         juce::NormalisableRange<float>{-60.f,0.f,.1f},p6plugin::kNewMasterDb));
@@ -289,7 +289,7 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
         "Character Custom Module",juce::StringArray{"Legacy","Plasma","Optical Spring","Ferrofluid","Neon Wavefolder"},0));
     for(std::size_t d=0;d<4;++d)for(std::size_t i=0;i<7;++i)
         layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kCustomIDs[d][i],1},
-            juce::String(p6plugin::kCharacterNames[d+2])+" "+p6plugin::kCustomNames[d][i],juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kCustomDefaults[d][i]));
+            juce::String(p6plugin::kCharacterNames[d+2])+" "+p6plugin::kCustomNames[d][i],juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kFactoryCustom[d][i]));
     juce::StringArray midiChannels{"Omni"};for(int channel=1;channel<=16;++channel)midiChannels.add(juce::String(channel));
     layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p6plugin::kMidiInputChannelID,1},"MIDI Input Channel",midiChannels,0));
     layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p6plugin::kPlasmaModeID,1},"Plasma Algorithm",juce::StringArray{"Legacy","Hybrid"},1));
@@ -300,7 +300,7 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
     for(std::size_t i=0;i<p6plugin::kArpStepIDs.size();++i)
         layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{p6plugin::kArpStepIDs[i],1},"Arp Step "+juce::String(static_cast<int>(i+1)),true));
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{p6plugin::kRotaryEnableID,1},"Rotary Selected",false));
-    for(size_t i=0;i<5;++i)layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kRotaryIDs[i],1},p6plugin::kRotaryIDs[i],juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kRotaryDefaults[i]));
+    for(size_t i=0;i<5;++i)layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kRotaryIDs[i],1},p6plugin::kRotaryIDs[i],juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kFactoryRotary[i]));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{p6plugin::kCharacterAutoLevelID,1},"Character Auto Level",false));
     return layout;
@@ -972,7 +972,11 @@ p6plugin::WrapperState P6AudioProcessor::presetSnapshot()
 }
 p6plugin::WrapperState P6AudioProcessor::factoryInitPreset()
 {
-    p6plugin::WrapperState state;state.patch=makeInitPatch();state.sequenceControls={0,63,0,0};return state;
+    p6plugin::WrapperState state;
+    state.patch = makeInitPatch();
+    state.sequenceControls = {0, 63, 0, 0};
+    p6plugin::applyFactoryCharacterVoicings(state.character);
+    return state;
 }
 void P6AudioProcessor::adoptPreset(const juce::String& id,const juce::String& name,const p6plugin::WrapperState* baseline)
 {

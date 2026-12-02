@@ -105,11 +105,9 @@ try {
     e.name === 'prophecyParameter' && e.payload.id === 'character_custom_type'
       && Math.abs(e.payload.value - 0.5) < 1e-6)), true);
 
-  const wire = page.getByRole('button',{name:'LONG WIRE',exact:true});
-  await wire.click();
-  assert.equal(await page.evaluate(() => window.__nativeEvents.some(event =>
-    event.name === 'prophecyParameter' && event.payload.id === 'character_spring_tension'
-      && event.payload.value === .72)),true);
+  assert.equal(await page.locator('.character-voice-button').count(), 0);
+  await page.evaluate(() => window.__nativeListeners.prophecyHostState({ character_spring_tension: .72 }));
+  assert.equal(await page.locator('.knob-slot[data-param-id="character_spring_tension"]').getAttribute('data-val'), '72.00');
   // Native Character is a one-device insert: Tube, then Spring, then bypass.
   await page.evaluate(() => { window.__nativeEvents.length = 0; });
   await page.locator('.character-device-picker [data-character-type="1"]').click();

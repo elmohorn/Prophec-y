@@ -107,6 +107,29 @@ static int presetLibraryChecks(const juce::File& captureFolder)
     CHECK(reopened.exportBank(bankKey)==bank);CHECK(reopened.find(importedId)->state.patch.rawPayload[1023]==217);
     auto broken=bank;broken.push_back(0x55);CHECK(reopened.importSysex(broken,"bad",imported).failed());CHECK(imported==0);CHECK(reopened.entries().size()==773);
     P6AudioProcessor target;set(target,p6plugin::kMasterOutputID,-24);set(target,"wrapper_clock_source",2);set(target,"wrapper_calibration",1);set(target,p6plugin::kMidiInputChannelID,7);
+    const auto* official = reopened.find("sequential-factory-0-0");
+    CHECK(official != nullptr);
+    {
+        P6AudioProcessor factoryTarget;
+        for (const auto* preset : {reopened.find("factory-init"), official}) {
+            factoryTarget.loadMusicalPreset(preset->state, preset->id, preset->name);
+            const auto character = factoryTarget.presetSnapshot().character;
+            CHECK(character.type == 0 && character.plasmaMode == 1);
+            CHECK(character.tube == p6plugin::kFactoryTube);
+            CHECK(character.custom == p6plugin::kFactoryCustom);
+            CHECK(character.rotary == p6plugin::kFactoryRotary);
+            CHECK(!factoryTarget.presetDirty());
+            set(factoryTarget, p6plugin::kTubeIDs[0], .73f);
+            factoryTarget.selectCharacterType(1);
+            set(factoryTarget, p6plugin::kCharacterBypassID, 1.f);
+            set(factoryTarget, p6plugin::kCharacterBypassID, 0.f);
+            CHECK(std::abs(factoryTarget.presetSnapshot().character.tube[0] - .73f) < 1.e-5f);
+            CHECK(factoryTarget.presetDirty());
+        }
+        factoryTarget.loadMusicalPreset(official->state, official->id, official->name);
+        CHECK(factoryTarget.presetSnapshot().character.tube == p6plugin::kFactoryTube);
+        CHECK(!factoryTarget.presetDirty());
+    }
     auto user=target.presetSnapshot();user.character.type=1;user.character.tube[0]=.73f;
     juce::String userId;CHECK(reopened.saveUser({},user,"User test patch","Tests",0,0,userId).wasOk());
     CHECK(reopened.saveUser({},user,"Duplicate slot","",0,0,userId).failed());
@@ -117,7 +140,9 @@ static int presetLibraryChecks(const juce::File& captureFolder)
     CHECK(std::abs(target.parameters().getRawParameterValue(p6plugin::kTubeIDs[0])->load()-.73f)<1.e-5f);
     set(target,p6plugin::kMidiInputChannelID,3);CHECK(!target.presetDirty());
     set(target,p6plugin::kMasterOutputID,-30);CHECK(!target.presetDirty());set(target,p6plugin::kTubeIDs[0],.5f);CHECK(target.presetDirty());
+    target.loadMusicalPreset(official->state, official->id, official->name);
     target.loadMusicalPreset(stored.state,stored.id,stored.name);CHECK(!target.presetDirty());
+    CHECK(std::abs(target.presetSnapshot().character.tube[0] - .73f) < 1.e-5f);
     auto fresh=target.presetSnapshot();fresh.character.tube[1]=.6f;CHECK(reopened.saveUser(userId,fresh,stored.name,stored.category,0,0,userId).wasOk());
     auto stale=stored.state;stale.character.tube[1]=.2f;
     // The older library instance must not overwrite a changed saved patch.
