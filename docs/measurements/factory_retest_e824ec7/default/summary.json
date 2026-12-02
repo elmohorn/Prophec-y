@@ -1,0 +1,76 @@
+{
+  "profile": "Default",
+  "sample_rate": 48000,
+  "oversampling": 2,
+  "master_db": -29,
+  "baseline_seconds": 1,
+  "chain_seconds": 2,
+  "baseline": {
+    "cases": 1500,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "423",
+      "name": "P5 23",
+      "voices": "6",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-6.95895",
+      "rms_dbfs": "-18.198",
+      "mono_loss_db": "0",
+      "dc": "-7.70876e-11",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "354",
+      "name": "Double Transistor",
+      "voices": "6",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-19.6288",
+      "rms_dbfs": "-27.5051",
+      "mono_loss_db": "-8.39309",
+      "dc": "-8.17789e-12",
+      "finite": "1"
+    },
+    "silent_presets": []
+  },
+  "chain": {
+    "cases": 1536,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "490",
+      "name": "Alien Rainforest",
+      "voices": "1",
+      "velocity": "0.25",
+      "unison": "1",
+      "device": "6",
+      "position": "1",
+      "peak_dbfs": "-2.76658",
+      "rms_dbfs": "-14.4581",
+      "mono_loss_db": "-0.674065",
+      "dc": "-8.24282e-05",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "125",
+      "name": "Phaser Bells",
+      "voices": "1",
+      "velocity": "0.25",
+      "unison": "1",
+      "device": "6",
+      "position": "0",
+      "peak_dbfs": "-13.5208",
+      "rms_dbfs": "-23.4579",
+      "mono_loss_db": "-10.0405",
+      "dc": "-7.00483e-06",
+      "finite": "1"
+    },
+    "silent_presets": []
+  }
+}

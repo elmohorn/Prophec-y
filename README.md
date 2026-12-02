@@ -1,5 +1,7 @@
 # Prophec-Y — estado y descargas
 
+**Rama de desarrollo · 2 de diciembre de 2026.** Para retomar el trabajo en `feature/native-sequencer-character-v1`, empezar por la [bitácora del motor, secuenciador y Character FX](docs/ESTADO_RAMA_SONIDO_Y_CHARACTER.md). Reúne las decisiones vigentes, los resultados antes y después, los archivos de medición y las pruebas pendientes. La descripción de `main` que sigue corresponde al 11 de noviembre.
+
 Actualizado: 11 de noviembre de 2026. `main` contiene el instrumento v0.20 en desarrollo: motor, biblioteca local, arpegiador, efectos Character, cabecera panorámica y diales segmentados. Es un prototipo; siguen pendientes las pruebas musicales y de proyectos en DAW y con el Roland FA-08.
 
 El [plan de trabajo actual](docs/PLAN_TRABAJO_ACTUAL.md) distingue el trabajo que puede automatizarse de la validación pendiente con el usuario. La comparación acústica con un Prophet-6 no está cerrada.

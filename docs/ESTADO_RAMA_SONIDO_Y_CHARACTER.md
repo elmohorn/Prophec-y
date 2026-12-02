@@ -1,0 +1,59 @@
+# Retomar la auditoría de sonido y Character FX
+
+Corte del 2 de diciembre de 2026. La implementación de referencia es `64bc9a7` en `feature/native-sequencer-character-v1`. Para evaluar una incidencia nueva, localizar aquí el escenario comparable, revisar el diff desde el commit correspondiente y repetir la prueba más cercana con los mismos parámetros.
+
+## Motor y procesamiento de efectos
+
+El [diagnóstico de 153aa77](AUDITORIA_SONIDO_153aa77.md) conserva las hipótesis S01–S06, señales, frecuencias de muestreo, controles y comandos del probe. La corrección en `30c54b2` abarcó los bordes del oscilador de pulso, la distorsión global, las transiciones de controles y bypass, Auto Level y el comportamiento de Plasma y Neon. Se conservaron los renders de seguimiento del 28 de noviembre. Sus manifiestos identifican cada estímulo; carecen de SHA embebido. Estos son resultados históricos del seguimiento.
+
+| Caso a 48 kHz | Métrica | Antes | Seguimiento |
+|---|---|---:|---:|
+| Pulso MIDI 93, 1760 Hz, motor 8× | Residual espectral | −41,01 dB | −94,42 dB |
+| Distorsión global al máximo, seno 7001 Hz, motor 2× | Residual espectral | −23,91 dB | −35,43 dB |
+| Plasma, ajuste extremo del probe, seno 997 Hz | RMS estéreo antes del Master | −40,59 dBFS | −21,98 dBFS |
+| Neon, ajuste extremo del probe, seno 7001 Hz | Residual espectral | −16,06 dB | −35,93 dB |
+
+Se pueden emparejar las filas por `file`. En ambos conjuntos se usa el segundo final del render de dos segundos, ventana Hann y banda de 40 Hz a 20 kHz para el residual. La modulación también aporta energía fuera de los armónicos. El seguimiento contiene 422 casos principales y 43 adicionales, todos finitos. Para transitorios, consultar las parejas de automatización y escalones de nivel del conjunto adicional. [CSV inicial](measurements/sound_audit_153aa77/main/sound_metrics.csv) · [CSV posterior](measurements/sound_retest_nov28/main/sound_metrics.csv) · [Adicional inicial](measurements/sound_audit_153aa77/extra/sound_metrics.csv) · [Adicional posterior](measurements/sound_retest_nov28/extra/sound_metrics.csv)
+
+## Banco de fábrica y secuenciador
+
+En `e824ec7` se recuperó la autooscilación de Reference A en cinco presets y se corrigió la suma mono de las reverbs. En Brainscanners, con seis notas durante diez segundos, Chorus + Room pasó de −16,16 a −1,81 dB en mono. Con Rotary al final pasó de −19,23 a −5,12 dB. Double Transistor conserva una pérdida asociada al paneo de voces. Estos casos permiten distinguir un cambio en la reverb de un cambio en el motor o en Rotary.
+
+La repetición completa cubrió 500 presets, perfiles Default y Reference A, 48 kHz, 2× y Master −29 dB. Los 6.072 casos fueron finitos y los picos de muestra quedaron por debajo de 0 dBFS. El máximo con Character fue −2,77 dBFS en Default y −5,97 dBFS en Reference A. Son los controles de esa pasada, anterior a la adopción de las seis voces como ajustes iniciales. Para esas voces hay una prueba posterior de 156 renders, con máximo de −0,56 dBFS. Los comandos para aislar un preset, separar los slots A/B y repetir la matriz están en la [auditoría de fábrica](AUDITORIA_FACTORY_2026_11_29.md). [Resumen Default](measurements/factory_retest_e824ec7/default/summary.json) · [Resumen Reference A](measurements/factory_retest_e824ec7/reference_a/summary.json) · [Margen de las seis voces](measurements/character_voices/README.md)
+
+Con Play explícito y el transporte del DAW detenido, el secuenciador usa su reloj interno al tempo del host. Cuando arranca el transporte se realinea a su posición. La regresión reproduce una nota mediante el parámetro real del procesador y comprueba energía de salida. Las ejecuciones de Windows sobre `6d7e243` y `e824ec7` verificaron Play y pluginval con exigencia 10. Para investigar otro fallo de Play, registrar el commit del binario, DAW, estado del transporte, modo de reloj y patrón. [Validaciones y artefactos históricos](AUDITORIA_FACTORY_2026_11_29.md#secuenciador-y-validación-de-distribución)
+
+## Las seis voces y su interfaz
+
+La selección de voces se apoyó en formas de onda, espectros, colas y suma mono. La batería de 150 renders usa cuatro fuentes musicales, un seno y un par de tonos con Auto Level desactivado. El indicador más informativo cambia según el efecto.
+
+| Efecto | Voz de fábrica | Comparación útil |
+|---|---|---|
+| Tube | Velvet Bias | Armónicos del seno frente a su fundamental |
+| Plasma | Arc Strike | Armónicos y productos de intermodulación |
+| Optical Spring | Long Wire | Energía de la cola respecto del bajo sostenido |
+| Ferrofluid | Magnetic Sweep | Fracción de energía del lead por encima de 3 kHz |
+| Neon | Amber Fold | Armónicos del plegado y respuesta al aumentar Drive |
+| Rotary | Fast Cabinet | Relación mono/estéreo en el acorde y comportamiento al detener el rotor |
+
+[Valores, ventanas y unidades](measurements/character_voices/README.md) · [Matriz por fuente y ajuste](measurements/character_voices/matrix.csv) · [Demo con nivel igualado](measurements/character_voices/Character-FX.mp4) · [Investigación de algoritmos](V0_20_CHARACTER_FX_RESEARCH.md)
+
+Desde `64bc9a7`, las voces se cargan con el preset de fábrica. Editar un control modifica la sesión; guardar el preset conserva los valores editados. Volver a cargar el original de fábrica recupera sus ajustes. Los valores normalizados se mantienen en [CharacterFx.h](../plugin/CharacterFx.h).
+
+Los seis módulos comparten una sección Advanced plegada al inicio. Su perilla metálica procede de la librería del sinte y gira un cuarto de vuelta. Los ajustes combinan diales y mini‑faders verticales, con ranura de 2 px y altura visible de 46 px. El LED rojo del cursor aumenta de intensidad con el valor del parámetro. Tube agrupa Bass y Middle entre Sag y Output. Rotary presenta Slow, Stop y Fast como estados excluyentes; en Advanced quedan Mod Wheel y Output. Tube y Rotary incorporan un bisel ovalado fino. El giro de Rotary responde a las fases del motor. El trazo de Neon se presenta detrás del vidrio con brillo de fósforo.
+
+![Tube y Rotary con Advanced abierto en el HTML de producción, telemetría reproducida en Chromium](measurements/character_voices/advanced.png)
+
+El fondo actual del chasis simula el cepillado mediante CSS. Queda por identificar la textura original de aluminio oscuro. La captura documenta el HTML en Chromium con el puente JUCE simulado. Sigue pendiente la aceptación de esta revisión dentro del DAW.
+
+## Qué repetir cuando cambie la rama
+
+| Cambio | Primera comprobación |
+|---|---|
+| Color, bisel, fader o layout | Ejecutar `python tests/webview_v3_integrity.py` y `node tests/webview_v3_browser.mjs` desde la raíz, con Chrome y playwright-core para la segunda. Abrir/cerrar Advanced, recorrer el fader y restaurar valores desde el host. Comparar a escala real con la captura. |
+| Ajustes iniciales o carga de presets | Comprobar edición, guardado y recarga de usuario y de fábrica. Comparar los renders de la voz afectada y el margen con Character antes/después de los FX estándar. |
+| Oscilador, filtro o etapa no lineal | Repetir primero el tono, nota, sobremuestreo y nivel del hallazgo en la auditoría inicial. Comparar espectro y RMS. Ampliar a las demás tasas si cambia el algoritmo. |
+| Ganancia compartida, reverb o mezcla estéreo | Empezar por Brainscanners, Orbital Car Wash y los cinco presets de Reference A. Si cambia una etapa compartida, repetir la matriz del banco y conservar los CSV de ambos perfiles. |
+| Play, reloj o sincronización | Ejecutar la regresión del procesador con host detenido y la del navegador. En DAW comprobar arranque, transición al transporte en marcha y cambio de preset. |
+
+Para la próxima pasada, registrar el SHA o el binario exacto, qué cambió, estímulo, tasa, sobremuestreo, Master, ruta, unidad y archivos de resultados. Distinguir pico de muestra y pico entre muestras, y señalar si la medición corresponde al insert o a la salida final. La comparación con un Prophet‑6 físico y la validación musical en DAW quedan abiertas.

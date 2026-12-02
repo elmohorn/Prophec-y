@@ -1,0 +1,76 @@
+{
+  "profile": "ReferenceA09",
+  "sample_rate": 48000,
+  "oversampling": 2,
+  "master_db": -29,
+  "baseline_seconds": 1,
+  "chain_seconds": 2,
+  "baseline": {
+    "cases": 1500,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "155",
+      "name": "Sequentializer",
+      "voices": "6",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-7.46532",
+      "rms_dbfs": "-22.899",
+      "mono_loss_db": "-0.230177",
+      "dc": "-3.26621e-05",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "215",
+      "name": "Distorted Tri Lead",
+      "voices": "1",
+      "velocity": "1",
+      "unison": "0",
+      "device": "0",
+      "position": "1",
+      "peak_dbfs": "-20.4475",
+      "rms_dbfs": "-25.4011",
+      "mono_loss_db": "-10.853",
+      "dc": "-7.62671e-07",
+      "finite": "1"
+    },
+    "silent_presets": []
+  },
+  "chain": {
+    "cases": 1536,
+    "nonfinite_cases": 0,
+    "sample_peak_at_or_above_zero": 0,
+    "highest_peak": {
+      "preset": "462",
+      "name": "Texture Pad",
+      "voices": "6",
+      "velocity": "0.25",
+      "unison": "0",
+      "device": "6",
+      "position": "1",
+      "peak_dbfs": "-5.97427",
+      "rms_dbfs": "-19.843",
+      "mono_loss_db": "-0.6507",
+      "dc": "0.000247575",
+      "finite": "1"
+    },
+    "worst_mono_ratio_above_minus100_dbfs": {
+      "preset": "285",
+      "name": "Genesis 2",
+      "voices": "6",
+      "velocity": "0.25",
+      "unison": "0",
+      "device": "6",
+      "position": "1",
+      "peak_dbfs": "-7.04119",
+      "rms_dbfs": "-20.2414",
+      "mono_loss_db": "-8.83409",
+      "dc": "1.75705e-06",
+      "finite": "1"
+    },
+    "silent_presets": []
+  }
+}

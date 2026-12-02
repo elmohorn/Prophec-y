@@ -1,5 +1,7 @@
 # Plan de trabajo — Prophec-Y
 
+Para el trabajo posterior en `feature/native-sequencer-character-v1`, consultar el [estado de la rama y los criterios para repetir pruebas](ESTADO_RAMA_SONIDO_Y_CHARACTER.md).
+
 Actualizado: 11 de noviembre de 2026. Este es el plan activo de `main`; los
 planes de versión anteriores se conservan como historial. Alcance: estabilizar
 el instrumento y completar sus flujos antes de añadir grandes funciones.

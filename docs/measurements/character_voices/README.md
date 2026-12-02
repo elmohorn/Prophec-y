@@ -1,5 +1,7 @@
 # Seis voces de Character FX
 
+**Lectura de la matriz histórica.** La columna `setting` conserva los nombres utilizados al renderizar. La fila `voice` corresponde al ajuste artístico completo que luego se adoptó para los presets de fábrica. Para los controles vigentes y la captura de la interfaz, consultar la [bitácora de la rama](../../ESTADO_RAMA_SONIDO_Y_CHARACTER.md).
+
 Los seis ajustes son los valores iniciales de Character de los presets de
 fábrica. El efecto se selecciona con el selector habitual. Los cambios hechos
 durante el uso se guardan al guardar el preset. La ventana recibe el RMS de la diferencia

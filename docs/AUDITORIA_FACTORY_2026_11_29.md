@@ -1,5 +1,7 @@
 # Auditoría de presets y cadena completa — 2026-11-29
 
+Las filas de la repetición tras `e824ec7` están disponibles para [Default](measurements/factory_retest_e824ec7/default/measurements.csv) y [Reference A](measurements/factory_retest_e824ec7/reference_a/measurements.csv). El [estado de la rama](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) recoge la validación posterior de Character.
+
 Base de DSP: `e40afb2`; arreglo de configuración de probes Windows: `6d7e243`.
 Esta pasada añade mediciones; no cambia el timbre ni las calibraciones.
 
