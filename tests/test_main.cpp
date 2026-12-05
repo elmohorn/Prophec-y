@@ -1717,6 +1717,95 @@ static void testPerformanceSchedulerTimingAndPriority()
 }
 
 
+enum class Handoff { Unlatch, ReturnToArp, HeldChord, Internal, Midi, Host };
+
+static void testArpTransportHandoff(Handoff scenario)
+{
+    P6Engine engine;
+    engine.prepare(48000.0);
+    auto params = performanceTestVoiceParams();
+    params.ampAttack = params.ampRelease = 0.0001;
+    engine.setVoiceParams(params);
+    P6PerformanceScheduler s(engine);
+    s.prepare(48000.0);
+    s.setClockBpm(120);
+    s.setClockDivision(ClockDivision::Sixteenth);
+    const auto render = [&](int frames) {
+        while (frames-- > 0) (void)s.process();
+    };
+
+    if (scenario == Handoff::Unlatch) {
+        // No more F8 pulses arrive after the player turns HOLD off.
+        s.setClockSyncMode(ClockSyncMode::MidiClock);
+        s.setArpBeatSync(true);
+        s.setArpHold(true);
+        s.setArpeggiatorEnabled(true);
+        s.noteOn(60);
+        s.midiClockStart();
+        s.midiTimingClock();
+        render(256);
+        s.noteOff(60);
+        assert(engine.activeVoiceCount() == 1);
+        s.setArpHold(false);
+        render(512);
+        assert(engine.activeVoiceCount() == 0);
+    } else if (scenario == Handoff::ReturnToArp) {
+        // A live note played over SEQ must not survive the return to ARP.
+        s.setArpeggiatorEnabled(true);
+        s.setSequencePlaying(true);
+        s.noteOn(64);
+        render(256);
+        s.setSequencePlaying(false);
+        render(256);
+        s.noteOff(64);
+        render(512);
+        assert(engine.activeVoiceCount() == 0);
+    } else if (scenario == Handoff::HeldChord) {
+        // A held chord becomes playable directly while SEQ takes priority.
+        s.setArpeggiatorEnabled(true);
+        s.noteOn(60);
+        s.noteOn(67);
+        s.setSequencePlaying(true);
+        render(512);
+        assert(engine.activeVoiceCount() == 2);
+        s.noteOff(60);
+        s.noteOff(67);
+        render(512);
+        assert(engine.activeVoiceCount() == 0);
+    } else {
+        // Toggling the dormant arp must leave live keys and SEQ timing alone.
+        const bool midi = scenario == Handoff::Midi;
+        if (midi) s.setClockSyncMode(ClockSyncMode::MidiClock);
+        s.setSequenceLength(16);
+        s.setSequencePlaying(true);
+        if (scenario == Handoff::Host) s.alignToHostPpq(8.0, 120.0, true);
+        s.noteOn(65);
+        if (midi) {
+            s.midiClockStart();
+            for (int i = 0; i < 3; ++i) { s.midiTimingClock(); render(1); }
+        }
+        render(3000);
+        assert(s.sequenceStep() == 1);
+        s.setArpeggiatorEnabled(true);
+        render(256);
+        assert(engine.activeVoiceCount() == 1);
+        s.setArpeggiatorEnabled(false);
+        if (midi) {
+            for (int i = 0; i < 3; ++i) { s.midiTimingClock(); render(1); }
+            assert(s.sequenceStep() == 1);
+            s.midiTimingClock();
+        } else {
+            render(2744);
+            assert(s.sequenceStep() == 1);
+        }
+        render(1);
+        assert(s.sequenceStep() == 2);
+        s.noteOff(65);
+        render(512);
+        assert(engine.activeVoiceCount() == 0);
+    }
+}
+
 static void testSchedulerMidiClockGlobalPolicies()
 {
     auto configure = []() {
@@ -2108,6 +2197,9 @@ int main()
     testSequencerLivePatchRefreshPreservesTransport();
     testOwnedGeneratedNotesDoNotKillLiveNotes();
     testPerformanceSchedulerTimingAndPriority();
+    for (auto scenario : {Handoff::Unlatch, Handoff::ReturnToArp, Handoff::HeldChord,
+                          Handoff::Internal, Handoff::Midi, Handoff::Host})
+        testArpTransportHandoff(scenario);
     testSchedulerMidiClockGlobalPolicies();
     testArpGridAndLastKeyRelease();
     testMappedClockArpAndSequenceControls();

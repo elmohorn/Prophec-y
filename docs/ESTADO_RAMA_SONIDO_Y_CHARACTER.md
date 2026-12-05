@@ -17,6 +17,8 @@ Se pueden emparejar las filas por `file`. En ambos conjuntos se usa el segundo f
 
 ## Banco de fábrica y secuenciador
 
+[Transiciones entre ARP y SEQ](ARP_TRANSICIONES.md). Se corrigieron notas retenidas, pérdida de teclas y reinicio del reloj al conmutar ARP durante la secuencia. Seis casos de regresión pasan en el motor.
+
 [Auditoría de duración y Play](measurements/sequence_bank/README.md). En 201 de 500 programas el último ataque ocurre en los primeros 16 pasos de un ciclo importado de 64. Se reprodujo la pausa en Brassed Off con el reloj activo. FIT permite ajustar LEN al último ataque de las seis pistas. NEXT indica cuántos pasos faltan para la próxima nota.
 
 En `e824ec7` se recuperó la autooscilación de Reference A en cinco presets y se corrigió la suma mono de las reverbs. En Brainscanners, con seis notas durante diez segundos, Chorus + Room pasó de −16,16 a −1,81 dB en mono. Con Rotary al final pasó de −19,23 a −5,12 dB. Double Transistor conserva una pérdida asociada al paneo de voces. Estos casos permiten distinguir un cambio en la reverb de un cambio en el motor o en Rotary.

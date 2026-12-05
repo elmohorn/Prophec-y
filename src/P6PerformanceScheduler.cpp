@@ -204,6 +204,18 @@ void P6PerformanceScheduler::setArpeggiatorEnabled(bool enabled)
     if (arpEnabled_ == enabled)
         return;
 
+    // SEQ owns the clock and physical keys play directly until it stops.
+    // Remember the requested arp mode without disturbing either.
+    if (sequencePlaying_) {
+        arpEnabled_ = enabled;
+        arpCharacterStep_ = -1;
+        if (enabled) {
+            arpeggiator_.resetStep();
+            arpCharacter_.reset();
+        }
+        return;
+    }
+
     if (enabled) {
         stopDirectPhysicalKeys();
         releaseArpNote();
@@ -214,7 +226,7 @@ void P6PerformanceScheduler::setArpeggiatorEnabled(bool enabled)
         const bool externalReady = clock_.syncMode() == ClockSyncMode::Internal
             || (clock_.syncMode() == ClockSyncMode::HostPpq && clock_.running() && clock_.hostAnchorSeen())
             || (clock_.syncMode() == ClockSyncMode::MidiClock && clock_.running() && clock_.midiClockSeen());
-        const bool fireNow = !sequencePlaying_ && !arpBeatSync_ && !arpeggiator_.empty() && externalReady;
+        const bool fireNow = !arpBeatSync_ && !arpeggiator_.empty() && externalReady;
         if (fireNow)
             fireArpStep();
         clock_.restart(!fireNow);
@@ -222,8 +234,7 @@ void P6PerformanceScheduler::setArpeggiatorEnabled(bool enabled)
         releaseArpNote();
         arpCharacterStep_ = -1;
         arpEnabled_ = false;
-        if (!sequencePlaying_)
-            restoreDirectPhysicalKeys();
+        restoreDirectPhysicalKeys();
         clock_.restart(true);
     }
     updateClockRunning(false);
@@ -242,6 +253,9 @@ void P6PerformanceScheduler::setArpOctaves(std::uint8_t octaves)
 void P6PerformanceScheduler::setArpHold(bool enabled)
 {
     arpeggiator_.setHold(enabled);
+    // The external clock may never deliver another edge after unlatching.
+    if (arpeggiator_.empty())
+        releaseArpNote();
 }
 
 void P6PerformanceScheduler::releaseArpNote()
@@ -297,11 +311,15 @@ void P6PerformanceScheduler::setSequencePlaying(bool playing)
 
     if (playing) {
         releaseArpNote();
+        if (arpEnabled_)
+            restoreDirectPhysicalKeys();
         sequencePlaying_ = true;
         sequencer_.reset();
         clock_.restart(true);
     } else {
         releaseSequenceNotes();
+        if (arpEnabled_)
+            stopDirectPhysicalKeys();
         sequencePlaying_ = false;
         const bool externalReady = clock_.syncMode() == ClockSyncMode::Internal
             || (clock_.syncMode() == ClockSyncMode::HostPpq && clock_.running() && clock_.hostAnchorSeen())
