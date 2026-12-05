@@ -43,7 +43,7 @@ class Scan(HTMLParser):
 scan = Scan()
 scan.feed(HTML)
 assert scan.knobs == 39, f"Expected 39 knobs, got {scan.knobs}"
-assert scan.buttons == 21, f"Expected 21 tactile switches, got {scan.buttons}"
+assert scan.buttons == 20, f"Expected 20 tactile switches, got {scan.buttons}"
 assert len(scan.scripts) == 4, f"Expected four inline scripts including preset library, got {len(scan.scripts)}"
 
 for index, script in enumerate(scan.scripts):
@@ -75,17 +75,10 @@ assert "character_bypass" in CPP and "character_custom_type" in CPP
 assert "window.__prophecyUpdateADSR?.()" in bridge
 assert "character_rotary_enable" in bridge and "wheel_depth" in bridge, "Rotary bridge missing"
 assert 'data:image/webp;base64' not in HTML, "Defective embedded striped-metal texture returned"
-# The restored, opaque Glass Study 04 PNG must remain under the graphite tints.
+# Protect the approved reference grain and the nine rendered lever positions.
 tile = re.search(r'--brushed-metal:url\("data:image/png;base64,([A-Za-z0-9+/=]+)"\)', HTML)
-assert tile, "Original brushed-metal PNG missing"
-assert hashlib.sha256(base64.b64decode(tile[1], validate=True)).hexdigest() == (
-    "89f966b8e3a5849398b26252f8a6616faee9733ccc849289f5fe15096092e1c7"
-), "Brushed-metal texture differs from the verified original"
-grain = re.search(r'--surface-grain:url\("data:image/png;base64,([A-Za-z0-9+/=]+)"\)', HTML)
-assert grain and hashlib.sha256(base64.b64decode(grain[1], validate=True)).hexdigest() == (
-    "d3a4b2ebd9e50fb07ef6d72315cd1a7f4e910f3a446341e38fbdb5204e491261"
-)
-assert 'var(--surface-grain),var(--brushed-metal)' in HTML
+assert tile and hashlib.sha256(base64.b64decode(tile[1], validate=True)).hexdigest() == "168b45df25cbd6c812e68d9a5aa273e0c08fb45b703487660c572e3cfbe3cf17"
+assert 'details[open] .advanced-lever' in HTML and 'char-global-on' not in HTML
 assert 'data:font/woff;base64,' in HTML and 'font-family:Panel' in HTML
 assert 'layoutObserver.observe(document.body)' in HTML and 'getHeight()!=desiredHeight' in CPP
 assert 'transform:skewX(-6deg)' not in HTML, "Neon logo must not be skewed twice"

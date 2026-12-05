@@ -1,5 +1,15 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Character FX · propuesta aprobada el 5 de diciembre de 2026
+
+Base `9ae297e`. Esta revisión sustituye el acabado de dos mapas descrito más abajo. Mantener el PNG de grafito de la referencia Tube como única textura del chasis, los módulos y Character. El degradado neutro solo aporta iluminación. La prueba de integridad comprueba el SHA-256 del mapa.
+
+Advanced usa una palanca de níquel con nueve fotogramas renderizados. Arriba cierra y abajo abre. El elemento details conserva el control por teclado. ON controla el bypass del único procesador y conserva el dispositivo seleccionado. Si la ranura está vacía, el primer ON selecciona Tube. Ocultar el panel sigue siendo independiente del audio.
+
+Rotary conserva el último reflejo con opacidad 0,76 al quedar seco y 0,42 en bypass. Si se abre sin imagen previa se dibuja una posición inicial. La pausa es visual. El DSP, la automatización y el formato de presets permanecen iguales.
+
+Pruebas locales con `python tests/webview_v3_integrity.py` y `tests/webview_v3_browser.mjs` en Chromium 141 con puente simulado. Se comprueban los seis interruptores, apertura y cierre de las palancas, arranque en seco, conservación del fotograma y reanudación. Queda comprobar el comportamiento en DAW.
+
 ## Ventana, aluminio y notas importadas · 5 de diciembre de 2026
 
 Base `9b72340`. El editor comunicaba solo el ancho de Character y JUCE imponía 865 px. Ahora se observa el contenido del documento y del chasis. Con Chromium 141 el alto solicitado pasa de 877 a 927 px al abrir Advanced y vuelve al cerrar. La medida depende de la tipografía y del ajuste de las filas. Si el host limita la ventana, se puede desplazar el contenido. Verificar el cambio de tamaño en DAW y con escalado de Windows.
@@ -64,7 +74,7 @@ Los seis módulos comparten una sección Advanced plegada al inicio. Su perilla 
 
 ![Tube y Rotary con Advanced abierto en el HTML de producción, telemetría reproducida en Chromium](measurements/character_voices/advanced.png)
 
-El acabado CSS de esta revisión histórica fue sustituido por los dos PNG descritos al inicio de la bitácora.
+El acabado CSS de esta revisión histórica fue sustituido por el PNG descrito al inicio de la bitácora.
 
 ## Qué repetir cuando cambie la rama
 

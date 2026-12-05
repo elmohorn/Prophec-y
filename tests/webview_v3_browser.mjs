@@ -67,7 +67,7 @@ try {
   await glass.locator('[data-page="MIDI"]').click();
   await page.evaluate(() => { window.__nativeEvents.length = 0; });
   assert.equal(await page.locator('.knob-slot').count(), 39);
-  assert.equal(await page.locator('.tactile-btn').count(), 25);
+  assert.equal(await page.locator('.tactile-btn').count(), 24);
   assert.equal(await page.locator('body').evaluate(el => el.classList.contains('juce-hosted')), true);
   assert.equal(await page.evaluate(() => window.__nativeEvents.filter(e => e.name === 'prophecyParameter').length), 0,
     'Creating Character knobs must not write parameter defaults to the host');
@@ -141,7 +141,7 @@ try {
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_custom_type' && e.payload.value === .5)), true);
   await page.evaluate(() => { window.__nativeEvents.length = 0; });
-  await page.locator('#char-global-on').click();
+  await page.locator('.char-active .char-head button').click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_bypass' && e.payload.value === 1)), true);
   await page.locator('.character-device-picker [data-character-type="2"]').click();
@@ -413,6 +413,50 @@ try {
   await pattern(-1);
   assert.ok(await fit.isDisabled());
   assert.match(await position.textContent(),/EMPTY/);
+  // Every device has one bypass and a keyboard-accessible two-position lever.
+  assert.equal(await page.locator('#char-global-on').count(),0);
+  for(let type=1;type<=6;type++){
+    await page.locator('.character-device-picker [data-character-type="'+type+'"]').click();
+    const card=page.locator('.character-fx.char-active');
+    const on=card.locator('.char-head button'),details=card.locator('details.tube-advanced');
+    assert.equal(await on.getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>window.__nativeEvents.length=0);
+    await on.click();
+    assert.equal(await on.getAttribute('aria-pressed'),'false');
+    await on.click();
+    assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecyParameter')
+      .map(e=>[e.payload.id,e.payload.value])),[['character_bypass',1],['character_bypass',0]]);
+    const summary=details.locator('summary'),lever=summary.locator('.advanced-lever');
+    if(await details.evaluate(e=>e.open))await summary.click();
+    await summary.click();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.char-active .advanced-lever')).backgroundPositionX==='-288px');
+    assert.ok(await details.evaluate(e=>e.open));
+    await summary.press('Enter');
+    assert.ok(!await details.evaluate(e=>e.open));
+    assert.equal(await lever.count(),1);
+  }
+  const rotor=page.locator('.rotary canvas.character-visual');
+  const tick=(active,angle)=>page.evaluate(([active,angle])=>window.__nativeListeners.prophecyTelemetry({
+    characterType:6,characterActive:active,rotaryHorn:angle,rotaryDrum:angle,characterInput:.1
+  }),[active,angle]);
+  const pixels=()=>rotor.evaluate(e=>e.toDataURL());
+  // Simulate opening a dry preset before any live frame was drawn.
+  await rotor.evaluate(e=>e.remove());
+  await tick(false,0);
+  assert.ok((await pixels()).length>10000);
+  await tick(true,.15);
+  const lit=await pixels();
+  await tick(false,.45);
+  assert.ok(await pixels()===lit);
+  assert.equal(await rotor.evaluate(e=>Number(e.style.opacity)),.76);
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({character_bypass:1}));
+  await tick(false,.6);
+  assert.ok(await pixels()===lit);
+  assert.equal(await rotor.evaluate(e=>Number(e.style.opacity)),.42);
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({character_bypass:0}));
+  await tick(true,.75);
+  assert.ok(await pixels()!==lit);
+  assert.equal(await rotor.evaluate(e=>Number(e.style.opacity)),1);
   assert.deepEqual(errors,[]);
   console.log('PASS: hosted HTML, 6x64 sequence editing, Character single-device, presets and native bridge');
 } finally {

@@ -57,13 +57,9 @@
       const advanced=card.querySelector('details.tube-advanced');
       if (advanced) {
         const face=document.createElement('span');
-        face.className='advanced-selector';
+        face.className='advanced-lever';
         face.setAttribute('aria-hidden','true');
         advanced.querySelector('summary').prepend(face);
-        const selector=window.__prophecyHardwareUI.createKnob(face,{
-          size:32, ticks:false, knurled:true, value:1/6
-        });
-        advanced.addEventListener('toggle',()=>selector.setValue(advanced.open ? .5 : 1/6));
       }
       // Local light catches the glass where each mechanism sits.
       const light = document.createElement('div');
