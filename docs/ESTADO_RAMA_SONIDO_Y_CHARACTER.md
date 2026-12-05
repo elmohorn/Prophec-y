@@ -17,6 +17,8 @@ Se pueden emparejar las filas por `file`. En ambos conjuntos se usa el segundo f
 
 ## Banco de fábrica y secuenciador
 
+[Auditoría de duración y Play](measurements/sequence_bank/README.md). En 201 de 500 programas el último ataque ocurre en los primeros 16 pasos de un ciclo importado de 64. Se reprodujo la pausa en Brassed Off con el reloj activo. FIT permite ajustar LEN al último ataque de las seis pistas. NEXT indica cuántos pasos faltan para la próxima nota.
+
 En `e824ec7` se recuperó la autooscilación de Reference A en cinco presets y se corrigió la suma mono de las reverbs. En Brainscanners, con seis notas durante diez segundos, Chorus + Room pasó de −16,16 a −1,81 dB en mono. Con Rotary al final pasó de −19,23 a −5,12 dB. Double Transistor conserva una pérdida asociada al paneo de voces. Estos casos permiten distinguir un cambio en la reverb de un cambio en el motor o en Rotary.
 
 La repetición completa cubrió 500 presets, perfiles Default y Reference A, 48 kHz, 2× y Master −29 dB. Los 6.072 casos fueron finitos y los picos de muestra quedaron por debajo de 0 dBFS. El máximo con Character fue −2,77 dBFS en Default y −5,97 dBFS en Reference A. Son los controles de esa pasada, anterior a la adopción de las seis voces como ajustes iniciales. Para esas voces hay una prueba posterior de 156 renders, con máximo de −0,56 dBFS. Los comandos para aislar un preset, separar los slots A/B y repetir la matriz están en la [auditoría de fábrica](AUDITORIA_FACTORY_2026_11_29.md). [Resumen Default](measurements/factory_retest_e824ec7/default/summary.json) · [Resumen Reference A](measurements/factory_retest_e824ec7/reference_a/summary.json) · [Margen de las seis voces](measurements/character_voices/README.md)

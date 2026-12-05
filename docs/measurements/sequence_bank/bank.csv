@@ -1,0 +1,501 @@
+bank,program,name,events,first_step,last_step
+0,0,"Brassed Off",20,1,4
+0,1,"Pas//Tense//Strings",192,1,64
+0,2,"Thick Low Brass",160,1,64
+0,3,"Bass on the Windscre",64,1,64
+0,4,"Dark Octave Bass",16,1,16
+0,5,"Evoque Pad",12,1,25
+0,6,"HollowWords",36,1,36
+0,7,"DeepSyncLead",16,1,16
+0,8,"Organic",52,1,24
+0,9,"Harpsichord",28,1,24
+0,10,"Tempani",24,1,28
+0,11,"ScumSlinger",35,1,64
+0,12,"Glide Belly",64,1,64
+0,13,"Thick Low Strings",216,1,61
+0,14,"DustyPloinky",67,1,64
+0,15,"Electrosynthetic Pno",76,1,48
+0,16,"Lost Coast",6,1,1
+0,17,"Slow S&H Pad",20,1,13
+0,18,"Future 4ths Synth",20,1,4
+0,19,"Dynamic Phase",32,1,32
+0,20,"Ragged Lead",32,1,32
+0,21,"Simple Low Brass",30,1,41
+0,22,"Old School House Org",66,1,33
+0,23,"TwinCity Kitty",216,1,64
+0,24,"Solid Bass",12,1,21
+0,25,"There's Still Hope",12,1,4
+0,26,"Old Record Pad",27,1,16
+0,27,"Soft key",56,1,32
+0,28,"GreeseBeese",64,1,64
+0,29,"Chumf-Orch",16,1,16
+0,30,"Random Arp Orch",56,1,32
+0,31,"Hi Hat",16,1,16
+0,32,"PulseWitlessMod",15,1,15
+0,33,"RubberPans",18,1,18
+0,34,"Jupiter Bass",6,1,14
+0,35,"SimpleZow",73,1,32
+0,36,"Dowowowowow",16,1,16
+0,37,"Aria51Choir",10,1,10
+0,38,"Fluttering Bell",29,1,28
+0,39,"Subtle Movement",16,1,4
+0,40,"Poly Pulse",16,1,12
+0,41,"60s Cheese Organ",27,1,15
+0,42,"Quivering Touch",20,1,13
+0,43,"Brassy Pad",22,1,5
+0,44,"Moist Bass",20,1,32
+0,45,"4 Notes 2 Octaves",192,1,64
+0,46,"Were Litz",21,1,13
+0,47,"Modern Steel",60,1,32
+0,48,"ClarinetOverdrive",17,1,17
+0,49,"Gow",20,1,16
+0,50,"Zoidz",14,1,14
+0,51,"ReedyArpeggio",20,1,20
+0,52,"Shimmertrill",18,1,16
+0,53,"90's Industry",31,1,31
+0,54,"SpaceKittensShooting",26,1,45
+0,55,"String Synth",120,1,32
+0,56,"Prof Pluck",32,1,60
+0,57,"Musing Prophetic",49,1,43
+0,58,"Portage Plucks",32,1,16
+0,59,"Housey Stab",16,1,32
+0,60,"Ascension",4,1,25
+0,61,"Air Bells",45,1,34
+0,62,"PhazeDrizzle",36,1,24
+0,63,"Sharpeggio",25,1,26
+0,64,"AiryPhazepluk",32,1,32
+0,65,"Baila Italo Arp",32,1,32
+0,66,"It's a Prophet...6!",8,1,5
+0,67,"Carpenter Square",21,1,17
+0,68,"Oceans Go",71,1,16
+0,69,"Soft Brass",57,1,12
+0,70,"Cloudy",19,1,16
+0,71,"Flutter",8,1,25
+0,72,"PoweredArco",24,1,63
+0,73,"Irradiated",20,1,16
+0,74,"TeslaTinkerToy",12,1,12
+0,75,"Altibzz Booth Pad",56,1,64
+0,76,"AngryElectricComb",6,1,6
+0,77,"At the Gates",65,1,64
+0,78,"DurrBells",25,1,25
+0,79,"WideMetalDrone",7,1,7
+0,80,"Fanfare5ths",48,1,48
+0,81,"Spazoid",79,1,16
+0,82,"Low Drone",16,1,16
+0,83,"DustUp",32,1,32
+0,84,"DreamsComeTru",81,1,64
+0,85,"Voice",8,1,25
+0,86,"Vintage Solid Bass",64,1,64
+0,87,"Ion83 (alt 2)",111,1,64
+0,88,"Boa Bass",13,1,16
+0,89,"Graphite",11,1,16
+0,90,"WideAndFurry",32,1,32
+0,91,"NotAWurlie",42,1,12
+0,92,"AlarmModulation",23,1,23
+0,93,"PluckedSonar",12,1,12
+0,94,"LunarChildren",17,1,17
+0,95,"Sadness Pad",12,1,19
+0,96,"Buzzie Bass",144,1,64
+0,97,"SatanCello",25,1,31
+0,98,"Synth Noise Drips",10,1,16
+0,99,"PolyModster",7,1,15
+1,0,"CatPeeple",30,1,20
+1,1,"Bass Line Assembly",37,1,64
+1,2,"Galloping Tap",14,1,36
+1,3,"Terrormin",12,1,12
+1,4,"Dream Synth",64,1,32
+1,5,"EtherialStrings",16,1,16
+1,6,"Dark Side Glass",32,1,32
+1,7,"Chords of Canada",6,1,24
+1,8,"Animator Lead",22,1,22
+1,9,"Chalice",32,1,32
+1,10,"Prancing With Square",41,1,24
+1,11,"NudeDescending",53,1,40
+1,12,"Unashamedly Supersti",23,1,16
+1,13,"Plucko",45,1,32
+1,14,"Unfolding Space",33,1,57
+1,15,"Clean Brass",20,1,15
+1,16,"Oberheim",36,1,31
+1,17,"BlueTube Splat",33,1,32
+1,18,"Lost Cave Ghosts",32,1,32
+1,19,"SequePulse",48,1,48
+1,20,"ZizzWub",62,1,52
+1,21,"Funklavelectro",48,1,48
+1,22,"LizardBass",16,1,16
+1,23,"Tech Organ",7,1,14
+1,24,"5th Low Strings",124,1,31
+1,25,"Phaser Bells",32,1,32
+1,26,"Space Marimba",38,1,38
+1,27,"JarreHead",62,1,36
+1,28,"Atem",9,1,14
+1,29,"Cinequence",64,1,64
+1,30,"Silver Singer",32,1,32
+1,31,"Mirror Ball Lead",33,1,32
+1,32,"Bronto Bass",11,1,16
+1,33,"Sore Throat",33,1,20
+1,34,"Bells Of St AAAGH",55,1,48
+1,35,"Phase Snot Strings",19,1,16
+1,36,"Cephalic Carnage",32,1,32
+1,37,"Entrance",56,1,32
+1,38,"Orange Nightmare En",67,1,64
+1,39,"DumpsterHit",16,1,16
+1,40,"Big Room Synth",10,1,13
+1,41,"Magnetic Lazers",31,1,31
+1,42,"Organ on Tape",65,1,48
+1,43,"ChooChooWoo",3,1,3
+1,44,"Lonely Silos",4,1,25
+1,45,"Crocketts Arp",103,1,64
+1,46,"Talking Engine",103,1,64
+1,47,"BomberPatrol",384,1,64
+1,48,"FM Bass",32,1,32
+1,49,"Royal 5ths",24,1,8
+1,50,"ClassicTrekTension",16,1,16
+1,51,"DampWoodblock",18,1,18
+1,52,"HP Arp",8,1,8
+1,53,"SyntheticRubberSnake",32,1,32
+1,54,"Error",16,1,16
+1,55,"Sequentializer",75,1,64
+1,56,"Dotted Lines",54,1,18
+1,57,"Funklavelectro",48,1,48
+1,58,"IntergalacticSeagull",16,1,31
+1,59,"LightStringy",32,1,32
+1,60,"Earhammer",32,1,24
+1,61,"Woody Pianetta",32,1,32
+1,62,"Synth on Wheels",24,1,24
+1,63,"FM Plunker Drums",20,1,15
+1,64,"Interstellar Lead",10,1,4
+1,65,"Reso Beef",32,1,32
+1,66,"Autobarn",67,1,64
+1,67,"Strong Pad",34,1,6
+1,68,"Voice Blatt",32,1,32
+1,69,"Robot Caruso",32,1,32
+1,70,"Harsh Stone Drums",11,1,15
+1,71,"Staccato Synth",192,1,64
+1,72,"RingyRiseLoop",384,1,64
+1,73,"Glitch Control",33,1,32
+1,74,"Kalimbatron",28,1,18
+1,75,"2020 Celtic",12,1,12
+1,76,"Phase Doubt",32,1,32
+1,77,"Plucky Clav",49,1,32
+1,78,"ArcPeggio",20,1,20
+1,79,"PerfectProphetString",15,1,7
+1,80,"One Too Many Rhythm",12,1,64
+1,81,"Alien Mesmer",11,1,11
+1,82,"Slapping Pluck",33,1,13
+1,83,"Eclectic Party",128,1,64
+1,84,"Snappy",6,1,16
+1,85,"Veldt-Orch",56,1,32
+1,86,"Afterpluck",20,1,20
+1,87,"Alien Spider Web",32,1,32
+1,88,"Octaves Low Strings",30,1,7
+1,89,"StruckBridgeArp",24,1,24
+1,90,"FM Asteroids",18,1,18
+1,91,"In Unison",14,1,14
+1,92,"PolyEasel",128,1,64
+1,93,"Glassy Filter Sweep",24,1,16
+1,94,"Contemplation",20,1,16
+1,95,"CrunchyWubbles",16,1,16
+1,96,"PowerUpDown",7,1,7
+1,97,"PitchyPercussion",16,1,15
+1,98,"FlangeyBastard",20,1,20
+1,99,"ChirpTwerp",16,1,16
+2,0,"Saw Sync Lead",30,1,31
+2,1,"Air Pockets",56,1,32
+2,2,"JuicyFifthLead",24,1,24
+2,3,"Chord Funk",12,1,15
+2,4,"Dead String E-Bass",16,1,16
+2,5,"Marzipan Sequencer",69,1,64
+2,6,"Planetary Pinball",1,1,1
+2,7,"Electrosynthetic Pia",76,1,48
+2,8,"Synthetic Metal",32,1,16
+2,9,"Plick-Plock",56,1,32
+2,10,"Digital Sounding",21,1,12
+2,11,"Polite Bite",85,1,32
+2,12,"Warm Bells",32,1,32
+2,13,"Vanilla ARP",13,1,25
+2,14,"Strings and Brass",32,1,16
+2,15,"Distorted Tri Lead",32,1,32
+2,16,"Sort Of EWI",16,1,16
+2,17,"Smooth Wurl",41,1,32
+2,18,"Dark Rez Synth",20,1,16
+2,19,"Phazed Harpsi",22,1,14
+2,20,"Fifths Low Brass",56,1,63
+2,21,"Dull Harp",48,1,24
+2,22,"Crusty Circuit",8,1,32
+2,23,"Woggle Time",8,1,5
+2,24,"Almost Invaded",5,1,1
+2,25,"Swell Pulse Pad",47,1,8
+2,26,"70s 5ths Lead",16,1,16
+2,27,"Crill Seekrs",67,1,51
+2,28,"Tight Pluck Synth",28,1,16
+2,29,"Swarm Bass",16,1,16
+2,30,"Vox Felicities",31,1,16
+2,31,"Mod-Wrapping",32,1,32
+2,32,"Synth Dulcimer",48,1,8
+2,33,"Murky Bass",32,1,32
+2,34,"S&H Sync Synth",19,1,16
+2,35,"Carnival in SF",28,1,12
+2,36,"Bright Synth Clav",69,1,32
+2,37,"Maybe Mizmar AT",20,1,20
+2,38,"Mind Crushing",9,1,31
+2,39,"Little Plucker",12,1,8
+2,40,"Plucking Air",41,1,32
+2,41,"Hard Synth",12,1,30
+2,42,"Garland Bass",32,1,32
+2,43,"Resonate 5ths Lead",65,1,64
+2,44,"Steel Ribbons",97,1,32
+2,45,"A Piano",79,1,64
+2,46,"Dark Choir",19,1,7
+2,47,"Distance Engine",17,1,39
+2,48,"WarmDeepBrassy",48,1,16
+2,49,"War of Worlds",32,1,32
+2,50,"Noisy Knocking",6,1,7
+2,51,"Painful Lead",16,1,15
+2,52,"Synthecisms",128,1,64
+2,53,"Pingables",27,1,49
+2,54,"Fluttering Filters",118,1,64
+2,55,"Swiss Sample+Hold",69,1,64
+2,56,"Regal Brass",23,1,23
+2,57,"Flight of the Funk",64,1,64
+2,58,"Processed Pluck",29,1,29
+2,59,"Amiga Chop",39,1,16
+2,60,"EchoPluk",23,1,16
+2,61,"Emotive Pad",24,1,16
+2,62,"Punchy Brass",114,1,46
+2,63,"SquareFunk",64,1,64
+2,64,"SoStacked",64,1,64
+2,65,"Twinkler",16,1,10
+2,66,"Sync Stack",16,1,16
+2,67,"Stair Steps",11,1,11
+2,68,"Memory Pad",28,1,28
+2,69,"Color Change",11,1,6
+2,70,"Buchla Steam Beat",26,1,17
+2,71,"Wub Acid",16,1,16
+2,72,"Highly Passed String",10,1,20
+2,73,"Reflections",16,1,4
+2,74,"Orbital Car Wash",4,1,39
+2,75,"OldestTrickInTheBook",60,1,64
+2,76,"Pulsing Filter Sweep",92,1,16
+2,77,"Racer Lead",28,1,28
+2,78,"Augury",32,1,32
+2,79,"Pianotron",18,1,25
+2,80,"Tin Man",12,1,16
+2,81,"Summer Steeel",64,1,64
+2,82,"Mako Bass",12,1,15
+2,83,"Tub-Plucker",56,1,32
+2,84,"SoulSlap",72,1,30
+2,85,"Genesis 2",10,1,10
+2,86,"Good House Synth",64,1,29
+2,87,"AT Bend Lead",24,1,24
+2,88,"Cave Bells",13,1,20
+2,89,"MeanBeeThree",23,1,16
+2,90,"Broken IceCreamTruck",32,1,32
+2,91,"Synthetic Concertina",24,1,12
+2,92,"That's What It Does",13,1,12
+2,93,"Circus Triangles",76,1,48
+2,94,"Deep Drum",9,1,16
+2,95,"Random Drum Blips",9,1,16
+2,96,"Borgan Karmonics",94,1,48
+2,97,"ClassicBrassic",56,1,32
+2,98,"MoodWarp",19,1,10
+2,99,"Lost Aeris",210,1,64
+3,0,"Sizzling Sweep",21,1,24
+3,1,"RainCatcher",14,1,15
+3,2,"Big Bright Lead",24,1,24
+3,3,"A Nice Wet Pluck",34,1,34
+3,4,"Lazy Slippy",131,1,30
+3,5,"Panopticon Hit",32,1,32
+3,6,"Res Comp 1",66,1,32
+3,7,"Poppy Lead",30,1,31
+3,8,"Plastic Tonewheel",58,1,32
+3,9,"Warm Drops",44,1,24
+3,10,"Just Like Bass",11,1,32
+3,11,"PlunkoOrgan",115,1,63
+3,12,"Warpsichord",128,1,64
+3,13,"Poly One",64,1,32
+3,14,"Synth 1066",32,1,16
+3,15,"Simple Waves",43,1,20
+3,16,"Higher thanthe Sweep",20,1,4
+3,17,"Welcome Back!",81,1,58
+3,18,"Organic Voices",12,1,6
+3,19,"House Arrest",10,1,24
+3,20,"Nightdrive",192,1,32
+3,21,"Headland",76,1,64
+3,22,"Dirty Backwards Tape",19,1,30
+3,23,"Tinker Factory",20,1,20
+3,24,"Sloppy Oxy",117,1,64
+3,25,"Pulsey Pulses",61,1,24
+3,26,"Machine Music",64,1,32
+3,27,"Synthetic Horrors",13,1,23
+3,28,"Prophet Six String",12,1,38
+3,29,"Little Sync",60,1,48
+3,30,"Aggro Bass",32,1,32
+3,31,"HappyCamper",192,1,32
+3,32,"Bowen's Arp",29,1,20
+3,33,"Snarl",32,1,32
+3,34,"WornWaver",104,1,18
+3,35,"Dusk Pad",12,1,4
+3,36,"Tesseract",4,1,49
+3,37,"Oxidizer",11,1,15
+3,38,"Mass Effect",3,1,13
+3,39,"Cephalopod",26,1,16
+3,40,"Vesuvius",6,1,16
+3,41,"Pick Wave Bass",128,1,64
+3,42,"NewElectricFriends",12,1,31
+3,43,"Dream Big Kid",64,1,32
+3,44,"Lonely",3,1,9
+3,45,"Pinging Shuffle",14,1,16
+3,46,"Scary HPF Pad",5,1,29
+3,47,"Symphonical",32,1,34
+3,48,"Deep Pocket",11,1,31
+3,49,"Data Drum Seq",37,1,11
+3,50,"Chirpy Tinkle Beat",24,1,24
+3,51,"VibroTrax",12,1,15
+3,52,"Restricted Area",6,1,32
+3,53,"Augmented Reality",18,1,31
+3,54,"Double Transistor",16,1,16
+3,55,"Syncescape",12,1,15
+3,56,"FMarp",48,1,36
+3,57,"V Bass",45,1,60
+3,58,"Electric Tom",9,1,16
+3,59,"RudeSync",65,1,64
+3,60,"PadWithMe",48,1,8
+3,61,"Mechanical Timing",21,1,31
+3,62,"Ridley Blast",60,1,10
+3,63,"Overtone Bass",32,1,32
+3,64,"Hollow Lead",26,1,32
+3,65,"Not Quite Right",15,1,15
+3,66,"Velorezz",32,1,32
+3,67,"BrassPumps",14,1,25
+3,68,"Pulsifcation",12,1,28
+3,69,"Dream Pad",4,1,13
+3,70,"String Ens",9,1,7
+3,71,"What Was I Thinking?",16,1,16
+3,72,"Purrrr Bass",8,1,15
+3,73,"Viscosity",2,1,1
+3,74,"Plex Stepper",24,1,8
+3,75,"Glider Pad",21,1,4
+3,76,"Exciter Lead",16,1,4
+3,77,"Qknox Bass",16,1,16
+3,78,"DataBender",7,1,15
+3,79,"Rails",16,1,31
+3,80,"Sing Saw",32,1,32
+3,81,"Song Square",32,1,32
+3,82,"Sierras",10,1,16
+3,83,"Majesty",12,1,13
+3,84,"Utilibass",24,1,32
+3,85,"Bellian",10,1,14
+3,86,"Aggro Bass",32,1,32
+3,87,"WavyAttackSynth",37,1,32
+3,88,"Noisy Horror",24,1,24
+3,89,"Staccato Roboto",42,1,32
+3,90,"Mission Improbable",3,1,19
+3,91,"ResistanceBass",8,1,16
+3,92,"Robotic Heart",11,1,14
+3,93,"Electrocuted",6,1,29
+3,94,"Spiral Winds",11,1,9
+3,95,"Eowha Bass",59,1,25
+3,96,"Even Rise Pad",24,1,21
+3,97,"Air Organ",24,1,13
+3,98,"Dream Scape",33,1,33
+3,99,"Hisselz",133,1,61
+4,0,"Brass Stab",24,1,19
+4,1,"Arkos",64,1,32
+4,2,"Harmonikles (alt)",4,1,25
+4,3,"Droplets",84,1,48
+4,4,"Smooth Wurl",41,1,32
+4,5,"AutoPulsar",381,1,64
+4,6,"Light Comp Synth",47,1,8
+4,7,"Grunge Lead",28,1,28
+4,8,"Melting Slowly",48,1,48
+4,9,"Sample & Grit",2,1,10
+4,10,"Padded Width",20,1,25
+4,11,"P5 11",26,1,16
+4,12,"P5 12",36,1,8
+4,13,"P5 13",18,1,16
+4,14,"P5 14",61,1,61
+4,15,"P5 15",100,1,55
+4,16,"P5 16",64,1,64
+4,17,"P5 17",64,1,57
+4,18,"P5 18",10,1,19
+4,19,"Filter Sweep",92,1,16
+4,20,"Ozone Pad",22,1,16
+4,21,"P5 21",10,1,13
+4,22,"P5 22",32,1,40
+4,23,"P5 23",18,1,8
+4,24,"P5 24",32,1,31
+4,25,"P5 25",96,1,45
+4,26,"P5 26",18,1,29
+4,27,"P5 27",43,1,43
+4,28,"P5 28",16,1,7
+4,29,"Full Proph",20,1,25
+4,30,"Methodical",62,1,32
+4,31,"P5 31",48,1,24
+4,32,"P5 32",25,1,31
+4,33,"P5 33",32,1,32
+4,34,"P5 34",23,1,13
+4,35,"P5 35",20,1,41
+4,36,"P5 36",23,1,15
+4,37,"P5 37",20,1,13
+4,38,"P5 38",24,1,13
+4,39,"Love and Brass",56,1,64
+4,40,"Walking on the Beach",56,1,64
+4,41,"P5 41",24,1,4
+4,42,"P5 42",14,1,9
+4,43,"P5 43",10,1,26
+4,44,"P5 44",21,1,13
+4,45,"P5 45",4,1,26
+4,46,"P5 46",16,1,25
+4,47,"P5 47",4,1,14
+4,48,"P5 48",5,1,8
+4,49,"Low Budget Metal",27,1,16
+4,50,"Thick and Heavy",10,1,15
+4,51,"P5 51",3,1,7
+4,52,"P5 52",7,1,7
+4,53,"P5 53",12,1,12
+4,54,"P5 54",6,1,6
+4,55,"P5 55",6,1,13
+4,56,"P5 56",8,1,16
+4,57,"P5 57",24,1,24
+4,58,"P5 58",8,1,5
+4,59,"Atwater Punk",123,1,32
+4,60,"Busted Squares",96,1,32
+4,61,"Prophet Pianet",32,1,16
+4,62,"Texture Pad",16,1,4
+4,63,"Pond Drop Pad",12,1,12
+4,64,"SuperPro",49,1,32
+4,65,"Sonar Drums",9,1,15
+4,66,"Mercury Poly",48,1,12
+4,67,"Pulsar Pad",46,1,17
+4,68,"Scientific Chatter",24,1,24
+4,69,"Warp Speed",2,1,2
+4,70,"ZibbleZabble",26,1,16
+4,71,"Hawled",6,1,8
+4,72,"Now! This is EBM...",32,1,32
+4,73,"Compu-Clang",163,1,32
+4,74,"HonkyPlonk",32,1,16
+4,75,"Piston Plucks",34,1,34
+4,76,"Majestic",16,1,8
+4,77,"Tear Drop Bass",56,1,32
+4,78,"Angular Wind Chimes",21,1,21
+4,79,"Diamond Eye",41,1,16
+4,80,"WoodPluck Bass&Lead",52,1,32
+4,81,"Brainscanners",103,1,64
+4,82,"Magic Flourish",64,1,64
+4,83,"ResoBeatBox",12,1,31
+4,84,"P-Tar Rock 5Ths",8,1,14
+4,85,"CastleClimb",142,1,64
+4,86,"Zapp",7,1,13
+4,87,"T8 Piano",21,1,15
+4,88,"House",7,1,11
+4,89,"Boregan",52,1,24
+4,90,"Alien Rainforest",1,1,1
+4,91,"Thin is In",78,1,64
+4,92,"6 String Samurai",65,1,64
+4,93,"Marble Madness",22,1,14
+4,94,"Shreds",12,1,15
+4,95,"Ballpark",12,1,16
+4,96,"Wire Dreams",8,1,15
+4,97,"Dystopia",7,1,14
+4,98,"Barren",6,1,25
+4,99,"String Keez",65,1,39

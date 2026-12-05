@@ -140,11 +140,35 @@ int main()
             previewEnergy += std::abs(audio.getSample(0,sample));
     }
     const bool stoppedHostPlay = previewEdited && previewEnergy > 0.001;
+    // Browsing replaces the pattern but must preserve the live transport,
+    // even when the incoming snapshot contains the opposite Play value.
+    auto original = preview.presetSnapshot();
+    original.extras[7] = 0;
+    original.sequenceControls[1] = 3;
+    const bool changed = preview.editSequenceCell(0,0,72,100);
+    preview.processBlock(audio,midi);
+    auto alternate = preview.presetSnapshot();
+    alternate.extras[7] = 1;
+    preview.loadMusicalPreset(original,"probe-a","Probe A");
+    preview.processBlock(audio,midi);
+    const bool restarted = preview.sequencePlaybackStep() == 0
+        && preview.sequenceSnapshot().tracks[0][0].noteRaw == 60;
+    bool advanced = false;
+    for (int block = 0; block < 400; ++block) {
+        preview.processBlock(audio,midi);
+        advanced |= preview.sequencePlaybackStep() == 1;
+    }
     play->setValueNotifyingHost(0.f);
     preview.processBlock(audio,midi);
+    preview.loadMusicalPreset(alternate,"probe-b","Probe B");
+    preview.processBlock(audio,midi);
+    const bool browseTransport = changed && restarted && advanced
+        && preview.sequencePlaybackStep() == -1 && play->getValue() < 0.5f
+        && preview.sequenceSnapshot().tracks[0][0].noteRaw == 72;
+    std::cout << "Preset browsing during Play and Stop: " << browseTransport << '\n';
     preview.releaseResources();
     preview.setPlayHead(nullptr);
     std::cout << "Sequence Play with stopped host: " << stoppedHostPlay << '\n';
     processor.releaseResources();reference.releaseResources();
-    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality&&stoppedHostPlay?0:1;
+    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality&&stoppedHostPlay&&browseTransport?0:1;
 }

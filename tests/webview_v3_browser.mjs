@@ -344,6 +344,36 @@ try {
     ?.getElementById('display-mode-name')?.textContent === 'STEREO · PEAK METERS', { timeout: 4000 });
 
   assert.deepEqual(errors, [], 'JavaScript runtime errors detected');
+  const pattern = async last => page.evaluate(last => window.__nativeListeners.prophecySequenceState({
+    tracks:Array.from({length:6},(_,track)=>Array.from({length:64},(_,i)=>({
+      note:60,velocity:last>=0 && ((track===0 && i===0)||(track===5 && i===last))?100:0,flag:false
+    })))
+  }),last);
+  const fit=page.locator('#seq-fit');
+  const position=page.locator('#seq-position');
+  await pattern(3);
+  await page.evaluate(()=>{
+    window.__nativeListeners.prophecyHostState({nrpn_0169:1,runtime_sequence_play:1});
+    window.__nativeListeners.prophecyTelemetry({sequenceStep:17});
+  });
+  assert.equal(await position.textContent(),'18/64 · NEXT +47');
+  assert.equal(await fit.textContent(),'FIT 04');
+  assert.equal(await page.locator('.seq-page.playing-page').getAttribute('data-page'),'1');
+  await fit.click();
+  assert.equal(await page.locator('#native-seq-length').inputValue(),'4');
+  assert.ok(await page.evaluate(()=>window.__nativeEvents.some(e=>e.name==='prophecyParameter' &&
+    e.payload.id==='nrpn_0169' && Math.abs(e.payload.value-3/63)<1e-6)));
+  await page.locator('.seq-page').first().click();
+  assert.equal(await page.locator('#step-seq .outside-loop').count(),12);
+  assert.ok(await fit.isDisabled());
+  await page.evaluate(()=>window.__nativeListeners.prophecyTelemetry({sequenceStep:3}));
+  assert.equal(await position.textContent(),'04/04 · NOTE');
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({nrpn_0169:1}));
+  assert.equal(await page.locator('#step-seq .outside-loop').count(),0);
+  await pattern(-1);
+  assert.ok(await fit.isDisabled());
+  assert.match(await position.textContent(),/EMPTY/);
+  assert.deepEqual(errors,[]);
   console.log('PASS: hosted HTML, 6x64 sequence editing, Character single-device, presets and native bridge');
 } finally {
   await browser.close();

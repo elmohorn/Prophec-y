@@ -1881,11 +1881,42 @@ ${opts.miniature ? `
     document.getElementById('seq-gate-value').textContent=d.gate+'%';
     document.getElementById('seq-gate-fill').style.width=d.gate+'%';
   }
+  let loopLength=64, nativeHead=-1, attacks=[];
+  function showPosition(){
+    const display=document.getElementById('seq-position');
+    if(!display)return;
+    const pad=n=>String(n).padStart(2,'0');
+    const active=attacks.filter(i=>i<loopLength);
+    const running=nativeHead>=0 && nativeHead<loopLength;
+    const pos=running?pad(nativeHead+1)+'/'+pad(loopLength)+' · ':'';
+    let detail=attacks.length?'OUTSIDE LOOP':'EMPTY';
+    if(active.length){
+      const next=active.find(i=>i>=nativeHead)??(active[0]+loopLength);
+      detail=!running?'LAST '+pad(active.at(-1)+1):next===nativeHead?'NOTE':'NEXT +'+pad(next-nativeHead);
+    }
+    display.textContent=pos+detail;
+    document.querySelectorAll('.seq-page').forEach((b,i)=>
+      b.classList.toggle('playing-page',running && Math.floor(nativeHead/16)===i));
+  }
+  function refreshLoop(){
+    const fit=document.getElementById('seq-fit');
+    if(!fit)return;
+    attacks=[];
+    for(let i=0;i<64;i++)
+      if(nativeTracks?.some(track=>track[i]?.velocity>0))attacks.push(i);
+    const end=(attacks.at(-1)??-1)+1;
+    fit.disabled=!end || end===loopLength;
+    fit.textContent=end?'FIT '+String(end).padStart(2,'0'):'FIT —';
+    fit.title=end?'Set loop to '+end+' steps, ending at the last note across all six tracks. Keeps all notes.':'No notes across the six tracks';
+    for(const lane of [seqBox,document.getElementById('seq-velocity-lane')])
+      Array.from(lane.children).forEach((b,i)=>b.classList.toggle('outside-loop',seqPage*16+i>=loopLength));
+    showPosition();
+  }
   function drawSequencer(){
     seqBox.innerHTML='';
     for(let i=seqPage*16;i<(seqPage+1)*16;i++){
       const d=stepData[i],btn=document.createElement('button');
-      btn.className='step-btn '+['rest','gate','tie'][d.state]+(i===playStep?' playhead':'')+(i===selectedStep?' selected':'');
+      btn.className='step-btn '+['rest','gate','tie'][d.state]+(i===(window.ProphecYBridge?.enabled?nativeHead:playStep)?' playhead':'')+(i===selectedStep?' selected':'');
       btn.setAttribute('aria-label',`Step ${i+1}: ${stateNames[d.state]} ${noteName(d.note)}`);
       btn.title=`Step ${i+1} · ${stateNames[d.state]} · ${noteName(d.note)} · Click: select · Right click: cycle`;
       if(window.ProphecYBridge?.enabled){
@@ -1913,6 +1944,7 @@ ${opts.miniature ? `
     }
     document.querySelectorAll('.seq-page').forEach(b=>b.classList.toggle('active',Number(b.dataset.page)===seqPage));
     syncEditor();
+    refreshLoop();
   }
   document.querySelectorAll('.seq-page').forEach(b=>b.addEventListener('click',()=>{seqPage=Number(b.dataset.page);selectedStep=seqPage*16;drawSequencer();}));
   document.getElementById('seq-state-btn').addEventListener('click',()=>{const d=stepData[selectedStep];d.state=(d.state+1)%3;drawSequencer();});
@@ -1947,7 +1979,14 @@ ${opts.miniature ? `
       if(nativeTracks?.[nativeTrack]?.[step]){nativeTracks[nativeTrack][step].note=note;nativeTracks[nativeTrack][step].velocity=velocity;}
       drawSequencer();
     },
-    setPlayhead:step=>{seqBox.querySelectorAll('.step-btn').forEach((b,i)=>
+    setLength:n=>{loopLength=n;refreshLoop();},
+    fitLength:()=>attacks.length?attacks.at(-1)+1:0,
+    refreshLoop,
+    setPlayhead:step=>{
+      if(step===nativeHead)return;
+      nativeHead=step;
+      showPosition();
+      seqBox.querySelectorAll('.step-btn').forEach((b,i)=>
       b.classList.toggle('playhead',seqPage*16+i===step));}
   };
   drawSequencer();
@@ -2586,7 +2625,15 @@ ${opts.miniature ? `
     '<span class="seq-transport-icon" aria-hidden="true">▶</span><span>PLAY</span>';
   seqPlay.setAttribute('aria-label','Play step sequencer');
   seqTitle.querySelector('.mod-title').after(seqPlay);
-  seqTitle.querySelector('.seq-muted').textContent='6 TRACKS · 64 STEPS';
+  const position=seqTitle.querySelector('.seq-muted');
+  position.id='seq-position';
+  position.title='Current step / length · NOTE triggers a note · NEXT counts steps to the next note across all tracks';
+  const fit=document.createElement('button');
+  fit.type='button';
+  fit.id='seq-fit';
+  fit.className='seq-page-fit';
+  controls.append(fit);
+  seq.refreshLoop();
   document.querySelector('.seq-edit').setAttribute('title','Raw Sequential note and velocity; imported bit-7 flag is preserved');
   document.querySelector('.seq-edit .seq-edit-group label').textContent='STATE';
   document.querySelector('.seq-edit #seq-gate-editor').setAttribute('title','Variable gate length is not supported by the native sequencer');
@@ -2659,12 +2706,21 @@ ${opts.miniature ? `
     bridge.gesture('runtime_sequence_play','end');
     updateSeqTransport(next);
   });
-  document.getElementById('native-seq-length').addEventListener('change',e=>{
-    const len=Math.max(1,Math.min(64,Math.round(Number(e.target.value)||64)));
-    e.target.value=String(len);
+  const lengthInput=document.getElementById('native-seq-length');
+  function displayLength(len){
+    lengthInput.value=String(len);
+    seq.setLength(len);
+  }
+  function changeLength(len){
+    displayLength(len);
     bridge.gesture('nrpn_0169','begin');
     bridge.setNormalized('nrpn_0169',(len-1)/63);
     bridge.gesture('nrpn_0169','end');
+  }
+  lengthInput.addEventListener('change',()=>changeLength(Math.max(1,Math.min(64,Math.round(Number(lengthInput.value)||64)))));
+  fit.addEventListener('click',()=>{
+    const end=seq.fitLength();
+    if(end)changeLength(end);
   });
   // Eight arpeggiator Character gates are separate from the polyphonic
   // sequencer. They do not edit sequence notes or velocities.
@@ -3080,7 +3136,7 @@ function drawOrganicRotary(signal){
       if('runtime_sequence_play' in state)
         updateSeqTransport(Number(state.runtime_sequence_play)>=.5);
       if('nrpn_0169' in state)
-        document.getElementById('native-seq-length').value=String(1+Math.round(clamp(state.nrpn_0169)*63));
+        displayLength(1+Math.round(clamp(state.nrpn_0169)*63));
       if('character_auto_level' in state)
         autoLevel.setAttribute('aria-pressed',String(clamp(state.character_auto_level)>=.5));
       if('character_position' in state)
@@ -3126,6 +3182,11 @@ body.juce-hosted .seq-native-controls select,body.juce-hosted .seq-native-contro
  background:#071016;border:1px solid #374553;border-radius:3px;color:#c4e6ef;font:700 10px monospace;height:24px}
 body.juce-hosted .seq-native-controls input{width:38px;text-align:center}
 body.juce-hosted .seq-title-cluster{align-items:center}
+body.juce-hosted #seq-position{font:700 10px monospace;color:#c4e6ef;letter-spacing:0;min-width:104px}
+body.juce-hosted #seq-fit{font:700 10px monospace;color:#eee;border:1px solid #41454a;border-radius:3px;background:linear-gradient(#323438,#161719);box-shadow:inset 0 1px #ffffff19,0 1px 2px #000;height:24px;min-width:50px;cursor:pointer}
+body.juce-hosted #seq-fit:disabled{opacity:.5;cursor:default}
+body.juce-hosted .outside-loop{opacity:.42}
+body.juce-hosted .seq-page.playing-page{border-bottom-color:#ff4747;box-shadow:inset 0 -2px #d53232}
 body.juce-hosted #native-seq-play{min-width:66px;padding:5px 7px;font-size:10px;color:#f1f5f9}
 body.juce-hosted #native-seq-play:focus-visible{outline:2px solid #f1f5f9;outline-offset:2px}
 body.juce-hosted .seq-arp-character-gates{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:5px}
