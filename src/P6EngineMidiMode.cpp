@@ -5,11 +5,13 @@ namespace p6 {
 void P6Engine::midiAllNotesOff()
 {
     heldCount_ = 0;
+    pedalKey_ = {};
 
     if (unison_) {
         bool anyActive = false;
         for (auto& slot : voices_)
-            anyActive = anyActive || slot.voice.active();
+            anyActive = anyActive || (slot.voice.active() && slot.owner == 0
+                                     && (slot.keyDown || slot.sustainHeld));
 
         if (sustainPedal_ && anyActive) {
             unisonSustainHeld_ = true;
@@ -44,6 +46,7 @@ void P6Engine::midiAllNotesOff()
 void P6Engine::midiAllSoundOff()
 {
     heldCount_ = 0;
+    pedalKey_ = {};
     unisonSustainHeld_ = false;
 
     for (auto& slot : voices_) {

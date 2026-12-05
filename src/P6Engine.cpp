@@ -26,6 +26,7 @@ void P6Engine::prepare(double sampleRate, int oversampleFactor)
     clock_ = 0;
     pressOrder_ = 0;
     heldCount_ = 0;
+    pedalKey_ = {};
     voiceDcL_ = {};
     voiceDcR_ = {};
     rendered_ = false;
@@ -177,6 +178,7 @@ void P6Engine::setSustainPedal(bool down)
     if (down)
         return;
 
+    pedalKey_ = {};
     if (unison_) {
         if (unisonSustainHeld_ && heldCount_ == 0)
             releaseUnison();
@@ -221,22 +223,19 @@ void P6Engine::setChordMode(bool enabled)
 
 bool P6Engine::captureChordMemoryFromHeld()
 {
-    if (heldCount_ == 0)
+    std::array<int, kMaxHeldKeys> notes{};
+    std::size_t live = 0;
+    for (std::size_t i = 0; i < heldCount_; ++i)
+        if (held_[i].owner == 0)
+            notes[live++] = held_[i].note;
+    if (live == 0)
         return false;
-
-    // The documented clear gesture is a one-note capture with Unison off.
-    // Treat a one-note capture as clearing the stored voicing rather than as
-    // a redundant one-note chord memory.
-    if (heldCount_ == 1) {
+    if (live == 1) {
         clearChordMemory();
         return true;
     }
-
-    std::array<int, kMaxHeldKeys> notes{};
-    const std::size_t count = std::min<std::size_t>(heldCount_, kVoiceCount);
-    for (std::size_t i = 0; i < heldCount_; ++i)
-        notes[i] = held_[i].note;
-    std::sort(notes.begin(), notes.begin() + static_cast<std::ptrdiff_t>(heldCount_));
+    const auto count = std::min(live, kVoiceCount);
+    std::sort(notes.begin(), notes.begin() + static_cast<std::ptrdiff_t>(live));
     const int base = notes[0];
     chordLength_ = count;
     for (std::size_t i = 0; i < count; ++i)
@@ -260,8 +259,10 @@ void P6Engine::setUnison(bool enabled, double detuneCents, std::size_t voiceCoun
     unison_ = enabled;
     unisonDetuneCents_ = std::clamp(detuneCents, 0.0, 50.0);
     unisonVoiceCount_ = std::clamp<std::size_t>(voiceCount, 1, kVoiceCount);
-    if (!unison_)
+    if (!unison_) {
         unisonSustainHeld_ = false;
+        pedalKey_ = {};
+    }
     for (std::size_t i = 0; i < voices_.size(); ++i)
         voices_[i].voice.setParams(paramsForVoice(i));
 }
@@ -284,35 +285,37 @@ P6Engine::Slot& P6Engine::allocateVoice()
         [](const Slot& a, const Slot& b) { return a.age < b.age; });
 }
 
-void P6Engine::rememberHeld(int midiNote, double velocity01)
+void P6Engine::rememberHeld(int midiNote, double velocity01, std::uint32_t owner)
 {
     midiNote = std::clamp(midiNote, 0, 127);
     // Repeated Note On moves the key to the end of last-note priority.
-    forgetHeld(midiNote);
+    forgetHeld(midiNote, owner);
     if (heldCount_ >= held_.size()) {
         for (std::size_t i = 1; i < heldCount_; ++i)
             held_[i - 1] = held_[i];
         --heldCount_;
     }
-    held_[heldCount_++] = HeldKey{midiNote, std::clamp(velocity01, 0.0, 1.0), ++pressOrder_};
+    held_[heldCount_++] = HeldKey{midiNote, std::clamp(velocity01, 0.0, 1.0), ++pressOrder_, owner};
 }
 
-void P6Engine::forgetHeld(int midiNote)
+P6Engine::HeldKey P6Engine::forgetHeld(int midiNote, std::uint32_t owner)
 {
     for (std::size_t i = 0; i < heldCount_; ++i) {
-        if (held_[i].note != midiNote)
+        if (held_[i].note != midiNote || held_[i].owner != owner)
             continue;
+        const auto removed = held_[i];
         for (std::size_t j = i + 1; j < heldCount_; ++j)
             held_[j - 1] = held_[j];
         --heldCount_;
-        return;
+        return removed;
     }
+    return {};
 }
 
 const P6Engine::HeldKey* P6Engine::winningHeldKey() const noexcept
 {
     if (heldCount_ == 0)
-        return nullptr;
+        return pedalKey_.note >= 0 ? &pedalKey_ : nullptr;
 
     const unsigned priority = keyMode_ % 3u;
     const HeldKey* winner = &held_[0];
@@ -365,6 +368,7 @@ void P6Engine::retargetUnison(bool retrigger, bool resetEnvelopeFromZero)
         s.voice.setParams(paramsForVoice(i));
         s.voice.setPitchBendSemitones(pitchBendSemitones());
         s.note = notes[i % noteCount];
+        s.owner = winner->owner;
         s.keyDown = true;
         s.sustainHeld = false;
         s.age = clock_;
@@ -438,14 +442,13 @@ void P6Engine::noteOnOwned(int midiNote, double velocity01, std::uint32_t owner)
     velocity01 = std::clamp(velocity01, 0.0, 1.0);
 
     if (unison_) {
-        // The hardware's Unison path is one keyboard stack rather than six
-        // independently owned note slots. Arp/sequence callers ensure only the
-        // intended generated note is active before retargeting this path.
+        if (owner == 0)
+            pedalKey_ = {};
         unisonSustainHeld_ = false;
         for (auto& slot : voices_)
             slot.sustainHeld = false;
         const bool firstHeldKey = heldCount_ == 0;
-        rememberHeld(midiNote, velocity01);
+        rememberHeld(midiNote, velocity01, owner);
         ++clock_;
         // A release tail is still an active voice, but it is not a held-key
         // legato phrase. Re-attack the first new key from the current level;
@@ -455,12 +458,9 @@ void P6Engine::noteOnOwned(int midiNote, double velocity01, std::uint32_t owner)
         return;
     }
 
-    // Chord-memory capture is based on physically held live keys, not on
-    // whether Unison happens to be enabled. Generated arp/sequencer notes use
-    // non-zero owners and must not enter this capture set.
-    if (owner == 0)
-        rememberHeld(midiNote, velocity01);
-
+    // Keep ownership across live changes to Unison. Chord capture filters
+    // this list to physical keys only.
+    rememberHeld(midiNote, velocity01, owner);
     ++clock_;
     auto& slot = allocateVoice();
     const auto index = static_cast<std::size_t>(&slot - voices_.data());
@@ -476,11 +476,23 @@ void P6Engine::noteOnOwned(int midiNote, double velocity01, std::uint32_t owner)
 
 void P6Engine::noteOffOwned(int midiNote, std::uint32_t owner)
 {
+    releaseKey(midiNote, owner, owner == 0);
+}
+
+void P6Engine::releaseKey(int midiNote, std::uint32_t owner, bool allowPedal)
+{
     if (unison_) {
-        forgetHeld(midiNote);
+        const auto released = forgetHeld(midiNote, owner);
+        if (released.note < 0)
+            return;
+        if (allowPedal && sustainPedal_)
+            pedalKey_ = released;
         if (heldCount_ > 0) {
             retargetUnison(false);
-        } else if (owner == 0 && sustainPedal_) {
+        } else if (pedalKey_.note >= 0) {
+            // A generated note may have temporarily displaced the live key.
+            if (owner != 0)
+                retargetUnison(false);
             unisonSustainHeld_ = true;
             for (auto& slot : voices_) {
                 if (slot.voice.active()) {
@@ -494,13 +506,12 @@ void P6Engine::noteOffOwned(int midiNote, std::uint32_t owner)
         return;
     }
 
-    if (owner == 0)
-        forgetHeld(midiNote);
+    forgetHeld(midiNote, owner);
 
     for (auto& slot : voices_) {
         if (slot.keyDown && slot.note == midiNote && slot.owner == owner) {
             slot.keyDown = false;
-            if (owner == 0 && sustainPedal_) {
+            if (allowPedal && sustainPedal_) {
                 slot.sustainHeld = true;
             } else {
                 slot.sustainHeld = false;
@@ -513,6 +524,7 @@ void P6Engine::noteOffOwned(int midiNote, std::uint32_t owner)
 void P6Engine::allNotesOff()
 {
     heldCount_ = 0;
+    pedalKey_ = {};
     unisonSustainHeld_ = false;
     for (auto& s : voices_) {
         s.sustainHeld = false;

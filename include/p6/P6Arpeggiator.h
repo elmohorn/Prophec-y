@@ -15,6 +15,22 @@ enum class ArpMode : std::uint8_t {
     Assign = 4
 };
 
+enum class ChordQuality : std::uint8_t {
+    Major, Minor, Diminished, Augmented, Sus2, Sus4, Dominant7, Major7,
+    Minor7, HalfDiminished7, Diminished7, MinorMajor7, Major6, Minor6
+};
+
+struct ChordMatch {
+    int root{}; // Pitch class, C = 0.
+    ChordQuality quality{};
+};
+
+struct ChordAnalysis {
+    int bass{-1}; // Lowest actual MIDI note, independent of the inferred root.
+    std::array<ChordMatch, 12> matches{};
+    std::size_t count{};
+};
+
 struct ArpNote {
     int note{};
     double velocity{1.0};
@@ -39,6 +55,9 @@ public:
     void clear();
     void resetStep() noexcept { step_ = 0; }
 
+    // Exact matches over the held/latching input, before octave expansion.
+    // Ambiguous voicings retain all readings. No key or progression is assumed.
+    [[nodiscard]] ChordAnalysis analyzeChord() const noexcept;
     [[nodiscard]] std::optional<ArpNote> next();
     [[nodiscard]] bool empty() const noexcept { return arpCount_ == 0; }
     [[nodiscard]] std::size_t keyCount() const noexcept { return arpCount_; }

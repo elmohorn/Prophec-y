@@ -228,6 +228,45 @@ std::uint32_t P6Arpeggiator::nextRandom() noexcept
     return rng_;
 }
 
+ChordAnalysis P6Arpeggiator::analyzeChord() const noexcept
+{
+    ChordAnalysis result;
+    unsigned pitches = 0;
+    for (std::size_t i = 0; i < arpCount_; ++i) {
+        const int note = arpKeys_[i].note;
+        pitches |= 1u << (note % 12);
+        if (result.bass < 0 || note < result.bass)
+            result.bass = note;
+    }
+    if (!pitches)
+        return result;
+
+    constexpr auto mask = [](auto... intervals) { return (1u | ... | (1u << intervals)); };
+    using Q = ChordQuality;
+    struct Shape { unsigned pitches; Q quality; };
+    static constexpr Shape shapes[] = {
+        {mask(4,7), Q::Major}, {mask(3,7), Q::Minor},
+        {mask(3,6), Q::Diminished}, {mask(4,8), Q::Augmented},
+        {mask(2,7), Q::Sus2}, {mask(5,7), Q::Sus4},
+        {mask(4,7,10), Q::Dominant7}, {mask(4,7,11), Q::Major7},
+        {mask(3,7,10), Q::Minor7}, {mask(3,6,10), Q::HalfDiminished7},
+        {mask(3,6,9), Q::Diminished7}, {mask(3,7,11), Q::MinorMajor7},
+        {mask(4,7,9), Q::Major6}, {mask(3,7,9), Q::Minor6}
+    };
+    // Rotate the pitch-class mask to each candidate root. One exact shape
+    // per root bounds the result even for symmetric chords.
+    for (int root = 0; root < 12; ++root) {
+        const auto relative = ((pitches | (pitches << 12)) >> root) & 0xfffu;
+        for (const auto& shape : shapes) {
+            if (relative != shape.pitches)
+                continue;
+            result.matches[result.count++] = {root, shape.quality};
+            break;
+        }
+    }
+    return result;
+}
+
 std::optional<ArpNote> P6Arpeggiator::next()
 {
     std::array<ArpNote, kMaxExpandedNotes> expanded{};

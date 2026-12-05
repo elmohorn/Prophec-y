@@ -1717,6 +1717,190 @@ static void testPerformanceSchedulerTimingAndPriority()
 }
 
 
+static void testSequenceRestPreservesLiveUnison()
+{
+    P6Engine e;
+    e.prepare(48000);
+    auto p = performanceTestVoiceParams();
+    p.ampAttack = p.ampRelease = 0.0001;
+    p.ampSustain = 1.0;
+    e.setVoiceParams(p);
+    e.setUnison(true, 0, 1);
+    P6PerformanceScheduler s(e);
+    s.prepare(48000);
+    P6PatchState patch;
+    P6Sequence pattern{};
+    auto& cell = pattern.tracks[0][0];
+    cell.noteRaw = 60;
+    cell.velocityRaw = cell.velocity = 100;
+    encodeSequence(patch, pattern);
+    s.updateSequence(patch);
+    s.setSequenceLength(2);
+    s.setClockBpm(120);
+    s.setClockDivision(ClockDivision::Sixteenth);
+    s.noteOn(60);
+    s.setSequencePlaying(true);
+    for (int i=0; i<7000; ++i) (void)s.process();
+    assert(s.sequenceStep() == 0); // Playing the rest on step two.
+    double energy = 0;
+    for (int i=0; i<1024; ++i) {
+        const auto x = s.process();
+        energy += x.left*x.left + x.right*x.right;
+    }
+    assert(energy > 1.e-8);
+    s.noteOff(60);
+    for (int i=0; i<512; ++i) (void)s.process();
+    assert(e.activeVoiceCount() == 0);
+}
+
+static void testSharedPitch(bool unison, bool pedal, bool keyboardFirst, int priority)
+{
+    P6Engine e;
+    e.prepare(48000);
+    auto p = performanceTestVoiceParams();
+    p.ampAttack = p.ampRelease = 0.0001;
+    e.setVoiceParams(p);
+    e.setUnison(unison, 0, 1);
+    e.setKeyMode(priority);
+    auto settle = [&] { for (int i=0; i<512; ++i) (void)e.process(); };
+    e.setSustainPedal(pedal);
+    e.noteOn(60, .8);
+    e.noteOnOwned(60, .5, 42);
+    settle();
+    if (keyboardFirst) e.noteOff(60);
+    else e.noteOffOwned(60, 42);
+    settle();
+    assert(e.activeVoiceCount() >= 1);
+    if (keyboardFirst) e.noteOffOwned(60, 42);
+    else e.noteOff(60);
+    // A duplicate generated release must not cancel the keyboard pedal.
+    e.noteOffOwned(60, 42);
+    settle();
+    assert(e.activeVoiceCount() == (pedal ? 1u : 0u));
+    assert(e.sustainedVoiceCount() == (pedal ? 1u : 0u));
+    e.setSustainPedal(false);
+    settle();
+    assert(e.activeVoiceCount() == 0);
+}
+
+static void testPedalDuringArpRouting(bool unison)
+{
+    P6Engine e;
+    e.prepare(48000);
+    auto p = performanceTestVoiceParams();
+    p.ampRelease = 0.0001;
+    e.setVoiceParams(p);
+    e.setUnison(unison, 0, 1);
+    P6PerformanceScheduler s(e);
+    s.prepare(48000);
+    s.setSustainPedal(true);
+    s.noteOn(60);
+    s.setArpeggiatorEnabled(true);
+    s.noteOff(60);
+    for (int i=0; i<512; ++i) (void)s.process();
+    assert(e.sustainPedal());
+    assert(e.sustainedVoiceCount() == 0);
+    assert(e.activeVoiceCount() == 0);
+}
+
+static void testPedalFallbackAndCapture()
+{
+    P6Engine e;
+    e.prepare(48000);
+    auto p = performanceTestVoiceParams();
+    p.ampRelease = 0.0001;
+    e.setVoiceParams(p);
+    e.setUnison(true, 0, 1);
+    e.setKeyMode(2);
+    e.setSustainPedal(true);
+    e.noteOn(60);
+    e.noteOnOwned(67, .8, 42);
+    e.noteOff(60);
+    assert(e.soundingNotes()[0] == 67);
+    e.noteOffOwned(67, 42);
+    assert(e.soundingNotes()[0] == 60);
+    assert(!e.captureChordMemoryFromHeld());
+    e.setSustainPedal(false);
+    for (int i=0; i<512; ++i) (void)e.process();
+    assert(e.activeVoiceCount() == 0);
+
+    e.noteOnOwned(51, .8, 42);
+    assert(!e.captureChordMemoryFromHeld());
+    e.noteOn(60);
+    e.noteOn(67);
+    assert(e.captureChordMemoryFromHeld());
+    assert(e.chordMemorySize() == 2 && e.chordInterval(1) == 7);
+    e.midiAllSoundOff();
+    assert(e.activeVoiceCount() == 0);
+}
+
+static void testArpHarmony()
+{
+    using Q = ChordQuality;
+    struct Example { Q quality; std::vector<int> notes; };
+    const Example examples[] = {
+        {Q::Major,{0,4,7}}, {Q::Minor,{0,3,7}}, {Q::Diminished,{0,3,6}},
+        {Q::Augmented,{0,4,8}}, {Q::Sus2,{0,2,7}}, {Q::Sus4,{0,5,7}},
+        {Q::Dominant7,{0,4,7,10}}, {Q::Major7,{0,4,7,11}},
+        {Q::Minor7,{0,3,7,10}}, {Q::HalfDiminished7,{0,3,6,10}},
+        {Q::Diminished7,{0,3,6,9}}, {Q::MinorMajor7,{0,3,7,11}},
+        {Q::Major6,{0,4,7,9}}, {Q::Minor6,{0,3,7,9}}
+    };
+    // Build the inverse lookup independently by transposing the examples.
+    std::vector<std::vector<ChordMatch>> expected(4096);
+    for (const auto& example : examples) {
+        for (int root=0; root<12; ++root) {
+            unsigned bits = 0;
+            for (int interval : example.notes) bits |= 1u << ((root+interval)%12);
+            expected[bits].push_back({root, example.quality});
+            for (std::size_t inversion=0; inversion<example.notes.size(); ++inversion) {
+                P6Arpeggiator arp;
+                for (std::size_t i=0; i<example.notes.size(); ++i)
+                    arp.noteOn(48+root+example.notes[i]+(i<inversion ? 12 : 0), .8);
+                arp.noteOn(84+root, .6); // doubled root
+                arp.setOctaves(3);
+                const auto chord = arp.analyzeChord();
+                assert(chord.bass == 48+root+example.notes[inversion]);
+                bool found = false;
+                for (std::size_t i=0; i<chord.count; ++i)
+                    found |= chord.matches[i].root == root && chord.matches[i].quality == example.quality;
+                assert(found);
+            }
+        }
+    }
+    for (unsigned bits=0; bits<expected.size(); ++bits) {
+        P6Arpeggiator input;
+        for (int pc=0; pc<12; ++pc)
+            if (bits & (1u << pc)) input.noteOn(60+pc, 1);
+        const auto result = input.analyzeChord();
+        assert(result.count == expected[bits].size());
+        for (const auto& match : expected[bits]) {
+            assert(std::any_of(result.matches.begin(), result.matches.begin()+result.count,
+                [&](const auto& m) { return m.root == match.root && m.quality == match.quality; }));
+        }
+    }
+    P6Arpeggiator arp;
+    assert(arp.analyzeChord().bass == -1);
+    arp.setHold(true);
+    arp.noteOn(60,1);
+    arp.noteOn(64,1);
+    assert(arp.analyzeChord().count == 0);
+    arp.noteOn(67,1);
+    arp.noteOn(69,1);
+    for (int note : {60,64,67,69}) arp.noteOff(note);
+    assert(arp.next()->note == 60);
+    const auto ambiguous = arp.analyzeChord();
+    assert(ambiguous.count == 2);
+    assert(ambiguous.matches[0].root == 0 && ambiguous.matches[0].quality == Q::Major6);
+    assert(ambiguous.matches[1].root == 9 && ambiguous.matches[1].quality == Q::Minor7);
+    assert(arp.next()->note == 64);
+    arp.noteOn(61,1);
+    assert(arp.analyzeChord().count == 0);
+    arp.noteOff(61);
+    arp.setHold(false);
+    assert(arp.analyzeChord().bass == -1);
+}
+
 enum class Handoff { Unlatch, ReturnToArp, HeldChord, Internal, Midi, Host };
 
 static void testArpTransportHandoff(Handoff scenario)
@@ -2193,9 +2377,19 @@ int main()
     testMappedPerformanceModes();
     testClockDivisionAndSampleTiming();
     testArpeggiatorModesAndHold();
+    testArpHarmony();
+    testSequenceRestPreservesLiveUnison();
+    testPedalFallbackAndCapture();
+    testPedalDuringArpRouting(false);
+    testPedalDuringArpRouting(true);
     testSequencerPlayerConservativePlayback();
     testSequencerLivePatchRefreshPreservesTransport();
     testOwnedGeneratedNotesDoNotKillLiveNotes();
+    for (bool unison : {false,true})
+        for (bool pedal : {false,true})
+            for (bool keyboardFirst : {false,true})
+                for (int priority=0; priority<6; ++priority)
+                    testSharedPitch(unison,pedal,keyboardFirst,priority);
     testPerformanceSchedulerTimingAndPriority();
     for (auto scenario : {Handoff::Unlatch, Handoff::ReturnToArp, Handoff::HeldChord,
                           Handoff::Internal, Handoff::Midi, Handoff::Host})

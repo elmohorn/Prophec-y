@@ -54,6 +54,8 @@ public:
     void noteOff(int midiNote);
     void noteOnOwned(int midiNote, double velocity01, std::uint32_t owner);
     void noteOffOwned(int midiNote, std::uint32_t owner);
+    // Routing a pressed key into ARP is not a physical key-up under CC64.
+    void detachLiveKey(int midiNote) { releaseKey(midiNote, 0, false); }
     void allNotesOff();
     void midiAllNotesOff();
     void midiAllSoundOff();
@@ -108,11 +110,13 @@ private:
         int note{-1};
         double velocity{1.0};
         std::uint64_t order{};
+        std::uint32_t owner{};
     };
 
     Slot& allocateVoice();
-    void rememberHeld(int midiNote, double velocity01);
-    void forgetHeld(int midiNote);
+    void releaseKey(int midiNote, std::uint32_t owner, bool allowPedal);
+    void rememberHeld(int midiNote, double velocity01, std::uint32_t owner);
+    HeldKey forgetHeld(int midiNote, std::uint32_t owner);
     const HeldKey* winningHeldKey() const noexcept;
     void retargetUnison(bool retrigger, bool resetEnvelopeFromZero = true);
     void releaseUnison();
@@ -165,7 +169,8 @@ private:
     bool chordMode_{};
     std::array<int, kVoiceCount> chord_{};
     std::size_t chordLength_{};
-    static constexpr std::size_t kMaxHeldKeys = 16;
+    static constexpr std::size_t kMaxHeldKeys = 16 + 6; // Live keys plus a full sequencer step.
+    HeldKey pedalKey_{}; // Last released live key, below all pressed keys in priority.
     std::array<HeldKey, kMaxHeldKeys> held_{};
     std::size_t heldCount_{};
     std::uint64_t pressOrder_{};

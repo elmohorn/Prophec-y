@@ -209,6 +209,24 @@ void testPreparedActiveEffectsDoNotAllocate()
     P6_CHECK(allocations == 0);
 }
 
+void testChordRecognitionDoesNotAllocate()
+{
+    p6::P6Arpeggiator arp;
+    std::size_t matches = 0, allocations = 0;
+    {
+        AllocationScope guard;
+        for (int root = 48; root < 60; ++root) {
+            arp.clear();
+            arp.noteOn(root, 1);
+            arp.noteOn(root + 4, 1);
+            arp.noteOn(root + 7, 1);
+            matches += arp.analyzeChord().count;
+        }
+        allocations = guard.count();
+    }
+    P6_CHECK(matches == 12 && allocations == 0);
+}
+
 void testMailboxRealtimeOperationsDoNotAllocate()
 {
     p6::VersionedEditMailbox<16> mailbox;
@@ -235,6 +253,7 @@ int main()
     testRealtimeSysexDecoder();
     testCoreRealtimePathDoesNotAllocateAfterPrepare();
     testPreparedActiveEffectsDoNotAllocate();
+    testChordRecognitionDoesNotAllocate();
     testMailboxRealtimeOperationsDoNotAllocate();
     std::cout << "p6 v0.18 realtime allocation contract passed\n";
     return 0;

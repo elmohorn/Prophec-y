@@ -108,7 +108,7 @@ void P6PerformanceScheduler::stopDirectPhysicalKeys()
     for (std::size_t i = 0; i < arpeggiator_.physicalKeyCount(); ++i) {
         const int note = arpeggiator_.physicalNote(i);
         if (note >= 0)
-            engine_.noteOffOwned(note, 0);
+            engine_.detachLiveKey(note);
     }
 }
 
