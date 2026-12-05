@@ -127,7 +127,7 @@ void ProphecYWebEditor::handleResize(const juce::var& payload)
     if(auto* object=payload.getDynamicObject()){
         const bool shown=static_cast<bool>(object->getProperty("character"));
         const int desiredWidth=shown?1960:1670;
-        const int requested = object->getProperty("height").getIntValue();
+        const int requested = static_cast<int>(object->getProperty("height"));
         const int desiredHeight = juce::jlimit(865, 1400, requested);
         if(getWidth()!=desiredWidth || getHeight()!=desiredHeight)
             setSize(desiredWidth,desiredHeight);
