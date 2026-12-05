@@ -127,7 +127,10 @@ void ProphecYWebEditor::handleResize(const juce::var& payload)
     if(auto* object=payload.getDynamicObject()){
         const bool shown=static_cast<bool>(object->getProperty("character"));
         const int desiredWidth=shown?1960:1670;
-        if(getWidth()!=desiredWidth)setSize(desiredWidth,865);
+        const int requested = object->getProperty("height").getIntValue();
+        const int desiredHeight = juce::jlimit(865, 1400, requested);
+        if(getWidth()!=desiredWidth || getHeight()!=desiredHeight)
+            setSize(desiredWidth,desiredHeight);
     }
 }
 
@@ -230,8 +233,8 @@ void ProphecYWebEditor::emitSequenceState()
         juce::Array<juce::var> cells;
         for(const auto& cell:track){
             auto* item=new juce::DynamicObject;
-            item->setProperty("note",static_cast<int>(cell.noteRaw));
-            item->setProperty("velocity",static_cast<int>(cell.velocity));
+            item->setProperty("note",cell.editorPitch());
+            item->setProperty("velocity",cell.triggersNote() ? static_cast<int>(cell.velocity) : 0);
             // Firmware flag semantics are unknown. Preserve, never edit as tie.
             item->setProperty("flag",cell.highBitFlag);
             cells.add(juce::var(item));

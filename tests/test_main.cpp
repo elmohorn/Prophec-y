@@ -1649,6 +1649,26 @@ static void testSequencerPlayerConservativePlayback()
     assert(player.currentStep() == 0);
 }
 
+static void testImportedSequencePitch()
+{
+    P6Sequence seq;
+    seq.tracks[0][0] = {188, 0, 0, false};
+    seq.tracks[1][0] = {255, 255, 127, true};
+    seq.tracks[2][0] = {108, 96, 96, false};
+    assert(seq.tracks[0][0].editorPitch() == 60);
+    assert(seq.tracks[1][0].editorPitch() == 60);
+    assert(SequenceCell{}.editorPitch() == 60);
+    P6PatchState patch;
+    encodeSequence(patch, seq);
+    P6SequencerPlayer player;
+    player.loadPatch(patch);
+    const auto step = player.nextStep();
+    assert(step.count == 1 && step.notes[0] == 108);
+    const auto original = patch.rawPayload;
+    encodeSequence(patch, decodeSequence(patch));
+    assert(patch.rawPayload == original);
+}
+
 static void testOwnedGeneratedNotesDoNotKillLiveNotes()
 {
     P6Engine engine;
@@ -2383,6 +2403,7 @@ int main()
     testPedalDuringArpRouting(false);
     testPedalDuringArpRouting(true);
     testSequencerPlayerConservativePlayback();
+    testImportedSequencePitch();
     testSequencerLivePatchRefreshPreservesTransport();
     testOwnedGeneratedNotesDoNotKillLiveNotes();
     for (bool unison : {false,true})

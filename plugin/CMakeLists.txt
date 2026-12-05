@@ -164,6 +164,9 @@ add_custom_command(TARGET P6CorePlugin_VST3 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-Michroma.txt"
         "${P6_VST3_BUNDLE}/Contents/Resources/OFL-Michroma.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-NotoSans.txt"
+        "${P6_VST3_BUNDLE}/Contents/Resources/OFL-NotoSans.txt"
     VERBATIM)
 
 option(P6_BUILD_UI_SMOKE "Build the native editor/state smoke executable" OFF)

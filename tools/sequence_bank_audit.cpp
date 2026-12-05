@@ -58,7 +58,12 @@ int main(int argc, char** argv)
             last = step;
             events += notes.count;
         }
-        if (player.currentStep() || events != p6::decodeSequence(patch).velocityEventCount()) return 1;
+        const auto decoded = p6::decodeSequence(patch);
+        std::size_t playable = 0;
+        for (const auto& track : decoded.tracks)
+            for (const auto& cell : track)
+                if (cell.triggersNote()) ++playable;
+        if (player.currentStep() || events != playable) return 1;
         std::cout << patch.bank << ',' << patch.program << ',' << std::quoted(patch.name, '"', '"')
                   << ',' << events << ',' << first << ',' << last << '\n';
     }

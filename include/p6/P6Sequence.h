@@ -22,6 +22,11 @@ struct SequenceCell {
     std::uint8_t velocity{};       // velocityRaw & 0x7f
     bool highBitFlag{};            // velocityRaw & 0x80, semantics preserved
 
+    // Keep the source byte intact for SysEx round trips. Imported rests can
+    // carry 0xbc (middle C with bit 7 set) or 0xff (outside the note range).
+    [[nodiscard]] bool validPitch() const noexcept { return noteRaw >= 12 && noteRaw <= 108; }
+    [[nodiscard]] int editorPitch() const noexcept { return validPitch() ? noteRaw : 60; }
+    [[nodiscard]] bool triggersNote() const noexcept { return validPitch() && velocity != 0; }
     [[nodiscard]] bool hasVelocity() const noexcept { return velocity != 0; }
     // Factory dumps initialise unused note slots to middle C (60), so the
     // velocity/flag byte is the reliable indicator that a slot is populated.

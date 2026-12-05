@@ -24,7 +24,7 @@ std::size_t P6SequencerPlayer::inferredLength(const P6Sequence& sequence) noexce
     bool any = false;
     for (std::size_t step = 0; step < P6Sequence::kSteps; ++step) {
         for (std::size_t track = 0; track < P6Sequence::kTracks; ++track) {
-            if (sequence.tracks[track][step].isPopulated()) {
+            if (sequence.tracks[track][step].isPopulated() && sequence.tracks[track][step].validPitch()) {
                 last = step;
                 any = true;
             }
@@ -106,7 +106,7 @@ SequencerStepNotes P6SequencerPlayer::nextStep()
     for (std::size_t track = 0; track < P6Sequence::kTracks; ++track) {
         const auto& cell = sequence_.tracks[track][step_];
         out.opaqueHighBitPresent = out.opaqueHighBitPresent || cell.highBitFlag;
-        if (!cell.hasVelocity())
+        if (!cell.triggersNote())
             continue;
 
         const int note = std::clamp(static_cast<int>(cell.noteRaw) + transposeSemitones_, 0, 127);

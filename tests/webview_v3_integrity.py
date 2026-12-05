@@ -2,6 +2,8 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import base64
+import hashlib
 import subprocess
 import tempfile
 
@@ -73,7 +75,19 @@ assert "character_bypass" in CPP and "character_custom_type" in CPP
 assert "window.__prophecyUpdateADSR?.()" in bridge
 assert "character_rotary_enable" in bridge and "wheel_depth" in bridge, "Rotary bridge missing"
 assert 'data:image/webp;base64' not in HTML, "Defective embedded striped-metal texture returned"
-assert '--brushed-metal:repeating-linear-gradient' in HTML, "Brushed metal must use subtle transparent micrograin"
+# The restored, opaque Glass Study 04 PNG must remain under the graphite tints.
+tile = re.search(r'--brushed-metal:url\("data:image/png;base64,([A-Za-z0-9+/=]+)"\)', HTML)
+assert tile, "Original brushed-metal PNG missing"
+assert hashlib.sha256(base64.b64decode(tile[1], validate=True)).hexdigest() == (
+    "89f966b8e3a5849398b26252f8a6616faee9733ccc849289f5fe15096092e1c7"
+), "Brushed-metal texture differs from the verified original"
+grain = re.search(r'--surface-grain:url\("data:image/png;base64,([A-Za-z0-9+/=]+)"\)', HTML)
+assert grain and hashlib.sha256(base64.b64decode(grain[1], validate=True)).hexdigest() == (
+    "d3a4b2ebd9e50fb07ef6d72315cd1a7f4e910f3a446341e38fbdb5204e491261"
+)
+assert 'var(--surface-grain),var(--brushed-metal)' in HTML
+assert 'data:font/woff;base64,' in HTML and 'font-family:Panel' in HTML
+assert 'layoutObserver.observe(document.body)' in HTML and 'getHeight()!=desiredHeight' in CPP
 assert 'transform:skewX(-6deg)' not in HTML, "Neon logo must not be skewed twice"
 assert HTML.count('M 414 15 L 375 15') == 6, "All neon glow layers must use a level C top stroke"
 assert 'M 414 16.5 L 375 15' not in HTML, "Slanted C top stroke has returned"

@@ -1,5 +1,15 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Ventana, aluminio y notas importadas · 5 de diciembre de 2026
+
+Base `9b72340`. El editor comunicaba solo el ancho de Character y JUCE imponía 865 px. Ahora se observa el contenido del documento y del chasis. Con Chromium 141 el alto solicitado pasa de 877 a 927 px al abrir Advanced y vuelve al cerrar. La medida depende de la tipografía y del ajuste de las filas. Si el host limita la ventana, se puede desplazar el contenido. Verificar el cambio de tamaño en DAW y con escalado de Windows.
+
+El acabado usa el PNG de Glass Study 04 recuperado del estudio de aluminio del 4 de diciembre y una muestra del grano fino de la referencia Tube, tomada bajo los rótulos inferiores y reflejada para enlazar los bordes. Conservar ambos mapas incrustados. Los degradados solo matizan la iluminación. La prueba antigua exigía rayas CSS y se reemplazó por comprobaciones de integridad de los PNG. La serigrafía usa un subconjunto de Noto Sans Regular con espaciado amplio y tinta gris cálida. Se mantienen la marca y las lecturas digitales.
+
+El editor limitaba los bytes superiores a 108 a C8 y el reproductor podía emitir MIDI 127. Ahora la vista y el motor usan el rango documentado de edición de 12 a 108. Los valores externos a ese rango se tratan como silencios editables desde C4. Es una decisión conservadora para datos sin semántica confirmada. Se conserva el byte original hasta editar la celda. Una nota 108 explícita sigue siendo C8. El banco de fábrica contiene 1691 celdas con byte 188 sin velocidad y una nota 108 activa. Entre Factory y OMOM hay 4836 celdas con byte 255 y 48 con byte cero que tenían velocidad. Ya no disparan notas extremas. Los CSV previos de secuencia son históricos.
+
+Repetir `p6_sequence_bank_audit` por separado sobre los dos bancos de plugin/assets/presets. Se recorrieron 500 y 270 programas. Pasaron test_main, arp_character_test, webview_v3_integrity.py y webview_v3_browser.mjs. Este último comprueba expansión, contracción y desplazamiento cuando el host simulado limita el alto.
+
 ## Fraseo del arpegiador · 5 de diciembre de 2026
 
 [Estilos, tonalidad, duración y pruebas](measurements/arp_phrase/README.md). Esta entrada actualiza la referencia de TENSION de la revisión anterior. Para probar el fraseo, abrir Advanced, elegir Flow, Pulse o Noir y subir TENSION.
@@ -54,7 +64,7 @@ Los seis módulos comparten una sección Advanced plegada al inicio. Su perilla 
 
 ![Tube y Rotary con Advanced abierto en el HTML de producción, telemetría reproducida en Chromium](measurements/character_voices/advanced.png)
 
-El fondo actual del chasis simula el cepillado mediante CSS. Queda por identificar la textura original de aluminio oscuro. La captura documenta el HTML en Chromium con el puente JUCE simulado. Sigue pendiente la aceptación de esta revisión dentro del DAW.
+El acabado CSS de esta revisión histórica fue sustituido por los dos PNG descritos al inicio de la bitácora.
 
 ## Qué repetir cuando cambie la rama
 

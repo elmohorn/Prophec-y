@@ -24,6 +24,27 @@ try {
   await page.goto(pathToFileURL(resolve('plugin/ui/web/ProphecY_v3_0.html')).href);
   await page.waitForFunction(() => window.__nativeEvents?.some(e => e.name === 'prophecyReady'), { timeout: 15000 });
   const glass = page.locator('prophecy-glass-panel');
+  // Simulate a host that accepts the requested bounds, then one that refuses.
+  await page.evaluate(() => document.fonts.ready);
+  const requested = () => page.evaluate(() => window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload);
+  const compact = await requested();
+  assert.equal(compact.character,false);
+  await page.setViewportSize({width:1670,height:compact.height});
+  await page.click('#arp-advanced-btn');
+  await page.waitForFunction(h=>window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload.height>h,compact.height);
+  const expanded = await requested();
+  await page.setViewportSize({width:1670,height:expanded.height});
+  assert.ok(await page.locator('#seq-advanced').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+  assert.ok(await page.evaluate(()=>document.fonts.check('12px Panel') &&
+    getComputedStyle(document.querySelector('.right-synth')).backgroundImage.includes('data:image/png;base64,')));
+  await page.setViewportSize({width:1670,height:800});
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  assert.ok(await page.locator('#seq-advanced').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.click('#arp-advanced-btn');
+  await page.waitForFunction(h=>window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload.height===h,compact.height);
+  await page.setViewportSize({width:2100,height:1000});
+
   await page.evaluate(() => {
     window.__nativeListeners.prophecyHostState({
       wrapper_oversampling: 2/3, wrapper_midi_input_channel: 3/16,
