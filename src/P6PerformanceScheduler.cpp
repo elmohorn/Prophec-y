@@ -79,6 +79,7 @@ void P6PerformanceScheduler::midiClockStart()
     if (!midiStartStopEnabled_)
         return;
     midiTransportRunning_ = true;
+    harmony_.restart();
     clock_.midiStart();
     updateClockRunning(false);
 }
@@ -152,8 +153,11 @@ void P6PerformanceScheduler::noteOn(int midiNote, double velocity01)
             // Only the free-running clock starts a fresh interval at key-on.
             // Restarting MIDI clock also resets its pulse index and shifts the
             // grid whenever a note is played between F8 messages.
-            if (clock_.syncMode() == ClockSyncMode::Internal)
+            if (clock_.syncMode() == ClockSyncMode::Internal) {
+                harmony_.advance(static_cast<unsigned>(std::lround(
+                    clockDivisionInfo(clock_.division()).quarterNotesPerStep*24)));
                 clock_.restart(false);
+            }
         }
     }
 }
@@ -186,8 +190,11 @@ void P6PerformanceScheduler::noteOff(int midiNote)
             releaseArpNote();
         } else if (externalReady) {
             fireArpStep();
-            if (clock_.syncMode() == ClockSyncMode::Internal)
+            if (clock_.syncMode() == ClockSyncMode::Internal) {
+                harmony_.advance(static_cast<unsigned>(std::lround(
+                    clockDivisionInfo(clock_.division()).quarterNotesPerStep*24)));
                 clock_.restart(false);
+            }
         }
     }
 }
@@ -284,7 +291,7 @@ void P6PerformanceScheduler::fireArpStep()
     if (!character.play)
         return;
     activeArpNote_ = harmony_.play(next->note, arpeggiator_, arpCharacter_);
-    engine_.noteOnOwned(activeArpNote_, std::clamp(next->velocity * character.velocityScale, 0.0, 1.0), kArpOwner);
+    engine_.noteOnOwned(activeArpNote_, std::clamp(next->velocity * character.velocityScale * harmony_.velocityScale(), 0.0, 1.0), kArpOwner);
 }
 
 void P6PerformanceScheduler::releaseSequenceNotes()
@@ -341,8 +348,11 @@ StereoSample P6PerformanceScheduler::process()
     if (clock_.tick()) {
         if (sequencePlaying_)
             fireSequenceStep();
-        else if (arpEnabled_)
+        else if (arpEnabled_) {
             fireArpStep();
+            harmony_.advance(static_cast<unsigned>(std::lround(
+                clockDivisionInfo(clock_.division()).quarterNotesPerStep*24)));
+        }
     }
     return engine_.process();
 }

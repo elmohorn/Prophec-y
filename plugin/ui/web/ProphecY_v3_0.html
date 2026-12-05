@@ -2729,9 +2729,47 @@ ${opts.miniature ? `
   });
   // Eight arpeggiator Character gates are separate from the polyphonic
   // sequencer. They do not edit sequence notes or velocities.
+  const phraseBox=document.createElement('div');
+  phraseBox.className='arp-phrase';
+  const roots=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+  const phraseChoices=[
+    ['arp_phrase_style','STYLE',['Original','Flow','Pulse','Noir'],0],
+    ['arp_phrase_key','KEY',['Auto',...roots.map(n=>n+' maj'),...roots.map(n=>n+' min')],0],
+    ['arp_phrase_length','PHRASE',['2 bars','4 bars','8 bars'],1]
+  ];
+  const syncPhrase=()=>{
+    const style=document.getElementById('arp_phrase_style').selectedIndex;
+    const length=document.getElementById('arp_phrase_length');
+    length.disabled=style===0;
+    length.title=style?'Length in four-beat bars':'Choose Flow, Pulse or Noir to shape a phrase';
+    document.getElementById('arp_phrase_style').title=[
+      'Original tension pattern. Raise TENSION to hear it.',
+      'Diatonic approaches and gentle accents. Raise TENSION to hear it.',
+      'Accented beats and octave lifts. Raise TENSION to hear it.',
+      'Chromatic approaches from alternating directions. Raise TENSION to hear it.'
+    ][style];
+  };
+  for(const [id,title,items,initial] of phraseChoices){
+    const label=document.createElement('label');
+    label.textContent=title;
+    const select=document.createElement('select');
+    select.id=id;
+    items.forEach((item,i)=>select.add(new Option(item,String(i))));
+    select.selectedIndex=initial;
+    select.addEventListener('change',()=>{
+      bridge.gesture(id,'begin');
+      bridge.setNormalized(id,select.selectedIndex/(items.length-1));
+      bridge.gesture(id,'end');
+      syncPhrase();
+    });
+    label.appendChild(select);
+    phraseBox.appendChild(label);
+  }
+  document.getElementById('arp-sliders').after(phraseBox);
+  syncPhrase();
   const arpGates=document.createElement('div');
   arpGates.className='seq-arp-character-gates';
-  arpGates.innerHTML='<span>ARP CHARACTER GATES</span>'+
+  arpGates.innerHTML='<span>GATES</span>'+
     Array.from({length:8},(_,i)=>'<button type="button" data-gate="'+i+'">'+String(i+1).padStart(2,'0')+'</button>').join('');
   document.getElementById('seq-advanced').appendChild(arpGates);
   arpGates.addEventListener('click',e=>{
@@ -3138,6 +3176,12 @@ function drawOrganicRotary(signal){
         const id='arp_step_'+(i+1);
         if(id in state)arpGates.querySelector('[data-gate="'+i+'"]')?.classList.toggle('on',Number(state[id])>=.5);
       }
+      let changedPhrase=false;
+      for(const [id,,items] of phraseChoices)if(id in state){
+        document.getElementById(id).selectedIndex=Math.round(clamp(state[id])*(items.length-1));
+        changedPhrase=true;
+      }
+      if(changedPhrase)syncPhrase();
       if('runtime_sequence_play' in state)
         updateSeqTransport(Number(state.runtime_sequence_play)>=.5);
       if('nrpn_0169' in state)
@@ -3181,6 +3225,14 @@ body.juce-hosted #step-seq .step-btn:nth-child(n+9){display:flex}
 body.juce-hosted #seq-bank .seq-page:not(:first-child){display:inline-block}
 body.juce-hosted #seq-gate-editor{display:none}
 body.juce-hosted .seq-edit{justify-content:flex-start}
+body.juce-hosted .seq-advanced>.mod-sub,body.juce-hosted .seq-advanced-caption{display:none}
+body.juce-hosted .seq-advanced{justify-content:space-between;gap:10px;flex-wrap:wrap}
+body.juce-hosted .seq-advanced .bar-slider-wrap{width:89px}
+body.juce-hosted .arp-phrase{display:flex;gap:9px}
+body.juce-hosted .arp-phrase label{display:flex;align-items:center;gap:5px;font:700 9px Arial;letter-spacing:.07em;color:#b5bcc4}
+body.juce-hosted .arp-phrase select{height:25px;min-width:72px;padding:0 4px;border:1px solid #414650;border-top-color:#15171b;border-radius:4px;background:#0b1015;color:#d1ecf5;font:600 11px monospace;box-shadow:inset 0 2px 4px #000,0 1px #ffffff12;color-scheme:dark}
+body.juce-hosted .arp-phrase select:disabled{opacity:.45}
+body.juce-hosted .seq-arp-character-gates span{font:700 9px Arial;letter-spacing:.07em;color:#b5bcc4}
 body.juce-hosted .seq-native-hint{font-size:9px;color:#9baab9;letter-spacing:.055em}
 body.juce-hosted .seq-native-controls{display:flex;align-items:center;gap:6px}
 body.juce-hosted .seq-native-controls select,body.juce-hosted .seq-native-controls input{

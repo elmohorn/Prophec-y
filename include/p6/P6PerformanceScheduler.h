@@ -50,6 +50,7 @@ public:
     void setArpCharacterEnabled(bool enabled) noexcept { arpCharacter_.setEnabled(enabled); }
     void setArpCharacterMask(std::uint8_t mask) noexcept { arpCharacter_.setMask(mask); }
     void setArpCharacterRhythm(int pulses) noexcept { arpCharacter_.setRhythm(pulses); }
+    void setArpPhrase(int style,int key,int length) noexcept { harmony_.configure(style,key,length); }
     void setArpTension(double amount) noexcept { harmony_.setAmount(amount); }
     void setArpCharacterMotion(double amount) noexcept { arpCharacter_.setMotion(amount); }
     void setArpCharacterFreeze(bool freeze) noexcept { arpCharacter_.setFreeze(freeze); }
@@ -66,6 +67,13 @@ public:
     void alignToHostPpq(double ppq, double bpm, bool playing)
     {
         clock_.alignToHostPpq(ppq, bpm, playing);
+        if (playing && std::isfinite(ppq)) {
+            const double step=clockDivisionInfo(clock_.division()).quarterNotesPerStep;
+            const double tolerance=bpm/(60.0*clock_.sampleRate());
+            const double edge=std::ceil((ppq-tolerance)/step)*step;
+            const int pulse=static_cast<int>(std::lround(std::fmod(edge,32.0)*24));
+            harmony_.locate(static_cast<unsigned>((pulse+768)%768));
+        }
         engine_.setEffectsRuntimeBpm(clock_.bpm());
     }
     void setMidiStartStopEnabled(bool enabled);

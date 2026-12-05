@@ -535,6 +535,9 @@ int main(int argc,char** argv)
         set(synth,p6plugin::kArpCharacterEnabledID,1.f);
         set(synth,p6plugin::kArpCharacterFreezeID,1.f);
         set(synth,p6plugin::kArpTensionID,.625f);
+        set(synth,p6plugin::kArpStyleID,2);
+        set(synth,p6plugin::kArpKeyID,22);
+        set(synth,p6plugin::kArpLengthID,2);
         set(synth,p6plugin::kArpCharacterMotionID,.4f);
         set(synth,p6plugin::kArpStepIDs[2],0.f);
         juce::AudioBuffer<float> audio(2,128);juce::MidiBuffer midi;
@@ -546,6 +549,9 @@ int main(int argc,char** argv)
         CHECK(reopened.parameters().getRawParameterValue(p6plugin::kArpCharacterEnabledID)->load()>=.5f);
         CHECK(reopened.parameters().getRawParameterValue(p6plugin::kArpCharacterFreezeID)->load()>=.5f);
         CHECK(reopened.parameters().getRawParameterValue(p6plugin::kArpStepIDs[2])->load()<.5f);
+        CHECK(reopened.parameters().getRawParameterValue(p6plugin::kArpStyleID)->load()==2.f);
+        CHECK(reopened.parameters().getRawParameterValue(p6plugin::kArpKeyID)->load()==22.f);
+        CHECK(reopened.parameters().getRawParameterValue(p6plugin::kArpLengthID)->load()==2.f);
         CHECK(std::abs(reopened.parameters().getRawParameterValue(p6plugin::kArpTensionID)->load()-.625f)<.002f);
         CHECK(std::abs(reopened.parameters().getRawParameterValue(p6plugin::kArpCharacterMotionID)->load()-.4f)<.002f);
         const auto sysex=synth.exportEditBuffer();juce::String error;

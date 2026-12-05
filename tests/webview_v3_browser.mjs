@@ -329,6 +329,18 @@ try {
   assert.equal(await page.locator('#native-seq-play').getAttribute('aria-label'),'Play step sequencer');
   assert.equal(await page.locator('#native-seq-length').inputValue(),'32');
   await page.locator('#arp-advanced-btn').click();
+  const style=page.locator('#arp_phrase_style'),key=page.locator('#arp_phrase_key'),length=page.locator('#arp_phrase_length');
+  assert.ok(await length.isDisabled());
+  await style.selectOption('2');
+  await key.selectOption('22');
+  await length.selectOption('2');
+  for(const [id,value] of [['arp_phrase_style',2/3],['arp_phrase_key',22/24],['arp_phrase_length',1]])
+    assert.ok(await page.evaluate(([id,value])=>window.__nativeEvents.some(e=>e.name==='prophecyParameter' &&
+      e.payload.id===id && Math.abs(e.payload.value-value)<1e-6),[id,value]));
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({arp_phrase_style:1,arp_phrase_key:1/24,arp_phrase_length:.5}));
+  assert.equal(await style.inputValue(),'3');
+  assert.equal(await key.inputValue(),'1');
+  assert.equal(await length.inputValue(),'1');
   const tension=page.locator('#arp-tension');
   await page.evaluate(()=>window.__nativeListeners.prophecyHostState({arp_tension:.625}));
   assert.equal(await tension.getAttribute('data-val'),'63');

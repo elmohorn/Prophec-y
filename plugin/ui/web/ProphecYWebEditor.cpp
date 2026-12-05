@@ -277,6 +277,9 @@ void ProphecYWebEditor::timerCallback()
     append("arp_character_rhythm");
     append("arp_character_motion");
     append("arp_tension");
+    append(p6plugin::kArpStyleID);
+    append(p6plugin::kArpKeyID);
+    append(p6plugin::kArpLengthID);
     append("arp_character_enabled");
     for(const auto* id:p6plugin::kArpStepIDs)append(id);
     append(nrpnId(160));

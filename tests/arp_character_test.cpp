@@ -120,7 +120,70 @@ static void testSoundingTension()
     assert(engine.activeVoiceCount()==0);
 }
 
+static void testPhrases()
+{
+    using namespace p6;
+    P6ArpHarmony h;
+    for (int length=0; length<3; ++length) {
+        const unsigned period=192u<<length;
+        h.configure(1,1,length);
+        h.locate(0);
+        const double start=h.contour();
+        h.advance(period*3/4);
+        assert(h.contour()==1);
+        h.advance(period/4-1);
+        assert(h.contour()<start);
+        h.advance(1);
+        assert(h.contour()==start);
+    }
+    P6Arpeggiator arp;
+    P6ArpCharacter gates;
+    for (int n : {60,64,67}) arp.noteOn(n,1);
+    for (int style=1; style<=3; ++style) {
+        h.restart();
+        h.configure(style,1,1);
+        h.setAmount(1);
+        h.locate(360);
+        assert(h.play(67,arp,gates)%12==0);
+        h.configure(style,8,1);
+        assert(h.play(60,arp,gates)%12==7);
+        h.setAmount(0);
+        assert(h.play(64,arp,gates)==64 && h.velocityScale()==1);
+    }
+    // A fixed G major key admits F sharp as a diatonic approach to G.
+    for (int key : {1,8}) {
+        h.restart(); h.configure(1,key,1); h.setAmount(1);
+        h.locate(288);
+        arp.resetStep();
+        (void)h.play(arp.next()->note,arp,gates);
+        const auto approach=h.play(arp.next()->note,arp,gates);
+        assert(approach==(key==1 ? 65 : 66));
+    }
+    // Muted gates consume clock time. The final quarter of the phrase
+    // must land on C even if the first audible event would be E.
+    P6Engine e;
+    e.prepare(48000,1);
+    VoiceParams p; p.ampSustain=1; p.ampRelease=.001; e.setVoiceParams(p);
+    P6PerformanceScheduler s(e);
+    s.prepare(48000);
+    s.setArpBeatSync(true);
+    s.setArpeggiatorEnabled(true);
+    s.setClockDivision(ClockDivision::Quarter);
+    s.setArpPhrase(1,1,0);
+    s.setArpTension(1);
+    s.setArpCharacterEnabled(true);
+    s.setArpCharacterMask(128);
+    for (int n : {60,64,67}) s.noteOn(n);
+    s.alignToHostPpq(0,120,true);
+    for(int i=0;i<7*24000;++i) (void)s.process();
+    assert(e.activeVoiceCount()==0);
+    (void)s.process();
+    auto notes=e.soundingNotes();
+    assert(std::find(notes.begin(),notes.end(),60)!=notes.end());
+}
+
 int main() {
+ testPhrases();
  testSoundingTension();
  testTension();
  p6::P6ArpCharacter c;c.reset();

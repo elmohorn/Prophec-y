@@ -12,7 +12,7 @@
 
 int main(int argc,char** argv)
 {
-    if(argc!=2) return 2;
+    if(argc!=2 && argc!=5) return 2; // amount [style key lengthIndex]
 #if defined(_WIN32)
     _setmode(_fileno(stdout), _O_BINARY);
 #endif
@@ -24,6 +24,7 @@ int main(int argc,char** argv)
     p.osc1.shape=.42;
     p.subLevel=.14;
     p.lowPass.cutoffControl=98;
+    p.ampVelocity=argc==5;
     p.ampAttack=.006;
     p.ampDecay=.15;
     p.ampSustain=.32;
@@ -36,6 +37,7 @@ int main(int argc,char** argv)
     s.setArpBeatSync(true);
     s.setArpeggiatorEnabled(true);
     s.setArpTension(amount);
+    if(argc==5) s.setArpPhrase(std::atoi(argv[2]),std::atoi(argv[3]),std::atoi(argv[4]));
     constexpr int chords[][4]={{62,65,69,72},{59,62,65,67},{60,64,67,71},{57,60,64,67}};
     auto render=[&](int count) {
         for(int i=0;i<count;++i) {

@@ -157,6 +157,7 @@ private:
     std::atomic<float>* midiInputChannel_{};
     std::atomic<float>* plasmaMode_{};
     std::atomic<float>* arpCharacterEnabled_{};
+    std::atomic<float> *arpStyle_{}, *arpKey_{}, *arpLength_{};
     std::atomic<float>* arpTension_{};
     std::atomic<float>* arpCharacterMotion_{};
     std::atomic<float>* arpCharacterRhythm_{};

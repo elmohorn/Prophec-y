@@ -1,6 +1,9 @@
 #pragma once
 #include <array>
 namespace p6plugin {
+inline constexpr const char* kArpStyleID = "arp_phrase_style";
+inline constexpr const char* kArpKeyID = "arp_phrase_key";
+inline constexpr const char* kArpLengthID = "arp_phrase_length";
 inline constexpr const char* kArpTensionID = "arp_tension";
 inline constexpr const char* kArpCharacterEnabledID = "arp_character_enabled";
 inline constexpr const char* kArpCharacterMotionID = "arp_character_motion";

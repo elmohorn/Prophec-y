@@ -1,5 +1,11 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Fraseo del arpegiador · 5 de diciembre de 2026
+
+[Estilos, tonalidad, duración y pruebas](measurements/arp_phrase/README.md). Esta entrada actualiza la referencia de TENSION de la revisión anterior. Para probar el fraseo, abrir Advanced, elegir Flow, Pulse o Noir y subir TENSION.
+
+## Referencia anterior
+
 Corte del 2 de diciembre de 2026. La implementación de referencia es `64bc9a7` en `feature/native-sequencer-character-v1`. Para evaluar una incidencia nueva, localizar aquí el escenario comparable, revisar el diff desde el commit correspondiente y repetir la prueba más cercana con los mismos parámetros.
 
 ## Motor y procesamiento de efectos

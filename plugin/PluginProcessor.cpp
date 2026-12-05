@@ -108,6 +108,9 @@ P6AudioProcessor::P6AudioProcessor()
     midiInputChannel_=apvts_.getRawParameterValue(p6plugin::kMidiInputChannelID);
     plasmaMode_=apvts_.getRawParameterValue(p6plugin::kPlasmaModeID);
     arpCharacterEnabled_=apvts_.getRawParameterValue(p6plugin::kArpCharacterEnabledID);
+    arpStyle_=apvts_.getRawParameterValue(p6plugin::kArpStyleID);
+    arpKey_=apvts_.getRawParameterValue(p6plugin::kArpKeyID);
+    arpLength_=apvts_.getRawParameterValue(p6plugin::kArpLengthID);
     arpTension_=apvts_.getRawParameterValue(p6plugin::kArpTensionID);
     arpCharacterMotion_=apvts_.getRawParameterValue(p6plugin::kArpCharacterMotionID);
     arpCharacterRhythm_=apvts_.getRawParameterValue(p6plugin::kArpCharacterRhythmID);
@@ -306,6 +309,16 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
         juce::ParameterID{p6plugin::kCharacterAutoLevelID,1},"Character Auto Level",false));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kArpTensionID,1},
         "Arp Tension",juce::NormalisableRange<float>{0.f,1.f,.001f},0.f));
+    juce::StringArray keys{"Auto"};
+    for (auto suffix : {" maj"," min"})
+        for (auto note : {"C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"})
+            keys.add(juce::String(note)+suffix);
+    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p6plugin::kArpStyleID,1},
+        "Arp Phrase Style",juce::StringArray{"Original","Flow","Pulse","Noir"},0));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p6plugin::kArpKeyID,1},
+        "Arp Key",keys,0));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p6plugin::kArpLengthID,1},
+        "Arp Phrase Length",juce::StringArray{"2 bars","4 bars","8 bars"},1));
     return layout;
 }
 
@@ -504,6 +517,8 @@ void P6AudioProcessor::applyRuntimeControls (bool force)
     scheduler_.setArpHold (arpHold_);
     scheduler_.setArpBeatSync (arpBeatSync_);
     scheduler_.setArpCharacterEnabled(arpCharacterEnabled_->load(std::memory_order_relaxed)>=.5f);
+    scheduler_.setArpPhrase(static_cast<int>(arpStyle_->load()),static_cast<int>(arpKey_->load()),
+                            static_cast<int>(arpLength_->load()));
     scheduler_.setArpTension(arpTension_->load(std::memory_order_relaxed));
     scheduler_.setArpCharacterMotion(arpCharacterMotion_->load(std::memory_order_relaxed));
     scheduler_.setArpCharacterRhythm(static_cast<int>(arpCharacterRhythm_->load(std::memory_order_relaxed)));
@@ -862,6 +877,9 @@ void P6AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.midiInputChannel=static_cast<std::uint8_t>(midiInputChannel_->load(std::memory_order_relaxed));
     state.arpCharacterEnabled=arpCharacterEnabled_->load()>=.5f;
     state.arpCharacterFreeze=arpCharacterFreeze_->load()>=.5f;
+    state.arpStyle=static_cast<std::uint8_t>(arpStyle_->load());
+    state.arpKey=static_cast<std::uint8_t>(arpKey_->load());
+    state.arpLength=static_cast<std::uint8_t>(arpLength_->load());
     state.arpTension=arpTension_->load();
     state.arpCharacterMotion=arpCharacterMotion_->load();
     state.arpVariationSeed=state.arpCharacterFreeze?arpVariationSeed_.load(std::memory_order_relaxed):0x735a2d97u;
@@ -916,6 +934,9 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     arpRestoreRevision_.fetch_add(1,std::memory_order_release);
     setActual(p6plugin::kArpCharacterFreezeID,state.arpCharacterFreeze);
     setActual(p6plugin::kArpCharacterRhythmID,state.arpCharacterRhythm);
+    setActual(p6plugin::kArpStyleID,state.arpStyle);
+    setActual(p6plugin::kArpKeyID,state.arpKey);
+    setActual(p6plugin::kArpLengthID,state.arpLength);
     if(auto* p=apvts_.getParameter(p6plugin::kArpTensionID))p->setValueNotifyingHost(state.arpTension);
     if(auto* p=apvts_.getParameter(p6plugin::kArpCharacterMotionID))p->setValueNotifyingHost(p->convertTo0to1(state.arpCharacterMotion));
     for(std::size_t i=0;i<p6plugin::kArpStepIDs.size();++i)setActual(p6plugin::kArpStepIDs[i],(state.arpCharacterMask&(1u<<i))!=0);
@@ -1004,6 +1025,9 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     current.character=source.character;
     current.character.autoLevel=autoLevel;
     current.arpCharacterEnabled=source.arpCharacterEnabled;current.arpCharacterFreeze=source.arpCharacterFreeze;
+    current.arpStyle=source.arpStyle;
+    current.arpKey=source.arpKey;
+    current.arpLength=source.arpLength;
     current.arpTension=source.arpTension;
     current.arpCharacterMask=source.arpCharacterMask;current.arpCharacterRhythm=source.arpCharacterRhythm;current.arpCharacterMotion=source.arpCharacterMotion;
     current.arpVariationSeed=source.arpVariationSeed;
