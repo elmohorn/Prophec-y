@@ -88,7 +88,7 @@ int main()
     P6_CHECK(!b.character.autoLevel);
     P6_CHECK(b.character.tube == a.character.tube);
     auto invalidAutoLevel = bytes;
-    invalidAutoLevel.back() = 2;
+    invalidAutoLevel[p6plugin::kV9StateBytes-1] = 2;
     P6_CHECK(!p6plugin::decodeState(invalidAutoLevel,b));
     auto invalid=bytes;invalid[p6plugin::kV1StateBytes]=9;
     P6_CHECK(!p6plugin::decodeState(invalid,b));

@@ -17,7 +17,7 @@ Se pueden emparejar las filas por `file`. En ambos conjuntos se usa el segundo f
 
 ## Banco de fábrica y secuenciador
 
-[Transiciones entre ARP y SEQ](ARP_TRANSICIONES.md). Se corrigieron notas retenidas, pérdida de teclas y reinicio del reloj al conmutar ARP durante la secuencia. Seis casos de regresión pasan en el motor. La segunda pasada separa notas coincidentes en unísono, corrige la interacción con sustain y añade reconocimiento de 14 tipos de acorde al núcleo. La extensión musical y su interfaz siguen pendientes.
+[Transiciones entre ARP y SEQ](ARP_TRANSICIONES.md). Se corrigieron notas retenidas, pérdida de teclas y reinicio del reloj al conmutar ARP durante la secuencia. Seis casos de regresión pasan en el motor. La segunda pasada separa notas coincidentes en unísono, corrige la interacción con sustain y añade reconocimiento de 14 tipos de acorde al núcleo. La primera versión de [TENSION](measurements/arp_tension/README.md) ya conecta el motor, el editor web y el estado v10. Falta validar el VST3.
 
 [Auditoría de duración y Play](measurements/sequence_bank/README.md). En 201 de 500 programas el último ataque ocurre en los primeros 16 pasos de un ciclo importado de 64. Se reprodujo la pausa en Brassed Off con el reloj activo. FIT permite ajustar LEN al último ataque de las seis pistas. NEXT indica cuántos pasos faltan para la próxima nota.
 

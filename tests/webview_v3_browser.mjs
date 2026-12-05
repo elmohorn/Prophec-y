@@ -329,6 +329,13 @@ try {
   assert.equal(await page.locator('#native-seq-play').getAttribute('aria-label'),'Play step sequencer');
   assert.equal(await page.locator('#native-seq-length').inputValue(),'32');
   await page.locator('#arp-advanced-btn').click();
+  const tension=page.locator('#arp-tension');
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({arp_tension:.625}));
+  assert.equal(await tension.getAttribute('data-val'),'63');
+  const bounds=await tension.boundingBox();
+  await tension.click({position:{x:bounds.width/2,y:bounds.height/2}});
+  assert.ok(await page.evaluate(()=>window.__nativeEvents.some(e=>e.name==='prophecyParameter' &&
+    e.payload.id==='arp_tension' && Math.abs(e.payload.value-.5)<.03)));
   assert.equal(await page.locator('.seq-arp-character-gates button').count(),8);
   await page.locator('.seq-arp-character-gates button').first().click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>

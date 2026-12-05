@@ -2,6 +2,7 @@
 
 #include "p6/P6Arpeggiator.h"
 #include "p6/P6ArpCharacter.h"
+#include "p6/P6ArpHarmony.h"
 #include "p6/P6Clock.h"
 #include "p6/P6Engine.h"
 #include "p6/P6SequencerPlayer.h"
@@ -49,6 +50,7 @@ public:
     void setArpCharacterEnabled(bool enabled) noexcept { arpCharacter_.setEnabled(enabled); }
     void setArpCharacterMask(std::uint8_t mask) noexcept { arpCharacter_.setMask(mask); }
     void setArpCharacterRhythm(int pulses) noexcept { arpCharacter_.setRhythm(pulses); }
+    void setArpTension(double amount) noexcept { harmony_.setAmount(amount); }
     void setArpCharacterMotion(double amount) noexcept { arpCharacter_.setMotion(amount); }
     void setArpCharacterFreeze(bool freeze) noexcept { arpCharacter_.setFreeze(freeze); }
     void restoreArpVariationSeed(std::uint32_t seed) noexcept { arpCharacter_.restoreVariationSeed(seed); }
@@ -116,6 +118,7 @@ private:
     P6Clock clock_{};
     P6Arpeggiator arpeggiator_{};
     P6ArpCharacter arpCharacter_{};
+    P6ArpHarmony harmony_{};
     int arpCharacterStep_{-1};
     P6SequencerPlayer sequencer_{};
     bool arpEnabled_{};

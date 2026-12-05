@@ -108,6 +108,7 @@ P6AudioProcessor::P6AudioProcessor()
     midiInputChannel_=apvts_.getRawParameterValue(p6plugin::kMidiInputChannelID);
     plasmaMode_=apvts_.getRawParameterValue(p6plugin::kPlasmaModeID);
     arpCharacterEnabled_=apvts_.getRawParameterValue(p6plugin::kArpCharacterEnabledID);
+    arpTension_=apvts_.getRawParameterValue(p6plugin::kArpTensionID);
     arpCharacterMotion_=apvts_.getRawParameterValue(p6plugin::kArpCharacterMotionID);
     arpCharacterRhythm_=apvts_.getRawParameterValue(p6plugin::kArpCharacterRhythmID);
     arpCharacterFreeze_=apvts_.getRawParameterValue(p6plugin::kArpCharacterFreezeID);
@@ -303,6 +304,8 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
     for(size_t i=0;i<5;++i)layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kRotaryIDs[i],1},p6plugin::kRotaryIDs[i],juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kFactoryRotary[i]));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{p6plugin::kCharacterAutoLevelID,1},"Character Auto Level",false));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kArpTensionID,1},
+        "Arp Tension",juce::NormalisableRange<float>{0.f,1.f,.001f},0.f));
     return layout;
 }
 
@@ -501,6 +504,7 @@ void P6AudioProcessor::applyRuntimeControls (bool force)
     scheduler_.setArpHold (arpHold_);
     scheduler_.setArpBeatSync (arpBeatSync_);
     scheduler_.setArpCharacterEnabled(arpCharacterEnabled_->load(std::memory_order_relaxed)>=.5f);
+    scheduler_.setArpTension(arpTension_->load(std::memory_order_relaxed));
     scheduler_.setArpCharacterMotion(arpCharacterMotion_->load(std::memory_order_relaxed));
     scheduler_.setArpCharacterRhythm(static_cast<int>(arpCharacterRhythm_->load(std::memory_order_relaxed)));
     scheduler_.setArpCharacterFreeze(arpCharacterFreeze_->load(std::memory_order_relaxed)>=.5f);
@@ -858,6 +862,7 @@ void P6AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.midiInputChannel=static_cast<std::uint8_t>(midiInputChannel_->load(std::memory_order_relaxed));
     state.arpCharacterEnabled=arpCharacterEnabled_->load()>=.5f;
     state.arpCharacterFreeze=arpCharacterFreeze_->load()>=.5f;
+    state.arpTension=arpTension_->load();
     state.arpCharacterMotion=arpCharacterMotion_->load();
     state.arpVariationSeed=state.arpCharacterFreeze?arpVariationSeed_.load(std::memory_order_relaxed):0x735a2d97u;
     state.arpCharacterRhythm=static_cast<std::uint8_t>(arpCharacterRhythm_->load());
@@ -911,6 +916,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     arpRestoreRevision_.fetch_add(1,std::memory_order_release);
     setActual(p6plugin::kArpCharacterFreezeID,state.arpCharacterFreeze);
     setActual(p6plugin::kArpCharacterRhythmID,state.arpCharacterRhythm);
+    if(auto* p=apvts_.getParameter(p6plugin::kArpTensionID))p->setValueNotifyingHost(state.arpTension);
     if(auto* p=apvts_.getParameter(p6plugin::kArpCharacterMotionID))p->setValueNotifyingHost(p->convertTo0to1(state.arpCharacterMotion));
     for(std::size_t i=0;i<p6plugin::kArpStepIDs.size();++i)setActual(p6plugin::kArpStepIDs[i],(state.arpCharacterMask&(1u<<i))!=0);
     setActual(p6plugin::kCharacterTypeID,state.character.type<2?state.character.type:state.character.legacyType);
@@ -998,6 +1004,7 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     current.character=source.character;
     current.character.autoLevel=autoLevel;
     current.arpCharacterEnabled=source.arpCharacterEnabled;current.arpCharacterFreeze=source.arpCharacterFreeze;
+    current.arpTension=source.arpTension;
     current.arpCharacterMask=source.arpCharacterMask;current.arpCharacterRhythm=source.arpCharacterRhythm;current.arpCharacterMotion=source.arpCharacterMotion;
     current.arpVariationSeed=source.arpVariationSeed;
     const auto bytes=p6plugin::encodeState(current);setStateInformation(bytes.data(),static_cast<int>(bytes.size()));adoptPreset(id,name,&source);

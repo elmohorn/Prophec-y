@@ -57,6 +57,11 @@ public:
 
     // Exact matches over the held/latching input, before octave expansion.
     // Ambiguous voicings retain all readings. No key or progression is assumed.
+    [[nodiscard]] unsigned pitchMask() const noexcept {
+        unsigned mask = 0;
+        for (std::size_t i=0; i<arpCount_; ++i) mask |= 1u << (arpKeys_[i].note%12);
+        return mask;
+    }
     [[nodiscard]] ChordAnalysis analyzeChord() const noexcept;
     [[nodiscard]] std::optional<ArpNote> next();
     [[nodiscard]] bool empty() const noexcept { return arpCount_ == 0; }

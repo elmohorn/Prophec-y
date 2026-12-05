@@ -22,6 +22,7 @@ void P6PerformanceScheduler::loadPatch(const P6PatchState& patch,
     sequencePlaying_ = false;
 
     arpeggiator_.clear();
+    harmony_.restart();
     arpeggiator_.setMode(static_cast<ArpMode>(mapped.arpMode));
     arpeggiator_.setOctaves(static_cast<std::uint8_t>(mapped.arpRange + 1));
     arpEnabled_ = mapped.arpOn;
@@ -194,6 +195,7 @@ void P6PerformanceScheduler::noteOff(int midiNote)
 void P6PerformanceScheduler::allNotesOff()
 {
     arpeggiator_.clear();
+    harmony_.restart();
     releaseArpNote();
     releaseSequenceNotes();
     engine_.allNotesOff();
@@ -203,6 +205,7 @@ void P6PerformanceScheduler::setArpeggiatorEnabled(bool enabled)
 {
     if (arpEnabled_ == enabled)
         return;
+    harmony_.restart();
 
     // SEQ owns the clock and physical keys play directly until it stops.
     // Remember the requested arp mode without disturbing either.
@@ -280,8 +283,8 @@ void P6PerformanceScheduler::fireArpStep()
     arpCharacterStep_ = character.index;
     if (!character.play)
         return;
-    activeArpNote_ = next->note;
-    engine_.noteOnOwned(next->note, std::clamp(next->velocity * character.velocityScale, 0.0, 1.0), kArpOwner);
+    activeArpNote_ = harmony_.play(next->note, arpeggiator_, arpCharacter_);
+    engine_.noteOnOwned(activeArpNote_, std::clamp(next->velocity * character.velocityScale, 0.0, 1.0), kArpOwner);
 }
 
 void P6PerformanceScheduler::releaseSequenceNotes()
@@ -308,6 +311,7 @@ void P6PerformanceScheduler::setSequencePlaying(bool playing)
 {
     if (sequencePlaying_ == playing)
         return;
+    harmony_.restart();
 
     if (playing) {
         releaseArpNote();

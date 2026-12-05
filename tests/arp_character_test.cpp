@@ -11,7 +11,118 @@ static std::atomic<int> allocations{0};
 void* operator new(std::size_t n){if(tracking)++allocations;if(auto*p=std::malloc(n))return p;throw std::bad_alloc();}
 void operator delete(void*p) noexcept {std::free(p);}
 void operator delete(void*p,std::size_t) noexcept {std::free(p);}
+static void testTension()
+{
+ using namespace p6;
+ for (auto mode : {ArpMode::Up,ArpMode::Down,ArpMode::UpDown,ArpMode::Random,ArpMode::Assign}) {
+    P6Arpeggiator arp;
+    arp.setMode(mode);
+    for (int note : {60,64,67}) arp.noteOn(note,.8);
+    auto reference=arp;
+    P6ArpCharacter gates;
+    P6ArpHarmony classic, high, repeat;
+    high.setAmount(1);
+    repeat.setAmount(1);
+    int last=-1;
+    tracking=true;
+    for (int i=0;i<256;++i) {
+        const int n=arp.next()->note;
+        assert(reference.next()->note==n);
+        (void)gates.next();
+        assert(classic.play(n,arp,gates)==n);
+        const int out=high.play(n,arp,gates);
+        assert(out==repeat.play(n,arp,gates));
+        assert(out>=0 && out<=127);
+        if (i%2) assert(!(arp.pitchMask() & (1u<<(out%12))));
+        else {
+            assert(out==n);
+            if (i) assert(std::abs(out-last)==1);
+        }
+        last=out;
+    }
+    tracking=false;
+    assert(allocations==0);
+    assert(high.key()==0);
+ }
+ P6Arpeggiator a;
+ P6ArpCharacter gates;
+ P6ArpHarmony h;
+ h.setAmount(1);
+ auto step=[&] {
+    const int n=a.next()->note;
+    (void)gates.next();
+    return h.play(n,a,gates);
+ };
+ // An approach to G over C must adapt when the next chord is D minor.
+ for (int n : {60,64,67}) a.noteOn(n,1);
+ assert(step()==60);
+ const int approach=step();
+ a.clear();
+ for (int n : {62,65,69}) a.noteOn(n,1);
+ const int resolved=step();
+ assert((a.pitchMask() & (1u<<(resolved%12))) && std::abs(resolved-approach)<=2);
+ // Do not introduce an approach when the following gate is muted.
+ a.clear(); h.restart(); gates.reset(); gates.setEnabled(true); gates.setMask(3);
+ for (int n : {60,63,67}) a.noteOn(n,1);
+ assert(step()==60 && step()==63 && h.key()==12);
+ gates.setEnabled(false);
+ for (int base : {0,120}) {
+    a.clear(); h.restart();
+    for (int n : {base,base+4,base+7}) a.noteOn(n,1);
+    for (int i=0;i<32;++i) { const int n=step(); assert(n>=0 && n<=127); }
+ }
+ a.clear(); a.noteOn(72,1);
+ h.restart();
+ for(int i=0;i<32;++i) assert(step()==72);
+ // In a stable triad the 32-phrase density schedule is reproducible.
+ for (int level : {0,25,50,75,100}) {
+    a.clear(); h.restart(); h.setAmount(level/100.0);
+    for (int n : {60,64,67}) a.noteOn(n,1);
+    int outside=0;
+    for (int i=0;i<256;++i) outside += !(a.pitchMask() & (1u<<((step())%12)));
+    assert(outside==128*level/100);
+ }
+ // G7 followed by C establishes the major tonic, even with E in the bass.
+ a.clear(); h.restart();
+ for (int n : {55,59,62,65}) a.noteOn(n,1);
+ (void)step();
+ a.clear();
+ for (int n : {64,67,72}) a.noteOn(n,1);
+ (void)step();
+ assert(h.key()==0);
+ h.setAmount(NAN);
+ assert(h.key()==-1);
+}
+
+static void testSoundingTension()
+{
+    p6::P6Engine engine;
+    engine.prepare(48000,1);
+    p6::VoiceParams p;
+    p.ampAttack=.001; p.ampRelease=.001; p.ampSustain=1;
+    engine.setVoiceParams(p);
+    p6::P6PerformanceScheduler s(engine);
+    s.prepare(48000);
+    s.setClockBpm(120);
+    s.setClockDivision(p6::ClockDivision::Sixteenth);
+    s.setArpBeatSync(true);
+    s.setArpeggiatorEnabled(true);
+    s.setArpTension(1);
+    for (int n : {60,64,67}) s.noteOn(n);
+    for (int expected : {60,66,67}) {
+        for(int i=0;i<6000;++i) (void)s.process();
+        assert(engine.activeVoiceCount()==1);
+        const auto notes=engine.soundingNotes();
+        assert(std::find(notes.begin(),notes.end(),expected)!=notes.end());
+    }
+    for (int n : {60,64,67}) s.noteOff(n);
+    for(int i=0;i<6000;++i) (void)s.process();
+    assert(engine.activeVoiceCount()==0);
+}
+
 int main() {
+ testSoundingTension();
+ testTension();
  p6::P6ArpCharacter c;c.reset();
  for(int i=0;i<64;i++){auto s=c.next();assert(s.play&&s.velocityScale==1.0&&s.index==i%8);}
  for(int count=0;count<=8;count++){const auto mask=p6::P6ArpCharacter::rhythmMask(count);int n=0;for(int i=0;i<8;i++)n+=(mask>>i)&1;assert(n==count);}

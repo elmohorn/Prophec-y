@@ -8,6 +8,7 @@ void P6PerformanceScheduler::midiAllNotesOff()
     // generated owners normally. Live owner-0 voices are then released through
     // the engine's sustain-aware path.
     arpeggiator_.clear();
+    harmony_.restart();
     releaseArpNote();
     releaseSequenceNotes();
     engine_.midiAllNotesOff();
@@ -20,6 +21,7 @@ void P6PerformanceScheduler::midiAllSoundOff()
     // scheduler ownership bookkeeping and let the engine kill the audible
     // envelopes without resetting its free-running oscillator state.
     arpeggiator_.clear();
+    harmony_.restart();
     activeArpNote_ = -1;
     activeSequenceCount_ = 0;
     engine_.midiAllSoundOff();

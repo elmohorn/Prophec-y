@@ -162,6 +162,9 @@ target_link_libraries(p6_inspect PRIVATE p6core)
 add_executable(p6_sequence_dump tools/sequence_dump.cpp)
 target_link_libraries(p6_sequence_dump PRIVATE p6core)
 
+add_executable(p6_arp_tension_render tools/arp_tension_render.cpp)
+target_link_libraries(p6_arp_tension_render PRIVATE p6core)
+
 add_executable(p6_sequence_bank_audit tools/sequence_bank_audit.cpp)
 target_link_libraries(p6_sequence_bank_audit PRIVATE p6core)
 add_executable(p6_render_events tools/render_events.cpp)

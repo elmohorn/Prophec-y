@@ -1809,7 +1809,8 @@ ${opts.miniature ? `
   const arpSliders = [
     { label: "BPM", val: 120, min: 40, max: 240 },
     { label: "RHYTHM", val: 4, min: 0, max: 8 },
-    { label: "MOTION", val: 35, min: 0, max: 100 }
+    { label: "MOTION", val: 35, min: 0, max: 100 },
+    { label: "TENSION", val: 0, min: 0, max: 100 }
   ];
   const arpBox = document.getElementById("arp-sliders");
   arpSliders.forEach(s => {
@@ -1831,7 +1832,7 @@ ${opts.miniature ? `
       valEl.textContent = Math.round(s.min + p * (s.max - s.min));
       track.dataset.val = String(Math.round(s.min + p * (s.max - s.min)));
       if(window.ProphecYBridge?.enabled&&!window.ProphecYBridge.suppress){
-        const id={BPM:'nrpn_0167',RHYTHM:'arp_character_rhythm',MOTION:'arp_character_motion'}[s.label];
+        const id={BPM:'nrpn_0167',RHYTHM:'arp_character_rhythm',MOTION:'arp_character_motion',TENSION:'arp_tension'}[s.label];
         const value=Number(track.dataset.val);
         const norm=s.label==='BPM'?(value-30)/220:s.label==='RHYTHM'?value/8:value/100;
         window.ProphecYBridge.setNormalized(id,norm);
@@ -1840,11 +1841,15 @@ ${opts.miniature ? `
     track.addEventListener("mousedown", e => { drag = true; upd(e.clientX); });
     window.addEventListener("mousemove", e => { if (drag) upd(e.clientX); });
     window.addEventListener("mouseup", () => { drag = false; });
+    if(s.label==='TENSION'){
+      wrap.title='Arpeggiator tension · 0 preserves the original pattern. Raise for passing tones and chromatic approaches.';
+      track.id='arp-tension';
+    }
     arpBox.appendChild(wrap);
   });
 
   window.__prophecySetArpSlider=(name,norm)=>{
-    const i={BPM:0,RHYTHM:1,MOTION:2}[name];if(i===undefined)return;
+    const i={BPM:0,RHYTHM:1,MOTION:2,TENSION:3}[name];if(i===undefined)return;
     const s=arpSliders[i],wrap=arpBox.querySelectorAll('.bar-slider-wrap')[i];
     const value=Math.round(name==='BPM'?30+norm*220:name==='RHYTHM'?norm*8:norm*100);
     wrap.querySelector('.bar-slider-fill').style.width=(Math.max(0,Math.min(1,(value-s.min)/(s.max-s.min)))*100)+'%';
@@ -2274,7 +2279,7 @@ ${opts.miniature ? `
   buttons.slice(0,switchIds.length).forEach((button,i)=>button.addEventListener('click',()=>{
     const id=switchIds[i];bridge.gesture(id,'begin');bridge.setNormalized(id,button.classList.contains('on')?1:0);bridge.gesture(id,'end');
   }));
-  const arpSliderIds=['nrpn_0167','arp_character_rhythm','arp_character_motion'];
+  const arpSliderIds=['nrpn_0167','arp_character_rhythm','arp_character_motion','arp_tension'];
   document.querySelectorAll('#arp-sliders .bar-slider-track').forEach((track,i)=>{
     track.addEventListener('mousedown',()=>begin(arpSliderIds[i]),true);
   });
@@ -3120,7 +3125,7 @@ function drawOrganicRotary(signal){
         const raw=Math.round(clamp(state.nrpn_0047)*2);
         keyTrack?.querySelectorAll('.seg-opt').forEach((b,i)=>b.classList.toggle('active',i===raw));
       }
-      for(const [id,name] of [['nrpn_0167','BPM'],['arp_character_rhythm','RHYTHM'],['arp_character_motion','MOTION']])
+      for(const [id,name] of [['nrpn_0167','BPM'],['arp_character_rhythm','RHYTHM'],['arp_character_motion','MOTION'],['arp_tension','TENSION']])
         if(id in state)window.__prophecySetArpSlider?.(name,clamp(state[id]));
       if(['character_bypass','character_type','character_custom_type','character_rotary_enable'].some(id=>id in state)){
         for(const id of Object.keys(characterState))if(id in state)characterState[id]=clamp(state[id]);

@@ -48,3 +48,7 @@ P6Arpeggiator::analyzeChord() consulta las teclas de entrada o retenidas por HOL
 Se cubren mayor, menor, disminuido, aumentado, sus2, sus4, séptima dominante, mayor séptima, menor séptima, semidisminuido, disminuido séptima, menor con séptima mayor y las sextas mayor y menor. Las 600 posiciones probadas incluyen las doce raíces, todas las inversiones y duplicación de la fundamental. De 4096 conjuntos de clases de altura, 72 tienen una lectura, 43 admiten varias y 3981 quedan fuera del vocabulario. Es una comprobación del diccionario, no una medición de precisión en música real.
 
 La consulta está disponible en C++ y todavía no se muestra en el panel ni modifica las notas. Próximo paso musical propuesto: resolver ambigüedades por continuidad y bajo, y evaluar tensión y resolución con frases deterministas y comparación contra ARP clásico. Mantener el comportamiento clásico con la extensión desactivada. Quedan pendientes la prueba en DAW, las transiciones con automatización de unísono durante notas largas y la evaluación musical.
+
+## Seguimiento del 5 de diciembre
+
+La [primera versión de TENSION](measurements/arp_tension/README.md) incorpora el contexto tonal y las resoluciones al arpegiador. Allí se registran las comprobaciones y limitaciones actuales.

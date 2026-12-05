@@ -22,12 +22,13 @@ struct WrapperState {
     std::uint8_t arpCharacterMask{255};
     std::uint8_t arpCharacterRhythm{8};
     float arpCharacterMotion{};
+    float arpTension{};
     std::uint32_t arpVariationSeed{0x735a2d97u};
     CharacterState character{};                   // never part of Prophet SysEx
 };
 
 inline constexpr std::array<std::uint8_t, 4> kStateMagic { 'P', '6', 'V', '1' };
-inline constexpr std::uint16_t kStateVersion = 9;
+inline constexpr std::uint16_t kStateVersion = 10;
 inline constexpr std::size_t kV1StateBytes = 4 + 2 + 2 + 2 + 1024 + 8 + 8;
 inline constexpr std::size_t kV2StateBytes = kV1StateBytes + 3 + 14;
 inline constexpr std::size_t kV3StateBytes = kV2StateBytes + 2;
@@ -36,7 +37,8 @@ inline constexpr std::size_t kV5StateBytes = kV4StateBytes + 1;
 inline constexpr std::size_t kV6StateBytes = kV5StateBytes + 1;
 inline constexpr std::size_t kV7StateBytes = kV6StateBytes + 10;
 inline constexpr std::size_t kV8StateBytes = kV7StateBytes + 10;
-inline constexpr std::size_t kEncodedStateBytes = kV8StateBytes + 1;
+inline constexpr std::size_t kV9StateBytes = kV8StateBytes + 1;
+inline constexpr std::size_t kEncodedStateBytes = kV9StateBytes + 2;
 inline constexpr const char* kMidiInputChannelID = "wrapper_midi_input_channel";
 
 std::vector<std::uint8_t> encodeState(const WrapperState& state);
