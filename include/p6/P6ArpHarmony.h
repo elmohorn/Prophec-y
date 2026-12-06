@@ -35,13 +35,12 @@ public:
     }
     void setAmount(double value) noexcept {
         const double next = std::isfinite(value) ? std::clamp(value,0.0,1.0) : 0.0;
-        if (next == 0 && amount_ != 0) restart();
+        if (next == 0 && amount_ != 0) clearHarmony();
         amount_ = next;
     }
     void restart() noexcept {
-        previous_ = pending_ = key_ = -1;
-        phase_ = lastMask_ = pulse_ = 0;
-        evidence_.fill(0);
+        pulse_ = 0;
+        clearHarmony();
     }
     int key() const noexcept { return manual_ >= 0 ? manual_ : key_; } // 0..11 major, 12..23 minor, -1 unknown
 
@@ -94,6 +93,11 @@ public:
     }
 
 private:
+    void clearHarmony() noexcept {
+        previous_ = pending_ = key_ = -1;
+        phase_ = lastMask_ = 0;
+        evidence_.fill(0);
+    }
     static unsigned bit(int n) noexcept { return 1u << (n%12); }
     static unsigned scale(int key) noexcept {
         constexpr unsigned major = 0xab5, minor = 0x5ad;

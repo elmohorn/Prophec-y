@@ -131,7 +131,17 @@ static void testPhrases()
         const double start=h.contour();
         h.advance(period*3/4);
         assert(h.contour()==1);
-        h.advance(period/4-1);
+        // Automating through zero clears harmonic memory, but the phrase
+        // clock must keep running while the transformation is bypassed.
+        h.setAmount(1);
+        h.setAmount(0);
+        assert(h.velocityScale()==1);
+        h.advance(period/4-24);
+        h.setAmount(1);
+        P6Arpeggiator chord;
+        for (int n : {60,64,67}) chord.noteOn(n,1);
+        assert(h.play(64,chord,P6ArpCharacter{})==60);
+        h.advance(23);
         assert(h.contour()<start);
         h.advance(1);
         assert(h.contour()==start);

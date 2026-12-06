@@ -1,28 +1,16 @@
-# Prophec-Y — estado y descargas
+# Prophec-Y
 
-**Rama de desarrollo · 2 de diciembre de 2026.** Para retomar el trabajo en `feature/native-sequencer-character-v1`, empezar por la [bitácora del motor, secuenciador y Character FX](docs/ESTADO_RAMA_SONIDO_Y_CHARACTER.md). Reúne las decisiones vigentes, los resultados antes y después, los archivos de medición y las pruebas pendientes. La descripción de `main` que sigue corresponde al 11 de noviembre.
+## Desarrollo en main · 6 de diciembre de 2026
 
-Actualizado: 11 de noviembre de 2026. `main` contiene el instrumento v0.20 en desarrollo: motor, biblioteca local, arpegiador, efectos Character, cabecera panorámica y diales segmentados. Es un prototipo; siguen pendientes las pruebas musicales y de proyectos en DAW y con el Roland FA-08.
+La versión v0.20 en desarrollo integra el motor C++, el editor WebView, el secuenciador de seis pistas y las seis voces de Character FX. El arpegiador incluye Original, Flow, Pulse y Noir. El estado v11 guarda tonalidad y duración de frase. Para abrir proyectos en versiones anteriores, conserva una copia antes de guardar con v11.
 
-El [plan de trabajo actual](docs/PLAN_TRABAJO_ACTUAL.md) distingue el trabajo que puede automatizarse de la validación pendiente con el usuario. La comparación acústica con un Prophet-6 no está cerrada.
+La [bitácora](docs/ESTADO_RAMA_SONIDO_Y_CHARACTER.md) reúne las decisiones, mediciones y pruebas pendientes. Consulta también el [fraseo del arpegiador](docs/measurements/arp_phrase/README.md). La rama `archive/main-2026-12-06` conserva el antiguo main en `51db7a3`.
 
-## Descargar una compilación identificada
+## VST3 de Windows
 
-La última compilación de `main` que se había validado antes de esta actualización es el **commit `7facc5e`**, en [Actions, ejecución 42920536037](https://github.com/elmohorn/Prophec-y/actions/runs/42920536037). Allí se encuentran los artefactos VST3 de Windows y Linux, sujetos a la caducidad de Actions. La CI incluye pluginval 10, pruebas nativas y sanitizadores en Linux. Comprueba el commit y el resultado de cada ejecución antes de descargar un build posterior.
+En [WebView v3 integration](https://github.com/elmohorn/Prophec-y/actions/workflows/webview-v3-ci.yml?query=branch%3Amain), abre la ejecución correcta para el commit que quieras probar y comprueba que terminó en verde. Descarga **ProphecY-v3-WebView2-Windows-VST3**. Copia la carpeta completa `P6 Core.vst3` a `C:\Program Files\Common Files\VST3\` y vuelve a escanear los plugins del DAW.
 
-La [release preview 282](https://github.com/elmohorn/Prophec-y/releases/tag/v0.20.0-preview.282) es histórica y **no incluye necesariamente los cambios actuales de main**. La publicación automática todavía está vinculada a `v0.20-ui`; se documenta como trabajo pendiente, no como una release actual de `main`.
-
-En Windows copia la carpeta completa `P6 Core.vst3` a `C:\Program Files\Common Files\VST3\` y vuelve a escanear el plugin en el DAW. En Linux copia el bundle a `~/.vst3/`. La identidad del plugin es compartida por las previews: conserva fuera de la carpeta VST3 una copia de la versión anterior y de tus proyectos antes de reemplazarla.
-
-## Estado funcional y límites
-
-- Presets oficiales, biblioteca local, búsqueda y filtros; las categorías `Auto /` se infieren de los nombres. La asociación con una entrada de biblioteca aún no persiste al reabrir la sesión.
-- Master nuevo a −18 dB; los estados anteriores conservan su ganancia. El margen de salida no evita distorsión en etapas anteriores. Los clics reportados siguen en investigación.
-- Arpegiador clásico y capa Character; Swing y algunas semánticas de hardware siguen por verificar. Los controles Character adicionales se guardan fuera del SysEx Prophet.
-- Cabecera de vidrio, logo, selector de preset, medidores y diales LED. El antiguo visor contextual y sus capturas de audio se conservan fuera de `main` en la rama `archive/waveform-context-display-2026-11-10`.
-- El estado actual usa codec v7 y carga versiones anteriores compatibles. Versiones antiguas del plugin pueden no leer estados nuevos.
-
-La siguiente sección conserva información histórica de la base v0.18; no describe el estado completo del plugin actual.
+Para las pruebas en DAW quedan pendientes el transporte y los cambios de preset durante la reproducción, la automatización del fraseo, la reapertura de proyectos y el tamaño de la ventana al desplegar Advanced.
 
 ---
 

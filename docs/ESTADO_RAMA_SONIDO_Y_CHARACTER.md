@@ -1,5 +1,13 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Fraseo y traslado a main · 6 de diciembre de 2026
+
+Al automatizar TENSION hasta cero, el motor reiniciaba también el pulso de frase. Al volver a subir el control, una resolución en Do mayor podía tocar Mi en el último tiempo. Se reproduce en la base `e566046`. Ahora se limpia la memoria armónica y el reloj sigue avanzando. Un reinicio explícito sigue llevando la frase al comienzo.
+
+La regresión en `testPhrases` baja TENSION en el máximo del arco, deja avanzar el reloj y vuelve a activarla en el último tiempo. Verifica la resolución en Do y el retorno al inicio para 2, 4 y 8 compases. Queda comprobar la automatización desde un DAW.
+
+La línea de desarrollo pasa a main. La rama `archive/main-2026-12-06` conserva el main anterior en `51db7a3`. Para Windows usar el artefacto de WebView v3 integration.
+
 ## Character FX · propuesta aprobada el 5 de diciembre de 2026
 
 Base `9ae297e`. Esta revisión sustituye el acabado de dos mapas descrito más abajo. Mantener el PNG de grafito de la referencia Tube como única textura del chasis, los módulos y Character. El degradado neutro solo aporta iluminación. La prueba de integridad comprueba el SHA-256 del mapa.
