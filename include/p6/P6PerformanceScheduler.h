@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace p6 {
 
@@ -68,8 +69,16 @@ public:
     {
         const double edge = clock_.alignToHostPpq(ppq, bpm, playing);
         if (playing && std::isfinite(edge)) {
+            // Compare absolute edges before wrapping the phrase. A loop can
+            // land on the same musical phase in a different bar.
+            if (nextHostEdge_ && std::abs(edge - *nextHostEdge_) > 1.0e-8)
+                harmony_.cancelResolution();
+            nextHostEdge_ = edge;
             const int pulse = static_cast<int>(std::lround(std::fmod(edge, 32.0) * 24));
             harmony_.locate(static_cast<unsigned>((pulse + 768) % 768));
+        } else {
+            nextHostEdge_.reset();
+            harmony_.cancelResolution();
         }
         engine_.setEffectsRuntimeBpm(clock_.bpm());
     }
@@ -121,6 +130,7 @@ private:
 
     P6Engine& engine_;
     P6Clock clock_{};
+    std::optional<double> nextHostEdge_;
     P6Arpeggiator arpeggiator_{};
     P6ArpCharacter arpCharacter_{};
     P6ArpHarmony harmony_{};

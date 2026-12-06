@@ -6,6 +6,7 @@ namespace p6 {
 
 void P6PerformanceScheduler::prepare(double sampleRate)
 {
+    nextHostEdge_.reset();
     clock_.prepare(sampleRate);
     engine_.setEffectsRuntimeBpm(clock_.bpm());
     updateClockRunning(true);
@@ -62,6 +63,10 @@ void P6PerformanceScheduler::updateClockRunning(bool restartOnStart)
 
 void P6PerformanceScheduler::setClockSyncMode(ClockSyncMode mode)
 {
+    if (mode != clock_.syncMode()) {
+        nextHostEdge_.reset();
+        harmony_.cancelResolution();
+    }
     clock_.setSyncMode(mode);
     if (mode == ClockSyncMode::MidiClock)
         midiTransportRunning_ = false;
@@ -346,6 +351,8 @@ void P6PerformanceScheduler::setSequencePlaying(bool playing)
 StereoSample P6PerformanceScheduler::process()
 {
     if (clock_.tick()) {
+        if (nextHostEdge_)
+            *nextHostEdge_ += clockDivisionInfo(clock_.division()).quarterNotesPerStep;
         if (sequencePlaying_)
             fireSequenceStep();
         else if (arpEnabled_) {

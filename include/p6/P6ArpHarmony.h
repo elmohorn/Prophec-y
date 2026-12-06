@@ -18,6 +18,7 @@ public:
         manual_ = std::clamp(key,0,24)-1;
         bars_ = 2u << std::clamp(length,0,2);
     }
+    void cancelResolution() noexcept { pending_ = -1; }
     void locate(unsigned pulse) noexcept { pulse_ = pulse % 768u; }
     void advance(unsigned pulses) noexcept { locate(pulse_+pulses); }
     double contour() const noexcept {

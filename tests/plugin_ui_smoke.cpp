@@ -562,7 +562,22 @@ int main(int argc,char** argv)
     P6AudioProcessor p;
     CHECK(p.parameters().getRawParameterValue(p6plugin::kMasterOutputID)->load()==p6plugin::kNewMasterDb);
     CHECK(p.parameters().getRawParameterValue(p6plugin::kPlasmaModeID)->load()==1.f);
-    CHECK(p.parameters().getRawParameterValue(p6plugin::kCustomIDs[0][5])->load()==.5f);
+    // New instances use the factory voices. Check the actual host parameters
+    // with a tolerance below their 0.001 quantization step.
+    const auto matchesFactory = [&](const auto& ids, const auto& values) {
+        for (std::size_t i = 0; i < ids.size(); ++i) {
+            const auto* parameter = p.parameters().getRawParameterValue(ids[i]);
+            if (!parameter || !(std::abs(parameter->load() - values[i]) < 1.e-5f)) {
+                std::cerr << "Factory parameter mismatch: " << ids[i] << '\n';
+                return false;
+            }
+        }
+        return true;
+    };
+    CHECK(matchesFactory(p6plugin::kTubeIDs, p6plugin::kFactoryTube));
+    CHECK(matchesFactory(p6plugin::kRotaryIDs, p6plugin::kFactoryRotary));
+    for (std::size_t i = 0; i < p6plugin::kCustomIDs.size(); ++i)
+        CHECK(matchesFactory(p6plugin::kCustomIDs[i], p6plugin::kFactoryCustom[i]));
     p.prepareToPlay(48000,128);CHECK(p.getLatencySamples()==71);
     const auto sysex=p.exportEditBuffer();
     set(p,p6plugin::kMidiInputChannelID,7);

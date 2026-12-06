@@ -144,6 +144,43 @@ static void testHostPhraseBoundary()
     assert(std::find(notes.begin(),notes.end(),60)!=notes.end());
 }
 
+static void testHostPhraseJump(double start, double destination, int key, int expected)
+{
+    using namespace p6;
+    P6Engine engine;
+    engine.prepare(48000,1);
+    VoiceParams params;
+    params.ampSustain = 1;
+    params.ampRelease = .001;
+    engine.setVoiceParams(params);
+    P6PerformanceScheduler scheduler(engine);
+    scheduler.prepare(48000);
+    scheduler.setArpBeatSync(true);
+    scheduler.setArpeggiatorEnabled(true);
+    scheduler.setClockDivision(ClockDivision::Quarter);
+    scheduler.setArpPhrase(1,1,1);
+    scheduler.setArpTension(1);
+    for (int note : {60,64,67}) scheduler.noteOn(note,1);
+
+    // Flow plays C then F as an approach to G. Re-anchor every block,
+    // including a short final block, as a host would during playback.
+    for (int beat=0; beat<2; ++beat) {
+        for (int offset=0; offset<24000; offset+=127) {
+            scheduler.alignToHostPpq(start + beat + offset/24000.0,120,true);
+            const int count = std::min(127,24000-offset);
+            for (int i=0; i<count; ++i) (void)scheduler.process();
+        }
+    }
+    const auto approach = engine.soundingNotes();
+    assert(std::find(approach.begin(),approach.end(),65)!=approach.end());
+    scheduler.setArpPhrase(1,key,1);
+    scheduler.alignToHostPpq(destination,120,true);
+    for (int i=0; i<2048; ++i) (void)scheduler.process();
+    const auto notes = engine.soundingNotes();
+    assert(engine.activeVoiceCount()==1);
+    assert(std::find(notes.begin(),notes.end(),expected)!=notes.end());
+}
+
 static void testPhrases()
 {
     using namespace p6;
@@ -218,6 +255,10 @@ static void testPhrases()
 
 int main() {
  testHostPhraseBoundary();
+ testHostPhraseJump(12,14,1,67); // Continuous playback resolves to G.
+ testHostPhraseJump(12,15,1,60); // Seek to the final beat in C.
+ testHostPhraseJump(28,15,1,60); // Loop back to the same cadence.
+ testHostPhraseJump(28,15,5,64); // The destination key is now E major.
  testPhrases();
  testSoundingTension();
  testTension();

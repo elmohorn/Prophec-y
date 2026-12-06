@@ -1,5 +1,15 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Resoluciones al mover el transporte · 6 de diciembre de 2026
+
+En `7219b54`, Flow podía arrastrar una resolución al saltar de posición. Con Do–Mi–Sol sostenido y una frase de cuatro compases, toca Do en PPQ 12 y Fa en 13 como aproximación a Sol. En reproducción continua corresponde Sol en 14. Si el transporte salta a 15, la resolución pendiente tomaba prioridad sobre el cierre en Do.
+
+Ahora se compara el próximo pulso absoluto anunciado por el host con el que esperaba el motor. Si difieren, se descarta la resolución pendiente. Se conserva la última altura para elegir el registro más cercano y se mantiene el contexto tonal. El cambio también cancela la resolución al cambiar de fuente de reloj. El patrón y HOLD siguen su curso. Un desplazamiento dentro del mismo intervalo que conserva el próximo pulso se considera continuo.
+
+La regresión `testHostPhraseJump` usa 48 kHz, 120 BPM y bloques de hasta 127 muestras. Comprueba la aproximación, la continuación a Sol, el salto hacia delante a Do y el retorno de PPQ 29 a 15 con cierre en Do o Mi según la tonalidad de destino. Falta la prueba en DAW.
+
+La prueba del editor nativo esperaba MIX de Plasma en 0,50. El ajuste de fábrica Arc Strike usa 0,62. La prueba ahora contrasta los 40 parámetros de las seis voces al abrir una instancia con los valores definidos en CharacterFx.h.
+
 ## Reloj del host y pruebas de integración · 6 de diciembre de 2026
 
 En `be40f45`, a 48 kHz y 120 BPM, al comenzar un bloque una muestra después de PPQ 6 el redondeo podía volver a disparar ese pulso. El fraseo calculaba por separado el siguiente paso. Ahora el reloj devuelve al arpegiador la posición del mismo pulso que va a disparar. La regresión espera hasta PPQ 7 y comprueba que Mi resuelve en Do. También cubrimos media muestra y una muestra completa en posiciones negativas, cero y positivas.
