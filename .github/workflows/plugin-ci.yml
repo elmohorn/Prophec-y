@@ -162,6 +162,9 @@ jobs:
           ./build/p6_perf_benchmark
           ./build/p6_character_benchmark
 
+      - name: Validate packaged VST3 metadata and binary
+        run: python tests/validate_vst3_moduleinfo.py build --platform ${{ runner.os }}
+
       - name: Download pluginval 1.0.4
         shell: bash
         run: |

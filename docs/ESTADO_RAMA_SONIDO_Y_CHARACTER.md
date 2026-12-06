@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Validación de los paquetes VST3 · 6 de diciembre de 2026
+
+El flujo WebView ya corregía las comas finales que JUCE puede emitir en `moduleinfo.json`. La matriz nativa de Windows y Linux ahora ejecuta la misma comprobación antes de pluginval. Se comprueban la identidad del instrumento, su clase y el binario de la plataforma. Al normalizar el JSON se conserva la puntuación dentro de cadenas. Para repetir en un paquete nativo, ejecutar `python tests/validate_vst3_moduleinfo.py build --platform Windows` o sustituir Windows por Linux. Sin argumentos se valida WebView en `build-web`.
+
 ## Ganancia del Master en CI · 6 de diciembre de 2026
 
 En `55c9f3e`, Windows y Linux superaron la comprobación de las voces de fábrica y fallaron al comparar los picos antes y después del Master. La prueba esperaba −18 dB. Ahora calcula la ganancia lineal desde `kNewMasterDb` (−29 dB, aproximadamente 0,035481) y la comprueba en ambos canales con tolerancia absoluta de 0,0001. Si falla, registra el canal y ambas ganancias. El valor de fábrica se define en `plugin/OutputStage.h`.
