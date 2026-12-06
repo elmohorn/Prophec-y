@@ -1,5 +1,13 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Reloj del host y pruebas de integración · 6 de diciembre de 2026
+
+En `be40f45`, a 48 kHz y 120 BPM, al comenzar un bloque una muestra después de PPQ 6 el redondeo podía volver a disparar ese pulso. El fraseo calculaba por separado el siguiente paso. Ahora el reloj devuelve al arpegiador la posición del mismo pulso que va a disparar. La regresión espera hasta PPQ 7 y comprueba que Mi resuelve en Do. También cubrimos media muestra y una muestra completa en posiciones negativas, cero y positivas.
+
+La matriz de Windows, Linux y sanitizadores compila los objetivos predeterminados de CMake antes de ejecutar CTest. La lista manual omitía la cola de controles y dos pruebas de Rotary. Pasaron las 20 pruebas locales del núcleo en Release.
+
+La referencia de `fx_2x` aún correspondía a la reverb previa a `e824ec7`. Enlazar el motor actual con solo `P6ReverbEffects.cpp` de su padre reprodujo las cinco filas históricas, incluidos los hashes. Con la nueva suma mono el RMS de ese caso pasa de 0,228047 a 0,212763 y el RMS de la diferencia estéreo de 0,280119 a 0,127595. Se actualizó esa fila. Los doce casos de margen coinciden con la referencia.
+
 ## Fraseo y traslado a main · 6 de diciembre de 2026
 
 Al automatizar TENSION hasta cero, el motor reiniciaba también el pulso de frase. Al volver a subir el control, una resolución en Do mayor podía tocar Mi en el último tiempo. Se reproduce en la base `e566046`. Ahora se limpia la memoria armónica y el reloj sigue avanzando. Un reinicio explícito sigue llevando la frase al comienzo.

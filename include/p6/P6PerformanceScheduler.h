@@ -66,13 +66,10 @@ public:
     void setClockSyncMode(ClockSyncMode mode);
     void alignToHostPpq(double ppq, double bpm, bool playing)
     {
-        clock_.alignToHostPpq(ppq, bpm, playing);
-        if (playing && std::isfinite(ppq)) {
-            const double step=clockDivisionInfo(clock_.division()).quarterNotesPerStep;
-            const double tolerance=bpm/(60.0*clock_.sampleRate());
-            const double edge=std::ceil((ppq-tolerance)/step)*step;
-            const int pulse=static_cast<int>(std::lround(std::fmod(edge,32.0)*24));
-            harmony_.locate(static_cast<unsigned>((pulse+768)%768));
+        const double edge = clock_.alignToHostPpq(ppq, bpm, playing);
+        if (playing && std::isfinite(edge)) {
+            const int pulse = static_cast<int>(std::lround(std::fmod(edge, 32.0) * 24));
+            harmony_.locate(static_cast<unsigned>((pulse + 768) % 768));
         }
         engine_.setEffectsRuntimeBpm(clock_.bpm());
     }

@@ -120,6 +120,30 @@ static void testSoundingTension()
     assert(engine.activeVoiceCount()==0);
 }
 
+// A block starting exactly one sample after beat six must wait for beat
+// seven. That is the final beat of the phrase, so E must resolve to C.
+static void testHostPhraseBoundary()
+{
+    using namespace p6;
+    P6Engine engine;
+    engine.prepare(48000,1);
+    P6PerformanceScheduler scheduler(engine);
+    scheduler.prepare(48000);
+    scheduler.setArpBeatSync(true);
+    scheduler.setArpeggiatorEnabled(true);
+    scheduler.setClockDivision(ClockDivision::Quarter);
+    scheduler.setArpPhrase(1,1,0);
+    scheduler.setArpTension(1);
+    for (int note : {64,67,72}) scheduler.noteOn(note,1);
+    constexpr int samplesPerBeat = 24000;
+    scheduler.alignToHostPpq(6.0 + 1.0/samplesPerBeat,120,true);
+    for (int i=1; i<samplesPerBeat; ++i) (void)scheduler.process();
+    assert(engine.activeVoiceCount()==0);
+    (void)scheduler.process();
+    const auto notes = engine.soundingNotes();
+    assert(std::find(notes.begin(),notes.end(),60)!=notes.end());
+}
+
 static void testPhrases()
 {
     using namespace p6;
@@ -193,6 +217,7 @@ static void testPhrases()
 }
 
 int main() {
+ testHostPhraseBoundary();
  testPhrases();
  testSoundingTension();
  testTension();

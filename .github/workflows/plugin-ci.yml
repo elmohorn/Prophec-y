@@ -53,12 +53,12 @@ jobs:
           -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
           -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
       - name: Build sanitizer tests
-        run: cmake --build build-sanitize --target p6_led_ring_tests p6_preset_bank_tests p6_output_stage_tests p6_parameter_presentation_tests p6_state_compatibility_tests p6_arp_character_tests p6_arp_state_tests p6core_tests p6_plugin_state_tests p6_control_contract_tests p6_realtime_contract_tests p6_v018_fx_tests p6_v019_reference_tests p6_character_tests p6_parameter_domain_audit p6_render_reference p6_generate_p0a_capture_pack --parallel 2
+        run: cmake --build build-sanitize --parallel 2
       - name: Run sanitizer tests
         env:
           ASAN_OPTIONS: detect_leaks=1
           UBSAN_OPTIONS: print_stacktrace=1
-        run: ctest --test-dir build-sanitize --output-on-failure
+        run: ctest --test-dir build-sanitize --output-on-failure --no-tests=error
       - name: Character mailbox concurrency and visual dynamics under ASan/UBSan
         env:
           ASAN_OPTIONS: detect_leaks=1
@@ -117,13 +117,10 @@ jobs:
 
       - name: Build VST3, tests and diagnostics
         shell: bash
-        run: >-
-          cmake --build build --config Release
-          --target p6_led_ring_tests p6_preset_bank_tests p6_output_stage_tests p6_parameter_presentation_tests p6_state_compatibility_tests p6_arp_character_tests p6_arp_state_tests p6core_tests p6_plugin_state_tests p6_control_contract_tests p6_realtime_contract_tests p6_v018_fx_tests p6_v019_reference_tests p6_character_tests p6_parameter_domain_audit p6_render_reference p6_generate_p0a_capture_pack p6_sync_harmonic_probe p6_dsp_fingerprint p6_perf_benchmark p6_character_benchmark p6_neon_rate_probe P6CorePlugin_VST3 P6UiSmoke P6RestoreProbe P6CharacterVisualProbe P6TelemetryMailboxProbe
-          --parallel 2
+        run: cmake --build build --config Release --parallel 2
 
       - name: Core, state, control, realtime and FX tests
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
 
       - name: Native editor and audio smoke
         shell: bash

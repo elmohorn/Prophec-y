@@ -40,7 +40,8 @@ public:
     void setRunning(bool running, bool restartOnStart = true);
     void restart(bool fireImmediately = true);
 
-    void alignToHostPpq(double ppq, double bpm, bool playing);
+    // Returns the grid position of the next tick, or the supplied position when stopped.
+    double alignToHostPpq(double ppq, double bpm, bool playing);
 
     void midiStart() noexcept;
     void midiContinue() noexcept;

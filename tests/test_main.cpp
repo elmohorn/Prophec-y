@@ -1474,6 +1474,18 @@ static void testClockDivisionAndSampleTiming()
     }
     assert(hostBoundary == 3000);
 
+    // A fractional overshoot belongs to this sample. A full sample of
+    // overshoot belongs to the previous block, including during pre-roll.
+    for (double edge : {-2.0, 0.0, 6.0, 1024.0}) {
+        constexpr double sampleQn = 1.0 / 24000.0;
+        const double current = clock.alignToHostPpq(edge + 0.5 * sampleQn, 120.0, true);
+        assert(std::abs(current - edge) < 1.0e-9);
+        assert(clock.tick());
+        const double next = clock.alignToHostPpq(edge + sampleQn, 120.0, true);
+        assert(std::abs(next - (edge + 0.25)) < 1.0e-9);
+        assert(!clock.tick());
+    }
+
     // The DAW supplies PPQ only at block boundaries. Fractional sample grid
     // edges must be emitted at the first available sample even when they
     // fall immediately before the next block begins.

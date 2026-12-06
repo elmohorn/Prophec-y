@@ -105,7 +105,7 @@ bool P6Clock::swingTimingIsOpaque() const noexcept
     return clockDivisionInfo(division_).swingOpaque;
 }
 
-void P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
+double P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
 {
     syncMode_ = ClockSyncMode::HostPpq;
     hostAnchorSeen_ = true;
@@ -113,12 +113,12 @@ void P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
     running_ = playing;
     midiBoundaryPending_ = false;
     if (!playing)
-        return;
+        return ppq;
 
     const double stepQn = clockDivisionInfo(division_).quarterNotesPerStep;
     if (!(stepQn > 0.0) || !std::isfinite(ppq)) {
         samplesUntilNext_ = 0.0;
-        return;
+        return ppq;
     }
     double phase = std::fmod(ppq, stepQn);
     if (phase < 0.0)
@@ -128,13 +128,14 @@ void P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
     // slightly past the grid; snap that sub-sample overshoot to its first
     // playable sample instead of silently skipping the entire step.
     const double quarterNotesPerSample = bpm_ / (60.0 * sampleRate_);
-    if (phase < quarterNotesPerSample || stepQn - phase < 1.0e-9) {
-        samplesUntilNext_ = 0.0;
-    } else {
-        const double samplesPerQn = sampleRate_ * 60.0 / bpm_;
-        samplesUntilNext_ = (stepQn - phase) * samplesPerQn;
-    }
+    // Use the same rounding allowance at both ends of a sample. Otherwise
+    // PPQ rounding can replay the preceding sample's tick on a block boundary.
+    constexpr double gridTolerance = 1.0e-9;
+    const bool justCrossed = phase + gridTolerance < quarterNotesPerSample;
+    const double distance = justCrossed ? -phase : stepQn - phase;
+    samplesUntilNext_ = std::max(0.0, distance - gridTolerance) / quarterNotesPerSample;
     stepIndex_ = static_cast<std::uint64_t>(std::max(0.0, std::floor(ppq / stepQn)));
+    return ppq + distance;
 }
 
 void P6Clock::midiStart() noexcept
