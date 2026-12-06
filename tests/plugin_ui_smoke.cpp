@@ -1099,8 +1099,16 @@ int main(int argc,char** argv)
     for(float value:coherentFrame.device.values)CHECK(std::isfinite(value));
     for(float value:coherentFrame.device.input)CHECK(std::isfinite(value));
     for(float value:coherentFrame.device.wet)CHECK(std::isfinite(value));
-    auto meters=p.consumeOutputReadings();CHECK(meters.prePeak[0]>0&&meters.peak[0]>0);
-    CHECK(std::abs(meters.peak[0]/meters.prePeak[0]-std::pow(10.f,-18.f/20.f))<.0001f);
+    const auto meters = p.consumeOutputReadings();
+    const float expectedGain = std::pow(10.f, p6plugin::kNewMasterDb / 20.f);
+    for (std::size_t channel = 0; channel < meters.peak.size(); ++channel) {
+        CHECK(meters.prePeak[channel] > 0 && meters.peak[channel] > 0);
+        const float measuredGain = meters.peak[channel] / meters.prePeak[channel];
+        if (std::abs(measuredGain - expectedGain) >= .0001f)
+            std::cerr << "Master channel " << channel << " measured " << measuredGain
+                      << ", expected " << expectedGain << '\n';
+        CHECK(std::abs(measuredGain - expectedGain) < .0001f);
+    }
     CHECK(p.consumeOutputReadings().peak[0]==0); // UI consumption retains short peaks until read
     set(p,p6plugin::kMasterOutputID,-24.f);
     p.getStateInformation(state);restored.setStateInformation(state.getData(),static_cast<int>(state.getSize()));

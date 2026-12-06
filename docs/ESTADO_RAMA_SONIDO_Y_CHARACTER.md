@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Ganancia del Master en CI · 6 de diciembre de 2026
+
+En `55c9f3e`, Windows y Linux superaron la comprobación de las voces de fábrica y fallaron al comparar los picos antes y después del Master. La prueba esperaba −18 dB. Ahora calcula la ganancia lineal desde `kNewMasterDb` (−29 dB, aproximadamente 0,035481) y la comprueba en ambos canales con tolerancia absoluta de 0,0001. Si falla, registra el canal y ambas ganancias. El valor de fábrica se define en `plugin/OutputStage.h`.
+
 ## Resoluciones al mover el transporte · 6 de diciembre de 2026
 
 En `7219b54`, Flow podía arrastrar una resolución al saltar de posición. Con Do–Mi–Sol sostenido y una frase de cuatro compases, toca Do en PPQ 12 y Fa en 13 como aproximación a Sol. En reproducción continua corresponde Sol en 14. Si el transporte salta a 15, la resolución pendiente tomaba prioridad sobre el cierre en Do.
