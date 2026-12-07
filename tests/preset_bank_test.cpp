@@ -16,6 +16,11 @@ int main()
     CHECK(programs[0].state.patch.rawPayload==state.patch.rawPayload);
     CHECK(programs[1].state.patch.bank==3&&programs[1].state.patch.program==5);
     const auto baseline=musicalPresetBytes(state);
+    auto trimmed=state;trimmed.presetAttenuation=20;
+    CHECK(musicalPresetBytes(trimmed)!=baseline);
+    WrapperState saved;
+    CHECK(decodeState(musicalPresetBytes(trimmed),saved) && saved.presetAttenuation==20);
+    CHECK(programs[0].state.presetAttenuation==0);
     auto globals=state;globals.extras={3,2,1,1,1,1,1,1};globals.masterOutputDb=-60;globals.midiInputChannel=7;
     globals.character.autoLevel=true;
     CHECK(musicalPresetBytes(globals)==baseline);

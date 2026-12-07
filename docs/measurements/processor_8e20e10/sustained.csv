@@ -1,0 +1,12 @@
+bank,index,rate,seconds,device,position,wheel,auto_level,name,sample_dbfs,estimated_dbtp,hot_frames,first_hot_s,peak_s
+factory,481,44100,60,6,1,0,0,Brainscanners,0.122,0.122,96,16.769456,16.77542
+factory,481,44100,60,6,1,0,1,Brainscanners,-0.3055,-0.3054,0,,16.77542
+factory,481,48000,60,6,1,0,0,Brainscanners,0.1663,0.1664,142,16.763688,16.775229
+factory,481,48000,60,6,1,0,1,Brainscanners,-0.2619,-0.2617,0,,16.775229
+factory,481,96000,60,6,1,0,0,Brainscanners,0.2573,0.2573,405,16.762448,16.779906
+factory,481,96000,60,6,1,0,1,Brainscanners,-0.1881,-0.1881,0,,16.779906
+factory,481,48000,60,0,1,0,0,Brainscanners,-1.5337,-1.5337,0,,16.717417
+factory,481,48000,60,6,0,0,0,Brainscanners,-0.5148,-0.5147,0,,16.723063
+omom,269,48000,60,0,1,1,0,Bat Cavern SH,0.2203,0.2251,15,36.555896,36.556
+omom,269,48000,60,6,1,1,0,Bat Cavern SH,0.8786,0.8791,957,2.886417,16.804167
+omom,269,48000,60,6,1,1,1,Bat Cavern SH,-1.9263,-1.9234,0,,35.532896

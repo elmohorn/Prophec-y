@@ -1,51 +1,41 @@
-name: WebView v3 integration
-
+name: Paired Windows oversampling audit
 on:
   push:
     branches: [audit/processor-dec-2026]
-  workflow_dispatch:
-
-concurrency:
-  group: webview-v3-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
-  windows-webview:
+  compare:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - name: Verify approved HTML source
+      - uses: actions/checkout@v4
+        with:
+          ref: 5c0297af9bc88b30a18f3e8cddb34b3a3835ca46
+          path: baseline
+      - name: Build both engines
         shell: pwsh
         run: |
-          $source = 'plugin/ui/web/ProphecY_v3_0.html'
-          if (!(Test-Path $source)) { throw 'Approved v3 HTML source missing' }
-          $html = Get-Content $source -Raw
-          if ($html.Length -lt 100000 -or !$html.Contains('prophecy-native-bridge') -or !$html.Contains('prophecy-glass-panel')) {
-            throw 'Approved v3 HTML source is incomplete'
+          Copy-Item tools/audit_oversampling.cpp baseline/tools/
+          Add-Content baseline/CMakeLists.txt "`nadd_executable(p6_audit_oversampling tools/audit_oversampling.cpp)`ntarget_link_libraries(p6_audit_oversampling PRIVATE p6core)"
+          foreach ($src in @("baseline",".")) {
+            cmake -S $src -B "$src/build"
+            if ($LASTEXITCODE) { exit 1 }
+            cmake --build "$src/build" --config Release --target p6_audit_oversampling --parallel 4
+            if ($LASTEXITCODE) { exit 1 }
           }
-      - name: Validate HTML JavaScript and parameter bridge contracts
-        shell: pwsh
-        run: python tests/webview_v3_integrity.py
-      - name: Install headless browser test dependency
-        shell: pwsh
-        run: npm install --no-save --no-package-lock playwright-core@1.55.0
-      - name: Exercise HTML native bridge in Chromium
-        shell: pwsh
-        run: node tests/webview_v3_browser.mjs
-      - name: Install Microsoft WebView2 SDK (JUCE 9 requirement)
+      - name: Compare
         shell: pwsh
         run: |
-          nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory "$env:RUNNER_TEMP/webview2" -Source https://api.nuget.org/v3/index.json -NonInteractive
-          if (!(Test-Path "$env:RUNNER_TEMP/webview2/Microsoft.Web.WebView2.1.0.3485.44/build/native/include/WebView2.h")) {
-            throw 'WebView2 SDK header not found after NuGet install'
+          foreach ($i in 1..3) {
+            $order = @("baseline",".")
+            if ($i -eq 2) { [array]::Reverse($order) }
+            foreach ($src in $order) {
+              & "$src/build/Release/p6_audit_oversampling.exe" "$src/audio.bin" | ForEach-Object { Write-Host "DATA,$i,$src,$_" }
+              if ($LASTEXITCODE) { exit 1 }
+            }
+            $a=(Get-FileHash baseline/audio.bin).Hash
+            $b=(Get-FileHash audio.bin).Hash
+            Write-Host "HASH,$a,$b"
+            if ($a -ne $b) { throw "Audio mismatch" }
           }
-      - name: Configure JUCE WebView2 VST3
-        shell: pwsh
-        run: cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DP6_BUILD_PLUGIN=ON -DP6_FETCH_JUCE=ON -DP6_USE_WEB_UI=ON -DP6_BUILD_UI_SMOKE=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:RUNNER_TEMP/webview2"
-      - name: Build processor audit
-        run: cmake --build build-web --config Release --target P6ProcessorAudit --parallel 2
-      - name: Measure
-        run: ./build-web/plugin/P6ProcessorAudit_artefacts/Release/P6ProcessorAudit.exe

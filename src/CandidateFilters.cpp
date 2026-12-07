@@ -18,6 +18,7 @@ constexpr double kHpQMax = 8.0;
 void CandidateHighPass2Pole::prepare(double sampleRate)
 {
     sampleRate_ = std::max(8000.0, sampleRate);
+    lastCutoff_ = -1.0; // The coefficient also depends on sample rate.
     reset();
 }
 
@@ -30,10 +31,17 @@ void CandidateHighPass2Pole::reset()
 double CandidateHighPass2Pole::process(double input, double cutoffHz, double resonance)
 {
     const double fc = std::clamp(cutoffHz, 5.0, sampleRate_ * 0.45);
-    const double g = std::tan(kPi * fc / sampleRate_);
+    if (fc != lastCutoff_) {
+        lastCutoff_ = fc;
+        g_ = std::tan(kPi * fc / sampleRate_);
+    }
+    const double g = g_;
     const double r = std::clamp(resonance, 0.0, 1.0);
-    const double q = kHpQMin * std::pow(kHpQMax / kHpQMin, r);
-    const double damping = 1.0 / q;
+    if (r != lastResonance_) {
+        lastResonance_ = r;
+        damping_ = 1.0 / (kHpQMin * std::pow(kHpQMax / kHpQMin, r));
+    }
+    const double damping = damping_;
 
     const double hp = (input - (damping + g) * s1_ - s2_) /
                       (1.0 + damping * g + g * g);
@@ -49,6 +57,7 @@ double CandidateHighPass2Pole::process(double input, double cutoffHz, double res
 void CandidateLowPass4Pole::prepare(double sampleRate)
 {
     sampleRate_ = std::max(8000.0, sampleRate);
+    lastCutoff_ = -1.0; // The coefficient also depends on sample rate.
     reset();
 }
 
@@ -95,8 +104,12 @@ double CandidateLowPass4Pole::process(double input,
                                        double drive)
 {
     const double fc = std::clamp(cutoffHz, 5.0, sampleRate_ * 0.45);
-    const double g = std::tan(kPi * fc / sampleRate_);
-    const double gg = g / (1.0 + g);
+    if (fc != lastCutoff_) {
+        lastCutoff_ = fc;
+        const double g = std::tan(kPi * fc / sampleRate_);
+        gg_ = g / (1.0 + g);
+    }
+    const double gg = gg_;
     const double r = std::clamp(resonance, 0.0, 1.0);
     const double k = r * kLpResMax;
 

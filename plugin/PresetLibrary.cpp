@@ -1,4 +1,5 @@
 #include "PresetLibrary.h"
+#include "FactoryHeadroom.h"
 #include "BinaryData.h"
 #include "p6/SysexCodec.h"
 #include <algorithm>
@@ -45,6 +46,7 @@ PresetLibrary::PresetLibrary(juce::File root,WrapperState factory):root_(std::mo
             applyFactoryCharacterVoicings(p.state.character);
             p.name=juce::String(p.state.patch.name);if(p.name.isEmpty())p.name="Unnamed Prophet program";
             p.bank=p.state.patch.bank;p.program=p.state.patch.program;
+            p.state.presetAttenuation = factoryAttenuation(key, p.bank, p.program, p.state.patch.name);
             p.id=juce::String(key)+"-"+juce::String(p.bank)+"-"+juce::String(p.program);
             p.bankKey=juce::String(key)+"-"+juce::String(p.bank);p.bankLabel=juce::String(label)+" / Bank "+juce::String(p.bank);p.category=inferredCategory(p.name);
             builtIns_.push_back(std::move(p));

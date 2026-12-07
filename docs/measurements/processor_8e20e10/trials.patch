@@ -1,0 +1,23 @@
+--- a/include/p6/P6Voice.h
++++ b/include/p6/P6Voice.h
+@@ -210,0 +211 @@
++    double ampVelocityCurrent_{1.0};
+--- a/src/P6Voice.cpp
++++ b/src/P6Voice.cpp
+@@ -81,0 +82 @@
++    if (!legato) ampVelocityCurrent_ = velocity_;
+@@ -410 +411,2 @@
+-    const double velocityGain = params_.ampVelocity ? velocity_ : 1.0;
++    ampVelocityCurrent_ += controlAlpha_ * (velocity_ - ampVelocityCurrent_);
++    const double velocityGain = params_.ampVelocity ? ampVelocityCurrent_ : 1.0;
+--- a/plugin/CustomCharacter.cpp
++++ b/plugin/CustomCharacter.cpp
+@@ -99,0 +100 @@
++    double springInputGain{};
+@@ -149,0 +151 @@
++        p.springInputGain=0.;
+@@ -211,0 +214 @@
++            p.springInputGain=std::min(1.,p.springInputGain+1./(.003*p.highRate));
+@@ -214 +217 @@
+-                double signal = samples[c];
++                double signal = samples[c]*p.springInputGain;

@@ -1,5 +1,23 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Margen dinámico · 7 de diciembre de 2026
+
+La CI de reasignación de voces pasó en `ac99b0b`. La [calibración de salida](measurements/factory_headroom/README.md) atenúa Brainscanners 1,5 dB y Bat Cavern SH 3,5 dB al cargarlos desde la biblioteca. El Master y los proyectos anteriores conservan su nivel. El estado v12 solo se escribe cuando hace falta guardar la atenuación. Siguen pendientes el rendimiento a 96 kHz, la carga del editor y la escucha en DAW.
+
+## Reasignación de voces · 7 de diciembre de 2026
+
+Pasaron [WebView](https://github.com/elmohorn/Prophec-y/actions/runs/47799758127) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47799758145) de Optical Spring en `f8b28cd`. Queda escucha en DAW.
+
+Integrado el suavizado de velocidad del VCA cuando la envolvente está abierta. Los ataques desde cero y la velocidad del filtro mantienen la respuesta inmediata. Los [192 casos de la auditoría](measurements/processor_8e20e10/README.md) reproducen la mejora experimental. Queda revisar el margen de Bat Cavern SH y Brainscanners, el coste del sobremuestreo a 96 kHz y la validación en DAW con editor abierto.
+
+## Optical Spring · 7 de diciembre de 2026
+
+Integrada la transición en ambos sentidos. Se conserva la cola y se suaviza la entrada durante el cambio de posición. Se mantiene el breve fundido de la ruta y la latencia de 71 muestras. Ver [comparación y pruebas](measurements/processor_8e20e10/README.md). El ensayo anterior de 3 ms queda como referencia histórica. Sigue pendiente la escucha en DAW.
+
+## Auditoría del procesador · 7 de diciembre de 2026
+
+La CI de WebView y la matriz nativa pasaron en `8e20e10`. El [informe con mediciones y reproducción](measurements/processor_8e20e10/README.md) documenta el margen a 2×, la sobrecarga a 96 kHz, los 42 impulsos alineados a 71 muestras y los picos tardíos de Bat Cavern SH y Brainscanners. Priorizar la reasignación de voces con distinta velocidad. Los ensayos de VCA y Spring quedan separados del DSP de producción. Falta validar en DAW.
+
 ## Validación de los paquetes VST3 · 6 de diciembre de 2026
 
 El flujo WebView ya corregía las comas finales que JUCE puede emitir en `moduleinfo.json`. La matriz nativa de Windows y Linux ahora ejecuta la misma comprobación antes de pluginval. Se comprueban la identidad del instrumento, su clase y el binario de la plataforma. Al normalizar el JSON se conserva la puntuación dentro de cadenas. Para repetir en un paquete nativo, ejecutar `python tests/validate_vst3_moduleinfo.py build --platform Windows` o sustituir Windows por Linux. Sin argumentos se valida WebView en `build-web`.

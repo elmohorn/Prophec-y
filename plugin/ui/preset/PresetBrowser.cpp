@@ -131,7 +131,12 @@ void PresetBrowser::rebuildRows()
     selectedRowsChanged(list_.getSelectedRow());list_.repaint();
 }
 const p6plugin::PresetEntry* PresetBrowser::selected() const {const int row=list_.getSelectedRow();return row>=0&&row<static_cast<int>(rows_.size())?library_.find(rows_[static_cast<std::size_t>(row)]):nullptr;}
-void PresetBrowser::selectedRowsChanged(int){const auto* p=selected();load_.setEnabled(p!=nullptr);favorite_.setEnabled(p!=nullptr);favorite_.setButtonText(p&&p->favorite?"UNFAVORITE":"FAVORITE");exportBank_.setEnabled(p!=nullptr);}
+void PresetBrowser::selectedRowsChanged(int){const auto* p=selected();
+    juce::String tip="Load the selected preset. Unsaved edits require confirmation.";
+    if(p && p->state.presetAttenuation)
+        tip+=" Post-FX preset trim "+juce::String(-0.1*p->state.presetAttenuation,1)+" dB.";
+    load_.setTooltip(tip);
+    load_.setEnabled(p!=nullptr);favorite_.setEnabled(p!=nullptr);favorite_.setButtonText(p&&p->favorite?"UNFAVORITE":"FAVORITE");exportBank_.setEnabled(p!=nullptr);}
 void PresetBrowser::paintListBoxItem(int row,juce::Graphics& g,int width,int height,bool selectedRow)
 {
     if(row<0||row>=static_cast<int>(rows_.size()))return;const auto* p=library_.find(rows_[static_cast<std::size_t>(row)]);if(!p)return;

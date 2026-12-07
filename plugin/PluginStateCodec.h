@@ -15,6 +15,7 @@ struct WrapperState {
     p6::P6PatchState patch;
     std::array<std::uint16_t, 4> sequenceControls{}; // NRPN 168..171
     std::array<std::uint8_t, 8> extras{};            // wrapper/runtime controls
+    std::uint8_t presetAttenuation{}; // tenths of a dB after FX, outside hardware SysEx
     float masterOutputDb{kNewMasterDb};          // global output; absent legacy states use unity
     std::uint8_t midiInputChannel{}; // 0 Omni, 1..16 single MIDI channel
     bool arpCharacterEnabled{};
@@ -29,7 +30,7 @@ struct WrapperState {
 };
 
 inline constexpr std::array<std::uint8_t, 4> kStateMagic { 'P', '6', 'V', '1' };
-inline constexpr std::uint16_t kStateVersion = 11;
+inline constexpr std::uint16_t kStateVersion = 12;
 inline constexpr std::size_t kV1StateBytes = 4 + 2 + 2 + 2 + 1024 + 8 + 8;
 inline constexpr std::size_t kV2StateBytes = kV1StateBytes + 3 + 14;
 inline constexpr std::size_t kV3StateBytes = kV2StateBytes + 2;
@@ -40,7 +41,8 @@ inline constexpr std::size_t kV7StateBytes = kV6StateBytes + 10;
 inline constexpr std::size_t kV8StateBytes = kV7StateBytes + 10;
 inline constexpr std::size_t kV9StateBytes = kV8StateBytes + 1;
 inline constexpr std::size_t kV10StateBytes = kV9StateBytes + 2;
-inline constexpr std::size_t kEncodedStateBytes = kV10StateBytes + 3;
+inline constexpr std::size_t kV11StateBytes = kV10StateBytes + 3;
+inline constexpr std::size_t kEncodedStateBytes = kV11StateBytes + 1; // maximum, v11 when untrimmed
 inline constexpr const char* kMidiInputChannelID = "wrapper_midi_input_channel";
 
 std::vector<std::uint8_t> encodeState(const WrapperState& state);

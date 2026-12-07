@@ -129,9 +129,17 @@ bool CharacterFx::advanceRoute() noexcept
        (p.active.type==2 && p.active.plasmaMode!=p.requested.plasmaMode)) {
         p.gain=std::max(0.f,p.gain-p.step);
         if(p.gain==0.f) {
+            // Moving the same live spring changes its input, but the pickups
+            // should keep ringing. Device changes and bypass still reset it.
+            const bool keepSpring = p.active.type == 3 && p.requested.type == 3 &&
+                                    !p.requested.bypass && selected[5] > 0.f && p.blend > 0.f;
             p.active.position=desired;p.active.type=p.requested.type;p.active.plasmaMode=p.requested.plasmaMode;
-            p.tube.reset();p.custom.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0; p.blend=0;
-            p.resetLevel();
+            p.tube.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0;
+            if (!keepSpring) {
+                p.custom.reset();
+                p.blend=0;
+                p.resetLevel();
+            }
             p.resetRotaryCorrection();
             p.hold=p.delay;
             return true;
@@ -172,6 +180,14 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 wet={(delayed.left+side+center)*p.rotaryGainCurrent,
                      (delayed.right-side+center)*p.rotaryGainCurrent};
             }
+        }
+        else if (p.active.type == 3 && p.gain < 1.f) {
+            // Taper only the excitation at the route boundary. An input step
+            // otherwise reaches the pickups after the output fade has ended.
+            const double g = p.gain;
+            const double excitation = g * g * (3. - 2. * g);
+            wet = p.custom.process({x.left * excitation, x.right * excitation},
+                                   p.active.type, selected, p.active.plasmaMode);
         }
         else if(p.active.type>=2)wet=p.custom.process(x,p.active.type,selected,p.active.plasmaMode);
         else {

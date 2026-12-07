@@ -56,6 +56,9 @@ add_library(p6character plugin/CharacterFx.cpp plugin/CustomCharacter.cpp plugin
 target_include_directories(p6character PUBLIC plugin PRIVATE third_party/DSPark third_party/DaisySP third_party/DaisySP/Source)
 target_link_libraries(p6character PUBLIC p6core)
 set_target_properties(p6character PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_executable(p6_audit_oversampling EXCLUDE_FROM_ALL tools/audit_oversampling.cpp)
+target_link_libraries(p6_audit_oversampling PRIVATE p6core)
+
 add_executable(p6core_tests tests/test_main.cpp)
 target_link_libraries(p6core_tests PRIVATE p6core)
 add_executable(p6_arp_character_tests tests/arp_character_test.cpp)
@@ -146,6 +149,12 @@ target_link_libraries(p6_neon_rate_probe PRIVATE p6character)
 
 add_executable(p6_character_benchmark tools/character_benchmark.cpp)
 target_link_libraries(p6_character_benchmark PRIVATE p6character)
+
+# Offline audit tools are built explicitly when collecting measurements.
+foreach(probe IN ITEMS audit_bank_render audit_character_edges audit_voice_edges)
+    add_executable(p6_${probe} EXCLUDE_FROM_ALL tools/${probe}.cpp)
+    target_link_libraries(p6_${probe} PRIVATE p6character)
+endforeach()
 
 add_executable(p6_character_voice_render EXCLUDE_FROM_ALL tools/character_voice_render.cpp)
 target_link_libraries(p6_character_voice_render PRIVATE p6character p6core)

@@ -176,7 +176,21 @@ private:
     double filterCutoffHz(const VoiceFilterParams& filter, bool highPass,
                           double env, double polySource,
                           double lfoSemitones = 0.0,
-                          double pressureSemitones = 0.0) const;
+                          double pressureSemitones = 0.0);
+    double filterBaseHz(double control, bool highPass) const;
+
+    // Exact last-value reuse. A changed exponent always runs the original law.
+    struct PitchRatio {
+        double exponent{}, ratio{1.0};
+        double get(double octaves);
+    };
+    struct CutoffCache {
+        double control{}, base{};
+        bool valid{};
+        PitchRatio modulation;
+    };
+    CutoffCache hpCache_, lpCache_;
+    PitchRatio osc1Ratio_, osc2Ratio_, polyRatio_;
     double noise();
     void configureDecimator();
     static int sanitizedOversampleFactor(int factor);
@@ -208,6 +222,7 @@ private:
     double pitchBendSemitones_{};
     bool pitched_{};
     double velocity_{1.0};
+    double ampVelocityCurrent_{1.0};
     int midiNote_{69};
     bool active_{};
     std::uint32_t rng_{1};
