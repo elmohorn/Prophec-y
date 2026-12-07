@@ -90,6 +90,10 @@ void P6Voice::noteOn(int midiNote, double velocity01,
         }
         lowPass_.start(params_.lowPass.resonance);
     }
+    // A fresh attack takes the new velocity immediately. Only a ringing
+    // envelope needs a continuous VCA gain when its voice is reassigned.
+    if (ampEnv_.value() == 0.0)
+        ampVelocityCurrent_ = velocity_;
     active_ = true;
 }
 
@@ -407,7 +411,11 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
         out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive);
     }
 
-    const double velocityGain = params_.ampVelocity ? velocity_ : 1.0;
+    // Use the existing 3 ms time constant at the internal sample rate.
+    // Filter velocity still follows the incoming note directly.
+    if (ampVelocityCurrent_ != velocity_)
+        ampVelocityCurrent_ = smooth(ampVelocityCurrent_, velocity_);
+    const double velocityGain = params_.ampVelocity ? ampVelocityCurrent_ : 1.0;
     double vca = out.ampEnvelope * params_.ampEnvAmount * velocityGain;
     if (params_.lfo.amp)
         vca += lfoSignal;

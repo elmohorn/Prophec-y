@@ -1,6 +1,19 @@
 # Prophec-Y · Rendimiento, latencia, transitorios y niveles
 
-Medición sobre `8e20e10`. Pasaron [WebView](https://github.com/elmohorn/Prophec-y/actions/runs/47697490580) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47697490572). La auditoría añade herramientas opcionales y datos. El sonido de producción sigue intacto.
+Medición sobre `8e20e10`. Pasaron [WebView](https://github.com/elmohorn/Prophec-y/actions/runs/47697490580) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47697490572). La medición original precede a las dos correcciones que se describen a continuación.
+
+## Actualización del 7 de diciembre · Reasignación de voces
+
+Si la envolvente de amplitud sigue abierta al recibir una nota, la velocidad que controla el VCA converge al nuevo valor con una constante de tiempo de 3 ms a la frecuencia interna. La transición también se aplica en legato. Una envolvente a cero adopta el valor de inmediato, incluso al reiniciar el ataque desde cero. El filtro sigue recibiendo la velocidad original. No se añade retardo a la señal.
+
+La ejecución integrada de `p6_audit_voice_edges` reprodujo las 192 filas de [la prueba de suavizado](voices_trial.csv) con la precisión del CSV. Comparación con [la referencia](voices.csv) a 44,1, 48 y 96 kHz, 2× y ocho fases por caso. Se mide el mayor salto absoluto entre dos muestras consecutivas durante 20 ms.
+
+| Cambio | Antes | Integrado | Reducción del máximo |
+|---|---:|---:|---:|
+| Fuerte a suave, también con pedal | 0,008128 | 0,001319 | 15,8 dB |
+| Suave a fuerte | 0,007936 | 0,000613 | 22,2 dB |
+
+Los 120 controles conservaron sus resultados con voz libre, igual velocidad, sensibilidad desactivada, CC7 y volumen de programa. Las pruebas del motor cubren la séptima nota, legato, cambios rápidos, ataques desde cero y la primera nota después de All Sound Off. Queda escuchar el fraseo con presets sensibles a velocidad. Estos valores miden discontinuidades y no descartan otros orígenes de clics.
 
 ## Actualización del 7 de diciembre · Optical Spring integrado
 

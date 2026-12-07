@@ -727,6 +727,77 @@ static void testNrpnDecoder()
     assert(sequence != patch.rawParameters.end() && sequence->raw == 12 && sequence->normalized == 0.0f);
 }
 
+static void testVelocityReassignment()
+{
+    // At 1x the VCA can be checked directly, without decimator history.
+    for (int rate : {44100, 48000, 96000}) {
+        P6Voice voice;
+        voice.prepare(rate, 1, 1);
+        VoiceParams p;
+        p.ampVelocity = true;
+        p.ampSustain = 1.;
+        voice.setParams(p);
+        auto checkGain = [&](double expected) {
+            const auto y = voice.process();
+            const double unscaled = y.lowPass * y.ampEnvelope;
+            assert(std::abs(y.dry - unscaled * expected) < 1.e-8);
+            return std::abs(unscaled);
+        };
+        voice.noteOn(60, .9);
+        voice.noteOn(61, .2); // Same sample, still silent.
+        double energy = 0.;
+        for (int i = 0; i < rate / 10; ++i)
+            energy += checkGain(.2);
+        assert(energy > .01);
+
+        double gain = .2;
+        for (double target : {1., .1, .7}) {
+            voice.noteOn(65, target, target != .1); // Include legato.
+            for (int i = 0; i < rate / 500; ++i) {
+                gain = target + (gain - target) * std::exp(-1. / (.003 * rate));
+                checkGain(gain);
+            }
+        }
+        for (int i = 0; i < rate / 10; ++i)
+            voice.process();
+        checkGain(.7);
+        voice.noteOn(57, .15, true, true);
+        for (int i = 0; i < rate / 100; ++i)
+            checkGain(.15);
+        voice.silence();
+        voice.noteOn(60, .8);
+        for (int i = 0; i < rate / 100; ++i)
+            checkGain(.8);
+    }
+
+    // Exercise the actual seventh-note allocator with a held chord.
+    for (bool rising : {false, true}) {
+        P6Engine engine;
+        engine.prepare(48000, 2);
+        VoiceParams p;
+        p.osc1.shape = 0.;
+        p.osc2.level = 0.;
+        p.lowPass.cutoffControl = 92.;
+        p.ampVelocity = true;
+        p.ampSustain = 1.;
+        engine.setVoiceParams(p);
+        for (int note : {45, 49, 52, 57, 61, 64})
+            engine.noteOn(note, rising ? .1 : 1.);
+        double previous = 0., worst = 0.;
+        // Phase 2 of the audit produced the largest downward step.
+        for (int i = -6109; i < 960; ++i) {
+            if (i == 0)
+                engine.noteOn(69, rising ? 1. : .1);
+            const double y = engine.process().left;
+            assert(std::isfinite(y));
+            if (i >= 0)
+                worst = std::max(worst, std::abs(y - previous));
+            previous = y;
+        }
+        assert(worst > 0. && worst < .05);
+    }
+}
+
 static void testSixVoiceAllocator()
 {
     P6Engine engine;
@@ -2400,6 +2471,7 @@ int main()
     testSerializedLayoutMapping();
     testNrpnDecoder();
     testNrpnSelectionIncrementAndMidiRouter();
+    testVelocityReassignment();
     testSixVoiceAllocator();
     testPitchBendAndModWheelPerformance();
     testUnisonKeyModesAndRetrigger();

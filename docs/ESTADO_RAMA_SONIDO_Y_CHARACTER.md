@@ -1,5 +1,11 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Reasignación de voces · 7 de diciembre de 2026
+
+Pasaron [WebView](https://github.com/elmohorn/Prophec-y/actions/runs/47799758127) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47799758145) de Optical Spring en `f8b28cd`. Queda escucha en DAW.
+
+Integrado el suavizado de velocidad del VCA cuando la envolvente está abierta. Los ataques desde cero y la velocidad del filtro mantienen la respuesta inmediata. Los [192 casos de la auditoría](measurements/processor_8e20e10/README.md) reproducen la mejora experimental. Queda revisar el margen de Bat Cavern SH y Brainscanners, el coste del sobremuestreo a 96 kHz y la validación en DAW con editor abierto.
+
 ## Optical Spring · 7 de diciembre de 2026
 
 Integrada la transición en ambos sentidos. Se conserva la cola y se suaviza la entrada durante el cambio de posición. Se mantiene el breve fundido de la ruta y la latencia de 71 muestras. Ver [comparación y pruebas](measurements/processor_8e20e10/README.md). El ensayo anterior de 3 ms queda como referencia histórica. Sigue pendiente la escucha en DAW.

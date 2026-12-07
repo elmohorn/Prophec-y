@@ -208,6 +208,7 @@ private:
     double pitchBendSemitones_{};
     bool pitched_{};
     double velocity_{1.0};
+    double ampVelocityCurrent_{1.0};
     int midiNote_{69};
     bool active_{};
     std::uint32_t rng_{1};
