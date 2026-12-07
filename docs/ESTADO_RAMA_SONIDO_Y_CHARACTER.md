@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Auditoría del procesador · 7 de diciembre de 2026
+
+La CI de WebView y la matriz nativa pasaron en `8e20e10`. El [informe con mediciones y reproducción](measurements/processor_8e20e10/README.md) documenta el margen a 2×, la sobrecarga a 96 kHz, los 42 impulsos alineados a 71 muestras y los picos tardíos de Bat Cavern SH y Brainscanners. Priorizar la reasignación de voces con distinta velocidad. Los ensayos de VCA y Spring quedan separados del DSP de producción. Falta validar en DAW.
+
 ## Validación de los paquetes VST3 · 6 de diciembre de 2026
 
 El flujo WebView ya corregía las comas finales que JUCE puede emitir en `moduleinfo.json`. La matriz nativa de Windows y Linux ahora ejecuta la misma comprobación antes de pluginval. Se comprueban la identidad del instrumento, su clase y el binario de la plataforma. Al normalizar el JSON se conserva la puntuación dentro de cadenas. Para repetir en un paquete nativo, ejecutar `python tests/validate_vst3_moduleinfo.py build --platform Windows` o sustituir Windows por Linux. Sin argumentos se valida WebView en `build-web`.

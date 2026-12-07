@@ -147,6 +147,12 @@ target_link_libraries(p6_neon_rate_probe PRIVATE p6character)
 add_executable(p6_character_benchmark tools/character_benchmark.cpp)
 target_link_libraries(p6_character_benchmark PRIVATE p6character)
 
+# Offline audit tools are built explicitly when collecting measurements.
+foreach(probe IN ITEMS audit_bank_render audit_character_edges audit_voice_edges)
+    add_executable(p6_${probe} EXCLUDE_FROM_ALL tools/${probe}.cpp)
+    target_link_libraries(p6_${probe} PRIVATE p6character)
+endforeach()
+
 add_executable(p6_character_voice_render EXCLUDE_FROM_ALL tools/character_voice_render.cpp)
 target_link_libraries(p6_character_voice_render PRIVATE p6character p6core)
 

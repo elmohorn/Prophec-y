@@ -171,6 +171,11 @@ add_custom_command(TARGET P6CorePlugin_VST3 POST_BUILD
 
 option(P6_BUILD_UI_SMOKE "Build the native editor/state smoke executable" OFF)
 if(P6_BUILD_UI_SMOKE)
+    add_executable(P6ProcessorAudit EXCLUDE_FROM_ALL ../tools/processor_audit.cpp)
+    set_target_properties(P6ProcessorAudit PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/P6ProcessorAudit_artefacts/$<CONFIG>")
+    target_include_directories(P6ProcessorAudit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(P6ProcessorAudit PRIVATE P6CorePlugin p6character juce::juce_audio_processors)
     add_executable(P6RestoreProbe ../tests/restore_interleaving_probe.cpp)
     set_target_properties(P6RestoreProbe PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/P6RestoreProbe_artefacts/$<CONFIG>")
@@ -184,6 +189,7 @@ if(P6_BUILD_UI_SMOKE)
     if(WIN32 AND P6_USE_WEB_UI)
         # These executables compile JUCE modules themselves; the plugin's
         # private SDK dependency does not supply their WebView2 headers.
+        target_link_libraries(P6ProcessorAudit PRIVATE juce::juce_webview2)
         target_link_libraries(P6RestoreProbe PRIVATE juce::juce_webview2)
         target_link_libraries(P6UiSmoke PRIVATE juce::juce_webview2)
     endif()
