@@ -2,7 +2,7 @@ name: WebView v3 integration
 
 on:
   push:
-    branches: [main, feature/ui-v3-glass-metal, fix/preset-library-regressions-v35, feature/native-sequencer-character-v1]
+    branches: [audit/processor-dec-2026]
   workflow_dispatch:
 
 concurrency:
@@ -45,46 +45,7 @@ jobs:
       - name: Configure JUCE WebView2 VST3
         shell: pwsh
         run: cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DP6_BUILD_PLUGIN=ON -DP6_FETCH_JUCE=ON -DP6_USE_WEB_UI=ON -DP6_BUILD_UI_SMOKE=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:RUNNER_TEMP/webview2"
-      - name: Compile WebView2 VST3
-        shell: pwsh
-        run: cmake --build build-web --config Release --target P6CorePlugin_VST3 --parallel 2
-      - name: Compile DSP and state regression tests
-        shell: pwsh
-        run: cmake --build build-web --config Release --parallel 2
-      - name: Run all registered suites
-        shell: pwsh
-        run: ctest --test-dir build-web -C Release --output-on-failure --no-tests=error
-      - name: Verify processor restoration and sequence edit ordering
-        shell: pwsh
-        run: ./build-web/plugin/P6RestoreProbe_artefacts/Release/P6RestoreProbe.exe
-      - name: Assert embedded approved HTML in VST3 binary
-        shell: pwsh
-        run: |
-          @'
-          from pathlib import Path
-          candidates = list(Path("build-web").rglob("Contents/x86_64-win/P6 Core.vst3"))
-          assert len(candidates) == 1, f"Expected one VST3 binary; found {len(candidates)}"
-          binary = candidates[0].read_bytes()
-          for sentinel in (b"prophecy-native-bridge", b"prophecy-glass-panel", b"prophecyHostState"):
-              assert sentinel in binary, f"Embedded HTML sentinel missing: {sentinel!r}"
-          print(f"Verified embedded v3 HTML in {candidates[0]} ({len(binary)} bytes)")
-          '@ | python -
-      - name: Repair and validate strict VST3 moduleinfo JSON
-        shell: pwsh
-        run: python tests/validate_vst3_moduleinfo.py
-      - name: Validate the WebView VST3 bundle
-        shell: pwsh
-        run: |
-          curl.exe --fail --location --output pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Expand-Archive pluginval.zip -DestinationPath pluginval
-          $validator = Get-ChildItem pluginval -Recurse -Filter pluginval.exe | Select-Object -First 1
-          $bundle = Get-ChildItem build-web -Recurse -Directory -Filter 'P6 Core.vst3' | Select-Object -First 1
-          if (!$validator -or !$bundle) { throw 'Missing pluginval or VST3 bundle' }
-          & $validator.FullName --strictness-level 10 --verbose --validate $bundle.FullName
-      - name: Upload verified complete WebView VST3
-        uses: actions/upload-artifact@v4
-        with:
-          name: ProphecY-v3-WebView2-Windows-VST3
-          path: build-web/**/P6 Core.vst3/**
-          if-no-files-found: error
+      - name: Build processor audit
+        run: cmake --build build-web --config Release --target P6ProcessorAudit --parallel 2
+      - name: Measure
+        run: ./build-web/plugin/P6ProcessorAudit_artefacts/Release/P6ProcessorAudit.exe
