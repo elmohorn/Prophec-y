@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Optical Spring · 7 de diciembre de 2026
+
+Integrada la transición en ambos sentidos. Se conserva la cola y se suaviza la entrada durante el cambio de posición. Se mantiene el breve fundido de la ruta y la latencia de 71 muestras. Ver [comparación y pruebas](measurements/processor_8e20e10/README.md). El ensayo anterior de 3 ms queda como referencia histórica. Sigue pendiente la escucha en DAW.
+
 ## Auditoría del procesador · 7 de diciembre de 2026
 
 La CI de WebView y la matriz nativa pasaron en `8e20e10`. El [informe con mediciones y reproducción](measurements/processor_8e20e10/README.md) documenta el margen a 2×, la sobrecarga a 96 kHz, los 42 impulsos alineados a 71 muestras y los picos tardíos de Bat Cavern SH y Brainscanners. Priorizar la reasignación de voces con distinta velocidad. Los ensayos de VCA y Spring quedan separados del DSP de producción. Falta validar en DAW.

@@ -225,6 +225,73 @@ int main()
         }
         counting=false;CHECK(valid);CHECK(allocations==0);
     }
+    // Move a live Spring in both directions. Invert the new source at the
+    // actual swap to expose a delayed click even if the output was muted then.
+    for (int rate : {44100, 48000, 96000}) {
+        for (int start : {0, 1}) {
+            p6plugin::CharacterState state;
+            p6plugin::applyFactoryCharacterVoicings(state);
+            state.type = 3;
+            state.position = start;
+            p6plugin::CharacterFx moving;
+            moving.prepare(rate);
+            moving.setState(state);
+            double previous = 0., slope = 0., worst = 0.;
+            bool finite = true;
+            allocations = 0;
+            counting = true;
+            for (int i = -rate / 4; i < rate / 10; ++i) {
+                if (i == 0) {
+                    state.position = 1 - start;
+                    moving.setState(state);
+                }
+                moving.advanceRoute();
+                const double x = (moving.beforeEffects() ? -.1 : .1) *
+                                 std::cos(6.283185307179586 * 110. * i / rate);
+                const auto out = moving.process({x, x});
+                const double y = moving.routeGain() * out.left;
+                finite &= std::isfinite(y) && std::isfinite(out.right);
+                if (i >= 0)
+                    worst = std::max(worst, std::abs(y - previous - slope));
+                slope = y - previous;
+                previous = y;
+            }
+            counting = false;
+            CHECK(allocations == 0);
+            CHECK(finite && worst < .001);
+            CHECK(moving.beforeEffects() == (start == 1));
+            CHECK(moving.routeGain() == 1.f && moving.latency() == 71);
+
+            // With no new excitation, the stereo tail after the route fade
+            // must match an uninterrupted spring, including Auto Level state.
+            p6plugin::CharacterFx tail, reference;
+            state.position = start;
+            state.autoLevel = true;
+            state.custom[1][5] = 1.f;
+            for (auto* fx : {&tail, &reference}) {
+                fx->prepare(rate);
+                fx->setState(state);
+            }
+            double energy = 0.;
+            for (int i = -rate / 5; i < rate / 8; ++i) {
+                if (i == 0) {
+                    state.position = 1 - start;
+                    tail.setState(state);
+                }
+                const double x = i < -rate / 50 ? .1 * std::sin(690. * i / rate) : 0.;
+                tail.advanceRoute();
+                reference.advanceRoute();
+                const auto a = tail.process({x, -.5 * x});
+                const auto b = reference.process({x, -.5 * x});
+                if (i > rate / 40) {
+                    CHECK(tail.routeGain() == 1.f);
+                    CHECK(a.left == b.left && a.right == b.right);
+                    energy += a.left * a.left + a.right * a.right;
+                }
+            }
+            CHECK(energy > 1.e-6);
+        }
+    }
     // Spring pickups must carry a decaying impulse tail rather than dry audio.
     {
         p6plugin::CharacterFx spring;spring.prepare(48000);p6plugin::CharacterState state;state.type=3;

@@ -96,8 +96,9 @@ public:
     void setState(const CharacterState&) noexcept;
     void setModWheel(float amount) noexcept;
     p6::StereoSample process(p6::StereoSample) noexcept;
-    // Route changes fade the complete output to silence, swap/reset at zero,
-    // prime latency with zeros, then fade in. Call once per rendered sample.
+    // Route changes fade the complete output to silence, swap at zero, then
+    // fade in after priming the delay. Moving a live Spring retains its tail.
+    // Call once per rendered sample.
     bool advanceRoute() noexcept;
     bool beforeEffects() const noexcept;
     float routeGain() const noexcept;

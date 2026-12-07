@@ -2,6 +2,24 @@
 
 Medición sobre `8e20e10`. Pasaron [WebView](https://github.com/elmohorn/Prophec-y/actions/runs/47697490580) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47697490572). La auditoría añade herramientas opcionales y datos. El sonido de producción sigue intacto.
 
+## Actualización del 7 de diciembre · Optical Spring integrado
+
+Al mover el mismo Spring activo entre el inicio y el final de la cadena, se conserva el estado del resorte y de Auto Level. Una curva suave atenúa la excitación en ambos lados del cambio. Así se evita inyectar un escalón en la dispersión. El fundido general de ruta sigue pasando brevemente por cero mientras se rellena el retardo. Después reaparece la cola que estaba sonando. Cambiar de dispositivo sigue reiniciando el efecto.
+
+[Resultados integrados](spring_integrated.csv). Máxima segunda diferencia en ocho fases de una senoide de 110 Hz, medida en la salida izquierda durante los primeros 50 ms. La reducción expresa la relación entre máximos frente a la versión original. No mide sonoridad percibida.
+
+| Hz | Original | Ensayo de 3 ms | Integrado | Reducción |
+|---|---:|---:|---:|---:|
+| 44100 | 0.0308947 | 0.0077357 | 0.0002060 | 43.5 dB |
+| 48000 | 0.0331333 | 0.0074809 | 0.0001635 | 46.1 dB |
+| 96000 | 0.0414993 | 0.0046748 | 0.0000603 | 56.8 dB |
+
+Las otras 840 transiciones y los 42 impulsos reprodujeron los valores publicados. La prueba de regresión mueve Spring en ambos sentidos, invierte la polaridad de la fuente al cambiar de posición y verifica el límite de transitorio sin asignaciones dinámicas. En silencio de entrada, desde los 25 ms hasta los 125 ms, ambos canales de la cola coinciden muestra a muestra con un Spring sin cambio de posición. Falta escucha en DAW con efectos antes y después.
+
+El resto del informe describe la medición original. El parche experimental es histórico y solo se debe ensayar sobre la revisión de auditoría `1d6083d`.
+
+## Diagnóstico original
+
 **Prioridad recomendada.** Corregir primero el salto de velocidad al reasignar voces y comprobar el ataque y el legato. Después ajustar los casos de exceso de nivel y la transición de Spring. Mantener 2× para tocar mientras se perfila 96 kHz. Falta medir con el editor abierto, varias instancias y el controlador de audio del DAW.
 
 ## Rendimiento del procesador
