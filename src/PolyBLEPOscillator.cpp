@@ -160,6 +160,12 @@ void PolyBLEPOscillator::walk(const Shape& shape,
     if (span <= 0.0)
         return;
 
+    // Both phases are in [0,1). Keep the original addition before wrapping
+    // so crossings at the exact sample boundary round the same way.
+    const auto distance = [start](double phase) {
+        const double d = phase - start + 1.0;
+        return d < 1.0 ? d : (d < 2.0 ? d - 1.0 : 0.0);
+    };
     const double scale = dt * shape.scale;
     const auto edges = shape.edges();
     for (std::size_t index = 0; index < edges.size(); ++index) {
@@ -170,14 +176,14 @@ void PolyBLEPOscillator::walk(const Shape& shape,
             continue;
 
         if (closing_[index]) {
-            const double reached = std::fmod(closing_[index]->phase - start + 1.0, 1.0);
+            const double reached = distance(closing_[index]->phase);
             if (reached < span) {
                 corner(closing_[index]->slopeChange, stretch.place(reached), correction);
                 closing_[index].reset();
             }
         }
 
-        const double reached = std::fmod(at - start + 1.0, 1.0);
+        const double reached = distance(at);
         if (reached < span) {
             if (closing_[index]) {
                 corner(closing_[index]->slopeChange, stretch.place(reached), correction);
@@ -219,7 +225,16 @@ std::optional<double> PolyBLEPOscillator::nextPhaseCrossingFraction(double phase
 double PolyBLEPOscillator::process(std::optional<double> syncAt)
 {
     const double dt = frequency_ / sampleRate_;
-    const auto currentShape = Shape::at(shape_, pulseWidth_, meanNormalizationAmount_);
+    // Only the geometry is shared between samples. Corners, phase and sync
+    // still advance on every sub-sample, including during audio-rate PWM.
+    if (shape_ != cachedMorph_ || pulseWidth_ != cachedDuty_ ||
+        meanNormalizationAmount_ != cachedNormalization_) {
+        cachedShape_ = Shape::at(shape_, pulseWidth_, meanNormalizationAmount_);
+        cachedMorph_ = shape_;
+        cachedDuty_ = pulseWidth_;
+        cachedNormalization_ = meanNormalizationAmount_;
+    }
+    const auto& currentShape = cachedShape_;
     Correction correction{};
     lastHardSyncTrace_ = {};
 

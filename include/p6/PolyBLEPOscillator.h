@@ -114,6 +114,8 @@ private:
     double shape_{0.5};
     double pulseWidth_{0.5};
     double meanNormalizationAmount_{1.0};
+    Shape cachedShape_{};
+    double cachedMorph_{-1.0}, cachedDuty_{}, cachedNormalization_{};
     double syncResetPhase_{0.0};
     HardSyncCorrectionMode hardSyncCorrectionMode_{HardSyncCorrectionMode::LegacyStepOnly};
     HardSyncTrace lastHardSyncTrace_{};

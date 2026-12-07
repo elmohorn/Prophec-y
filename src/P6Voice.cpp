@@ -36,6 +36,8 @@ void P6Voice::prepare(double sampleRate, std::uint32_t seed, int oversampleFacto
 void P6Voice::setParams(const VoiceParams& params)
 {
     params_ = params;
+    // Calibration can change even when both cutoff knobs stay still.
+    hpCache_.valid = lpCache_.valid = false;
     if (!active_) {
         osc1Shape_ = params.osc1.shape;
         osc2Shape_ = params.osc2.shape;
@@ -151,15 +153,17 @@ double P6Voice::phaseFromSeed(std::uint32_t seed)
     return static_cast<double>(seed & 0x00ffffffu) / static_cast<double>(0x01000000u);
 }
 
-double P6Voice::filterCutoffHz(const VoiceFilterParams& filter, bool highPass,
-                               double env, double polySource,
-                               double lfoSemitones,
-                               double pressureSemitones) const
+double P6Voice::PitchRatio::get(double octaves)
 {
-    const double keyOct = filter.keyTrack * (static_cast<double>(midiNote_) - 60.0) / 12.0;
-    const double velScale = filter.velocity ? velocity_ : 1.0;
-    const double envOct = env * filter.envAmountOctaves * velScale;
-    const double pmOct = polySource * filter.polyModAmountOctaves;
+    if (octaves != exponent) {
+        exponent = octaves;
+        ratio = std::pow(2.0, octaves);
+    }
+    return ratio;
+}
+
+double P6Voice::filterBaseHz(double rawControl, bool highPass) const
+{
     const double lawBaseHz = highPass && params_.highPassFilterBaseHz > 0.0
         ? params_.highPassFilterBaseHz : params_.filterBaseHz;
     const double lawSlope = highPass && params_.highPassFilterSemitonesPerRaw > 0.0
@@ -167,24 +171,42 @@ double P6Voice::filterCutoffHz(const VoiceFilterParams& filter, bool highPass,
     double base = 0.0;
     if (highPass && params_.highPassFilterCurveExponent > 0.0 &&
         params_.highPassFilterTopHz > lawBaseHz) {
-        const double control = std::clamp(filter.cutoffControl, 0.0, 164.0) / 164.0;
+        const double control = std::clamp(rawControl, 0.0, 164.0) / 164.0;
         const double t = std::pow(control, params_.highPassFilterCurveExponent);
         base = lawBaseHz * std::pow(params_.highPassFilterTopHz / lawBaseHz, t);
     } else if (!highPass && params_.filterCurveExponent > 0.0 && params_.filterTopHz > lawBaseHz) {
-        const double control = std::clamp(filter.cutoffControl, 0.0, 164.0) / 164.0;
+        const double control = std::clamp(rawControl, 0.0, 164.0) / 164.0;
         const double t = std::pow(control, params_.filterCurveExponent);
         base = lawBaseHz * std::pow(params_.filterTopHz / lawBaseHz, t);
     } else if (!highPass && params_.filterHighSemitonesPerRaw > 0.0) {
-        const double control = std::clamp(filter.cutoffControl, 0.0, 164.0);
+        const double control = std::clamp(rawControl, 0.0, 164.0);
         const double knee = std::clamp(params_.filterKneeRaw, 0.0, 164.0);
         const double lowPart = std::min(control, knee) * lawSlope;
         const double highPart = std::max(0.0, control - knee) * params_.filterHighSemitonesPerRaw;
         base = lawBaseHz * std::pow(2.0, (lowPart + highPart) / 12.0);
     } else {
-        base = lawBaseHz * std::pow(2.0, filter.cutoffControl * lawSlope / 12.0);
+        base = lawBaseHz * std::pow(2.0, rawControl * lawSlope / 12.0);
     }
-    const double hz = base * std::pow(2.0, keyOct + envOct + pmOct +
-                                      (lfoSemitones + pressureSemitones) / 12.0);
+    return base;
+}
+
+double P6Voice::filterCutoffHz(const VoiceFilterParams& filter, bool highPass,
+                               double env, double polySource,
+                               double lfoSemitones,
+                               double pressureSemitones)
+{
+    const double keyOct = filter.keyTrack * (static_cast<double>(midiNote_) - 60.0) / 12.0;
+    const double velScale = filter.velocity ? velocity_ : 1.0;
+    const double envOct = env * filter.envAmountOctaves * velScale;
+    const double pmOct = polySource * filter.polyModAmountOctaves;
+    auto& cache = highPass ? hpCache_ : lpCache_;
+    if (!cache.valid || cache.control != filter.cutoffControl) {
+        cache.control = filter.cutoffControl;
+        cache.base = filterBaseHz(cache.control, highPass);
+        cache.valid = true;
+    }
+    const double hz = cache.base * cache.modulation.get(keyOct + envOct + pmOct +
+                                                       (lfoSemitones + pressureSemitones) / 12.0);
     return std::clamp(hz, 5.0, sampleRate_ * 0.45);
 }
 
@@ -269,7 +291,8 @@ VoiceSample P6Voice::process(double lfoSignal, double pressure01)
         if (last.dry != 0.0)
             ++decimatorNonZeroSamples_;
 
-        decimatorWrite_ = (decimatorWrite_ + 1) % decimatorHistory_.size();
+        if (++decimatorWrite_ == decimatorHistory_.size())
+            decimatorWrite_ = 0;
     }
 
     // This is an exact shortcut: convolution of an all-zero FIR history is
@@ -280,11 +303,14 @@ VoiceSample P6Voice::process(double lfoSignal, double pressure01)
         return last;
     }
 
+    // Traverse the ring in two contiguous runs. Keep the original tap order
+    // and accumulator so rounding is unchanged, without division per tap.
     double y = 0.0;
-    for (std::size_t k = 0; k < decimatorTaps_.size(); ++k) {
-        const std::size_t index = (decimatorWrite_ + decimatorHistory_.size() - 1 - k) % decimatorHistory_.size();
-        y += decimatorTaps_[k] * decimatorHistory_[index];
-    }
+    std::size_t k = 0;
+    for (std::size_t i = decimatorWrite_; i > 0; --i)
+        y += decimatorTaps_[k++] * decimatorHistory_[i - 1];
+    for (std::size_t i = decimatorHistory_.size(); i > decimatorWrite_; --i)
+        y += decimatorTaps_[k++] * decimatorHistory_[i - 1];
     last.dry = y;
     return last;
 }
@@ -319,7 +345,7 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
     const double pressure = std::clamp(pressure01, 0.0, 1.0) * params_.aftertouch.amount;
     const double at2Semi = params_.aftertouch.osc2Freq ? pressure * params_.aftertouch.pitchRangeSemitones : 0.0;
     const double lfo2Semi = params_.lfo.osc2Freq ? lfoSignal * params_.lfo.pitchRangeSemitones : 0.0;
-    double f2 = osc2Reference * std::pow(2.0,
+    double f2 = osc2Reference * osc2Ratio_.get(
         (params_.osc2.semitones + lfo2Semi + at2Semi) / 12.0 +
         (params_.osc2.fineCents + out.slop2Cents) / 1200.0);
     if (params_.osc2LowFrequency)
@@ -351,11 +377,11 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
 
     const double at1Semi = params_.aftertouch.osc1Freq ? pressure * params_.aftertouch.pitchRangeSemitones : 0.0;
     const double lfo1Semi = params_.lfo.osc1Freq ? lfoSignal * params_.lfo.pitchRangeSemitones : 0.0;
-    const double f1Base = baseHz_ * std::pow(2.0,
+    const double f1Base = baseHz_ * osc1Ratio_.get(
         (params_.osc1.semitones + lfo1Semi + at1Semi) / 12.0 +
         (params_.osc1.fineCents + out.slop1Cents) / 1200.0);
     const double f1 = std::max(0.01,
-        f1Base * std::pow(2.0, polySource * params_.polyMod.osc1FreqAmount));
+        f1Base * polyRatio_.get(polySource * params_.polyMod.osc1FreqAmount));
 
     osc1_.setFrequency(f1);
     out.osc1Shape = std::clamp(osc1Shape_ + polySource * params_.polyMod.osc1ShapeAmount, 0.0, 1.0);

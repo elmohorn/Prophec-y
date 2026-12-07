@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Sobremuestreo · 7 de diciembre de 2026
+
+La CI de margen dinámico pasó en `5c0297a`. La [comparación del motor en Windows y Linux](measurements/oversampling/README.md) encontró audio idéntico en las 24 configuraciones por plataforma y en los ataques de 770 programas en Linux. Se mantiene el factor de sobremuestreo elegido. A 96 kHz y 64 muestras, 2× cumplió los plazos en las dos pruebas después del cambio. En Windows, 4× y 8× aún se atrasan con modulación intensa. Pendiente medir el plugin completo con el editor abierto y perfilar la ruta modulada.
+
 ## Margen dinámico · 7 de diciembre de 2026
 
 La CI de reasignación de voces pasó en `ac99b0b`. La [calibración de salida](measurements/factory_headroom/README.md) atenúa Brainscanners 1,5 dB y Bat Cavern SH 3,5 dB al cargarlos desde la biblioteca. El Master y los proyectos anteriores conservan su nivel. El estado v12 solo se escribe cuando hace falta guardar la atenuación. Siguen pendientes el rendimiento a 96 kHz, la carga del editor y la escucha en DAW.

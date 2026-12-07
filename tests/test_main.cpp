@@ -1148,6 +1148,62 @@ static void testNrpnEditsCanonicalPayload()
 }
 
 
+static void testOversamplingControlChanges()
+{
+    // Reusing a filter at another rate must recompute its coefficients,
+    // even with the same cutoff. Change resonance independently as well.
+    CandidateHighPass2Pole hp, freshHp;
+    CandidateLowPass4Pole lp, freshLp;
+    hp.prepare(48000.);
+    lp.prepare(48000.);
+    hp.process(.1, 1200., .3);
+    lp.process(.1, 1200., .3, 1.);
+    for (auto* filter : {&hp, &freshHp}) filter->prepare(192000.);
+    for (auto* filter : {&lp, &freshLp}) filter->prepare(192000.);
+    for (double x : {.3, -.7, .1, 0.}) {
+        assert(hp.process(x, 1200., .8) == freshHp.process(x, 1200., .8));
+        assert(lp.process(x, 1200., .3, 1.) == freshLp.process(x, 1200., .3, 1.));
+    }
+
+    // Change the calibration while both cutoff controls remain stationary.
+    P6Voice v;
+    v.prepare(96000., 1, 8);
+    VoiceParams p;
+    p.lowPass.cutoffControl = 100.;
+    p.highPass.cutoffControl = 37.;
+    v.setParams(p);
+    v.noteOn(60);
+    const auto before = v.process();
+    p.filterBaseHz *= 2.;
+    v.setParams(p);
+    const auto after = v.process();
+    assert(after.lowPassCutoffHz == 2. * before.lowPassCutoffHz);
+    assert(after.highPassCutoffHz == 2. * before.highPassCutoffHz);
+
+    // Warm the geometry, then change just one input and compare against a
+    // fresh oscillator through multiple wraps and fractional sync resets.
+    for (int changed = 0; changed < 3; ++changed) {
+        PolyBLEPOscillator warm, fresh;
+        warm.prepare(192000.);
+        warm.setShape(.8);
+        warm.setPulseWidth(.2);
+        warm.setMeanNormalizationAmount(1.);
+        warm.process();
+        for (auto* osc : {&warm, &fresh}) {
+            osc->prepare(192000.);
+            osc->reset(.97);
+            osc->setFrequency(7200.);
+            osc->setShape(changed == 0 ? .7 : .8);
+            osc->setPulseWidth(changed == 1 ? .35 : .2);
+            osc->setMeanNormalizationAmount(changed == 2 ? .25 : 1.);
+        }
+        for (int i = 0; i < 128; ++i) {
+            if (i == 37) assert(warm.process(.4) == fresh.process(.4));
+            else assert(warm.process() == fresh.process());
+        }
+    }
+}
+
 static void testDiagnosticOversamplingAndBypasses()
 {
     VoiceParams p;
@@ -2457,6 +2513,7 @@ int main()
     testSyncCalibrationHooks();
     testHardSyncTraceAndSlopeCandidate();
     testHardSyncUnresolvedEdgeRemainsBounded();
+    testOversamplingControlChanges();
     testDiagnosticOversamplingAndBypasses();
     testGlideModes();
     testFreeRunningOscillators();

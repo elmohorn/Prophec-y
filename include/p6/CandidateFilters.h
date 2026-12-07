@@ -14,6 +14,8 @@ public:
 
 private:
     double sampleRate_{48000.0};
+    double lastCutoff_{-1.0}, g_{};
+    double lastResonance_{-1.0}, damping_{};
     double s1_{};
     double s2_{};
 };
@@ -34,6 +36,7 @@ private:
     static double softRail(double x);
 
     double sampleRate_{48000.0};
+    double lastCutoff_{-1.0}, gg_{};
     double s_[4]{};
 };
 
