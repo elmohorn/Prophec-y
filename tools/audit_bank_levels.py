@@ -22,8 +22,11 @@ def measure(case):
     source = Path("plugin/assets/presets") / f"sequential_{bank}.syx"
     with tempfile.TemporaryDirectory() as folder:
         audio = Path(folder) / "audio.f32"
+        command = [args.renderer, source, *map(str, case[1:6]), audio, str(wheel), str(auto)]
+        if args.factory_trims:
+            command.append(f"sequential-{bank}")
         name = subprocess.check_output(
-            [args.renderer, source, *map(str, case[1:6]), audio, str(wheel), str(auto)],
+            command,
             text=True,
         ).strip()
         x = np.fromfile(audio, dtype=np.float32).reshape(-1, 2).astype(float)
@@ -88,7 +91,7 @@ def run(name, cases):
     return rows
 
 
-def sustained():
+def sustained(expand=False):
     cases = [
         ("factory", 481, rate, 60, 6, 1, 0, auto)
         for rate in (44100, 48000, 96000)
@@ -98,6 +101,14 @@ def sustained():
     cases += [
         ("omom", 269, 48000, 60, d, 1, 1, auto) for d, auto in [(0, 0), (6, 0), (6, 1)]
     ]
+    if expand:
+        cases.extend(("omom", 269, rate, 60, 6, 0, 1, 0) for rate in (44100, 96000))
+        for bank, index, wheel in [("factory", 481, 0), ("omom", 269, 1)]:
+            for device in range(1, 7):
+                for position in (0, 1):
+                    case = (bank, index, 48000, 60, device, position, wheel, 0)
+                    if case not in cases:
+                        cases.append(case)
     return run("sustained.csv", cases)
 
 
@@ -120,9 +131,16 @@ if __name__ == "__main__":
     parser.add_argument("renderer", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--factory-trims", action="store_true",
+                        help="Apply the bundled library calibration instead of raw SysEx levels")
+    parser.add_argument("--headroom-only", action="store_true",
+                        help="Run the expanded 60-second matrix only")
     args = parser.parse_args()
     args.renderer = args.renderer.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.headroom_only:
+        sustained(expand=True)
+        raise SystemExit(0)
     cases = [
         (b, i, 48000, 2, 0, 1, 0, 0)
         for b, n in [("factory", 500), ("omom", 270)]

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <iostream>
 #include <tuple>
+#include <memory>
 
 #define CHECK(x) do{if(!(x)){std::cerr<<"failed: " #x <<" line "<<__LINE__<<'\n';return 1;}}while(false)
 static void set(P6AudioProcessor& p,const char* id,float v)
@@ -43,6 +44,34 @@ static int presetLibraryChecks(const juce::File& captureFolder)
     CHECK(library.find("sequential-factory-0-0")->bankKey!=library.find("sequential-omom-0-0")->bankKey);
     CHECK(library.find("sequential-factory-0-24")->category=="Auto / Bass");
     CHECK(library.find("sequential-omom-0-14")->category=="Auto / Organ");
+    // Verify the real library addresses, session recall and raw SysEx isolation.
+    {
+        int calibrated=0;
+        for(const auto& entry:library.entries()) {
+            const int expected=entry.id=="sequential-factory-4-81" ? 15 :
+                               entry.id=="sequential-omom-2-69" ? 35 : 0;
+            CHECK(entry.state.presetAttenuation==expected);
+            if(!expected)continue;
+            ++calibrated;
+            auto instance=std::make_unique<P6AudioProcessor>();
+            auto& synth=*instance;
+            synth.loadMusicalPreset(entry.state,entry.id,entry.name);
+            CHECK(!synth.presetDirty());
+            CHECK(synth.presetSnapshot().presetAttenuation==expected);
+            const auto dump=synth.exportEditBuffer();
+            juce::MemoryBlock session;
+            synth.getStateInformation(session);
+            juce::String error;
+            CHECK(synth.loadSysex(dump,error));
+            CHECK(synth.presetSnapshot().presetAttenuation==0);
+            synth.setStateInformation(session.getData(),static_cast<int>(session.getSize()));
+            CHECK(synth.presetSnapshot().presetAttenuation==expected);
+            CHECK(synth.exportEditBuffer()==dump);
+            synth.loadMusicalPreset(factory,"factory-init","Init P6 Core");
+            CHECK(synth.presetSnapshot().presetAttenuation==0);
+        }
+        CHECK(calibrated==2);
+    }
     // A stopped DAW must still allow auditioning an arpeggiated factory preset.
     {
         struct StoppedHost final : juce::AudioPlayHead {
@@ -59,17 +88,33 @@ static int presetLibraryChecks(const juce::File& captureFolder)
         CHECK(energy>1.e-5);synth.releaseResources();
     }
     // Exercise the same processor load path used by the browser and compare actual audio.
-    const auto renderOfficial=[&](const char* id) {
+    const auto renderOfficial=[&](const char* id, bool rawLevel=false) {
         P6AudioProcessor synth;synth.prepareToPlay(48000,128);
         const auto* preset=library.find(id);
         if(!preset)return std::vector<float>{};
-        synth.loadMusicalPreset(preset->state,preset->id,preset->name);
+        auto state=preset->state;
+        if(rawLevel)state.presetAttenuation=0;
+        synth.loadMusicalPreset(state,preset->id,preset->name);
         juce::AudioBuffer<float> buffer(2,128);juce::MidiBuffer midi;
         midi.addEvent(juce::MidiMessage::noteOn(1,60,juce::uint8{100}),0);
         std::vector<float> samples;
         for(int block=0;block<120;++block){synth.processBlock(buffer,midi);midi.clear();for(int i=0;i<128;++i)samples.push_back(buffer.getSample(0,i));}
         synth.releaseResources();return samples;
     };
+    // After the 20 ms ramp, the complete processor must differ only by
+    // the calibrated gain, even when the preset was loaded after prepare.
+    for(const char* id:{"sequential-factory-4-81","sequential-omom-2-69"}) {
+        const auto adjusted=renderOfficial(id), raw=renderOfficial(id,true);
+        CHECK(!raw.empty() && adjusted.size()==raw.size());
+        const double gain=std::pow(10.,-library.find(id)->state.presetAttenuation/200.);
+        double energy=0.,error=0.;
+        for(std::size_t i=960;i<raw.size();++i) {
+            const double delta=adjusted[i]-raw[i]*gain;
+            energy+=raw[i]*raw[i];
+            error+=delta*delta;
+        }
+        CHECK(energy>1.e-10 && error<energy*1.e-10);
+    }
     const auto brass=renderOfficial("sequential-factory-0-0"),strings=renderOfficial("sequential-factory-0-1");
     CHECK(!brass.empty()&&brass.size()==strings.size());
     double brassEnergy=0,stringsEnergy=0,difference=0;

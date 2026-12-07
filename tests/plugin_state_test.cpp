@@ -59,11 +59,22 @@ int main()
     a.character.plasmaMode=1;
     a.character.tube={.123f,.456f,.789f,.1f,.2f,.3f,.9f};
 
+    a.presetAttenuation=15;
     const auto bytes = p6plugin::encodeState(a);
     P6_CHECK(bytes.size() == p6plugin::kEncodedStateBytes);
 
     p6plugin::WrapperState b;
     P6_CHECK(p6plugin::decodeState(bytes, b));
+    P6_CHECK(b.presetAttenuation==15);
+    auto invalidTrim=bytes;
+    invalidTrim.back()=255;
+    P6_CHECK(!p6plugin::decodeState(invalidTrim,b) && b.presetAttenuation==15);
+    auto prior=bytes;
+    prior.resize(p6plugin::kV11StateBytes);
+    prior[4]=11;
+    p6plugin::WrapperState migrated=b;
+    P6_CHECK(p6plugin::decodeState(prior,migrated) && migrated.presetAttenuation==0);
+    P6_CHECK(p6plugin::encodeState(migrated)==prior);
     P6_CHECK(b.patch.bank == a.patch.bank);
     P6_CHECK(b.patch.program == a.patch.program);
     P6_CHECK(b.patch.rawPayload == a.patch.rawPayload);

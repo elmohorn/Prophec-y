@@ -436,7 +436,6 @@ p6::MapperCalibration P6AudioProcessor::selectedCalibration() const
 
 void P6AudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock)
 {
-    output_.prepare(sampleRate,masterDb_->load(std::memory_order_relaxed));
     outputClips_.store(0,std::memory_order_relaxed);
     for(std::size_t c=0;c<2;++c){outputPeak_[c].store(0);preMasterPeak_[c].store(0);outputRms_[c].store(0);}
 
@@ -453,6 +452,7 @@ void P6AudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamp
     scheduler_.prepare (sampleRate_);
 
     const juce::SpinLock::ScopedLockType lock (patchLock_);
+    output_.prepare(sampleRate,masterDb_->load(std::memory_order_relaxed),presetAttenuation_);
     reserveRealtimePatchStorage (audioPatch_);
     copyPatchIntoRealtimeStorage (audioPatch_, patch_);
     midiRouter_.reset();midiRouter_.clearNoteOwnership();
@@ -698,7 +698,7 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     if(!stateUpdateInProgress_.load(std::memory_order_acquire) && stateUpdateGate_.tryEnter()) {
         if(!stateUpdateInProgress_.load(std::memory_order_acquire) && patchLock_.tryEnter()) {
             midiRouter_.setInputChannel(static_cast<int>(midiInputChannel_->load(std::memory_order_relaxed)),scheduler_);
-            output_.setDecibels(masterDb_->load(std::memory_order_relaxed));
+            output_.setDecibels(masterDb_->load(std::memory_order_relaxed),presetAttenuation_);
             audioCalibration_=selectedCalibration();
             const bool fullLoad=fullPatchLoadPending_.exchange(false,std::memory_order_acq_rel);
             const bool hardwareChanged=applyHostParameterChangesToPatch(patch_,true,&audioPatch_);
@@ -831,6 +831,7 @@ void P6AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     {
         const juce::SpinLock::ScopedLockType lock (patchLock_);
         state.patch = patch_;
+        state.presetAttenuation = presetAttenuation_;
         // Capture automation/editor changes even if the transport is stopped and
         // processBlock() has not yet consumed them. Untouched out-of-range raw
         // bytes remain byte-exact because only values differing from the cached
@@ -909,6 +910,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     {
         const juce::SpinLock::ScopedLockType lock (patchLock_);
         patch_ = std::move (state.patch);
+        presetAttenuation_ = state.presetAttenuation;
         hostSnapshot = patch_;
     }
     syncHostParametersFromPatch (hostSnapshot);
@@ -1022,6 +1024,7 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     auto current=presetSnapshot();
     const bool autoLevel=current.character.autoLevel;
     current.patch=source.patch;current.sequenceControls=source.sequenceControls;
+    current.presetAttenuation=source.presetAttenuation;
     current.character=source.character;
     current.character.autoLevel=autoLevel;
     current.arpCharacterEnabled=source.arpCharacterEnabled;current.arpCharacterFreeze=source.arpCharacterFreeze;
@@ -1049,6 +1052,7 @@ bool P6AudioProcessor::loadSysex (std::span<const std::uint8_t> bytes, juce::Str
     {
         const juce::SpinLock::ScopedLockType lock (patchLock_);
         patch_ = decoded.patch;
+        presetAttenuation_ = 0;
         // NRPN-only sequence controls do not have verified payload offsets. Give
         // them conservative defaults without modifying any unknown SysEx bytes.
         setRaw (patch_, 168, 0);

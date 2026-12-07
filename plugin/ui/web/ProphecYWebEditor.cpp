@@ -164,6 +164,8 @@ void ProphecYWebEditor::emitPresetCatalog()
                                     entry.source==p6plugin::PresetSource::Imported?"IMPORTED":"USER");
         item->setProperty("bankNumber",entry.bank);
         item->setProperty("program",entry.program);
+        if(entry.state.presetAttenuation)
+            item->setProperty("trimDb", -0.1 * entry.state.presetAttenuation);
         item->setProperty("favorite",entry.favorite);
         list.add(juce::var(item));
     }

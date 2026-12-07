@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Margen dinámico · 7 de diciembre de 2026
+
+La CI de reasignación de voces pasó en `ac99b0b`. La [calibración de salida](measurements/factory_headroom/README.md) atenúa Brainscanners 1,5 dB y Bat Cavern SH 3,5 dB al cargarlos desde la biblioteca. El Master y los proyectos anteriores conservan su nivel. El estado v12 solo se escribe cuando hace falta guardar la atenuación. Siguen pendientes el rendimiento a 96 kHz, la carga del editor y la escucha en DAW.
+
 ## Reasignación de voces · 7 de diciembre de 2026
 
 Pasaron [WebView](https://github.com/elmohorn/Prophec-y/actions/runs/47799758127) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47799758145) de Optical Spring en `f8b28cd`. Queda escucha en DAW.

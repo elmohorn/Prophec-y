@@ -43,7 +43,9 @@ std::vector<std::uint8_t> encodeState(const WrapperState& state)
     std::vector<std::uint8_t> out;
     out.reserve(kEncodedStateBytes);
     out.insert(out.end(), kStateMagic.begin(), kStateMagic.end());
-    putU16(out, kStateVersion);
+    // Preserve byte-compatible v11 saves for every untrimmed program.
+    const bool needsTrim = state.presetAttenuation != 0;
+    putU16(out, needsTrim ? kStateVersion : 11);
     putU16(out, static_cast<std::uint16_t>(static_cast<std::int16_t>(state.patch.bank)));
     putU16(out, static_cast<std::uint16_t>(static_cast<std::int16_t>(state.patch.program)));
     out.insert(out.end(), state.patch.rawPayload.begin(), state.patch.rawPayload.end());
@@ -80,6 +82,7 @@ std::vector<std::uint8_t> encodeState(const WrapperState& state)
     out.push_back(std::min<std::uint8_t>(3,state.arpStyle));
     out.push_back(std::min<std::uint8_t>(24,state.arpKey));
     out.push_back(std::min<std::uint8_t>(2,state.arpLength));
+    if (needsTrim) out.push_back(std::min<std::uint8_t>(120, state.presetAttenuation));
     return out;
 }
 
@@ -91,7 +94,11 @@ bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state)
 
     std::size_t offset = kStateMagic.size();
     const auto version=getU16(bytes, offset);
-    if (version<1 || version>kStateVersion || (version==2 && bytes.size()<kV2StateBytes) || (version==3 && bytes.size()<kV3StateBytes) || (version==4 && bytes.size()<kV4StateBytes) || (version==5 && bytes.size()<kV5StateBytes) || (version==6 && bytes.size()<kV6StateBytes) || (version==7 && bytes.size()<kV7StateBytes) || (version==8 && bytes.size()<kV8StateBytes) || (version==9 && bytes.size()<kV9StateBytes) || (version==10 && bytes.size()<kV10StateBytes) || (version==11 && bytes.size()<kEncodedStateBytes))
+    constexpr std::array<std::size_t, kStateVersion> sizes{
+        kV1StateBytes, kV2StateBytes, kV3StateBytes, kV4StateBytes,
+        kV5StateBytes, kV6StateBytes, kV7StateBytes, kV8StateBytes,
+        kV9StateBytes, kV10StateBytes, kV11StateBytes, kEncodedStateBytes};
+    if (version < 1 || version > kStateVersion || bytes.size() < sizes[version - 1])
         return false;
 
     WrapperState decoded;
@@ -166,6 +173,10 @@ bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state)
         decoded.arpKey=bytes[offset++];
         decoded.arpLength=bytes[offset++];
         if(decoded.arpStyle>3 || decoded.arpKey>24 || decoded.arpLength>2)return false;
+    }
+    if (version >= 12) {
+        decoded.presetAttenuation = bytes[offset++];
+        if (decoded.presetAttenuation > 120) return false;
     }
     state = std::move(decoded);
     return true;

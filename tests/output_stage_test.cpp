@@ -21,6 +21,20 @@ int main()
         CHECK(outputDb<=-2.f);CHECK(stage.readings().clips==12);
         stage.prepare(rate,0);stage.process(1.1f,-1.2f);CHECK(stage.readings().clips==15);
         stage.beginBlock();stage.process(.1f,.2f);CHECK(stage.readings().clips==0);
+        // Calibration scales both channels after FX, including below the
+        // Master's minimum, and uses the normal ramp when changing presets.
+        stage.prepare(rate,-60.f,20);
+        x=stage.process(.5f,-.25f);
+        CHECK(std::abs(x[0]-.5f*std::pow(10.f,-62.f/20.f))<1.e-9f);
+        CHECK(x[1]==-.5f*x[0] && stage.readings().prePeak[0]==.5f);
+        stage.setDecibels(-60.f,0);
+        previous=x[0];
+        for(int i=0;i<static_cast<int>(rate*.02);++i){
+            x=stage.process(.5f,-.25f);
+            CHECK(x[0]>=previous && x[0]-previous<1.e-6f && x[1]==-.5f*x[0]);
+            previous=x[0];
+        }
+        CHECK(std::abs(previous-.0005f)<1.e-9f);
         // RMS is amplitude-correct and independent of block boundaries.
         OutputStage a,b;a.prepare(rate,0);b.prepare(rate,0);
         for(int i=0;i<static_cast<int>(rate);++i){const float sine=std::sin(static_cast<float>(i)*2.f*3.14159265f*1000.f/static_cast<float>(rate));a.process(sine,.5f*sine);if(i%17==0)b.beginBlock();b.process(sine,.5f*sine);}

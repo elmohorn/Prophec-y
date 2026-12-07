@@ -148,6 +148,7 @@ private:
     // patch_ is owned by the host/UI side. audioPatch_ is owned by the audio
     // thread so MIDI NRPN edits never race state save/load or the editor.
     p6::P6PatchState patch_;
+    std::uint8_t presetAttenuation_{}; // protected by patchLock_
     p6::P6PatchState audioPatch_;
     p6::P6Engine engine_;
     p6::MapperCalibration audioCalibration_{};

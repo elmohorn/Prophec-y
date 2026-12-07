@@ -3482,6 +3482,7 @@ function render(){
   row.innerHTML='<span class="code"></span><span class="name"></span><span class="kind"></span><button class="fav" aria-label="Toggle favorite">★</button>';
   row.querySelector('.code').textContent=code(p);
   row.querySelector('.name').textContent=p.name;
+  if(p.trimDb<0)row.title='Post-FX preset trim '+p.trimDb.toFixed(1)+' dB';
   row.querySelector('.kind').textContent=kind(p);
   const star=row.querySelector('.fav');star.classList.toggle('on',!!p.favorite);
   star.addEventListener('click',event=>{
