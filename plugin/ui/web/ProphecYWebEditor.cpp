@@ -77,6 +77,7 @@ ProphecYWebEditor::ProphecYWebEditor(P6AudioProcessor& p)
     addAndMakeVisible(browser_);
     setSize(1670,865);
     browser_.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
+    bindParameters();
     startTimerHz(20);
 }
 
@@ -126,6 +127,7 @@ void ProphecYWebEditor::handleResize(const juce::var& payload)
 {
     if(auto* object=payload.getDynamicObject()){
         const bool shown=static_cast<bool>(object->getProperty("character"));
+        characterVisible_=shown;
         const int desiredWidth=shown?1960:1670;
         const int requested = static_cast<int>(object->getProperty("height"));
         const int desiredHeight = juce::jlimit(865, 1400, requested);
@@ -249,20 +251,14 @@ void ProphecYWebEditor::emitSequenceState()
     lastSequenceRevision_=processor_.sequenceRevision();
 }
 
-void ProphecYWebEditor::timerCallback()
+void ProphecYWebEditor::bindParameters()
 {
-    if(!ready_ || !browser_.isShowing())return;
-    auto* object=new juce::DynamicObject;
-    bool changed=false;
+    // The processor owns a fixed parameter layout for the editor lifetime.
     auto append=[&](const juce::String& id){
         if(auto* p=processor_.parameters().getParameter(id)){
-            const float value=p->getValue();
-            auto it=lastValues_.find(id);
-            if(forceFullState_||it==lastValues_.end()||std::abs(it->second-value)>0.0001f){
-                object->setProperty(juce::Identifier(id),value);
-                lastValues_[id]=value;
-                changed=true;
-            }
+            for(const auto& binding:bindings_)
+                if(binding.parameter==p)return;
+            bindings_.push_back({juce::Identifier(id),p,0.f});
         }
     };
     for(int nrpn:kKnobNrpn)append(nrpnId(nrpn));
@@ -300,6 +296,20 @@ void ProphecYWebEditor::timerCallback()
     for (const auto* id : p6plugin::kTubeIDs) append(id);
     for (const auto& device : p6plugin::kCustomIDs)
         for (const auto* id : device) append(id);
+}
+
+void ProphecYWebEditor::timerCallback()
+{
+    if(!ready_ || !browser_.isShowing())return;
+    juce::DynamicObject::Ptr changes;
+    for(auto& binding:bindings_){
+        const float value=binding.parameter->getValue();
+        if(forceFullState_ || std::abs(binding.last-value)>0.0001f){
+            if(changes==nullptr)changes=new juce::DynamicObject;
+            changes->setProperty(binding.id,value);
+            binding.last=value;
+        }
+    }
     forceFullState_=false;
     const auto presetId=processor_.activePresetId();
     const auto presetName=processor_.activePresetName();
@@ -321,8 +331,7 @@ void ProphecYWebEditor::timerCallback()
         lastPresetName_=presetName;
     }
     if(lastSequenceRevision_!=processor_.sequenceRevision())emitSequenceState();
-    if(changed)browser_.emitEventIfBrowserIsVisible("prophecyHostState",juce::var(object));
-    else delete object;
+    if(changes!=nullptr)browser_.emitEventIfBrowserIsVisible("prophecyHostState",juce::var(changes.get()));
     const auto levels=processor_.consumeOutputReadings();
     auto* meter=new juce::DynamicObject;
     meter->setProperty("leftPeak",levels.peak[0]);
@@ -346,18 +355,27 @@ void ProphecYWebEditor::timerCallback()
     meter->setProperty("midiActivity",midiActivity.joinIntoString("\n"));
     meter->setProperty("playStep",processor_.arpPlaybackStep());
     meter->setProperty("sequenceStep",processor_.sequencePlaybackStep());
-    const auto c=processor_.characterTelemetry();
-    meter->setProperty("characterInput",c.inputRms);
-    meter->setProperty("characterChange",c.changeRms);
-    meter->setProperty("characterActive",c.active);
-    meter->setProperty("characterType",c.type);
-    meter->setProperty("characterSampleRate",processor_.getSampleRate());
-    meter->setProperty("rotaryHorn",c.device.values[0]);
-    meter->setProperty("rotaryDrum",c.device.values[1]);
-    juce::Array<juce::var> deviceValues, wetTrace;
-    for (const auto value : c.device.values) deviceValues.add(value);
-    for (const auto value : c.device.wet) wetTrace.add(value);
-    meter->setProperty("characterDevice", deviceValues);
-    meter->setProperty("characterWetTrace", wetTrace);
+    // Panel visibility only controls transport to the editor. The audio
+    // insert and the main meters keep running while the drawer is closed.
+    if(characterVisible_){
+        const auto c=processor_.characterTelemetry();
+        meter->setProperty("characterInput",c.inputRms);
+        meter->setProperty("characterChange",c.changeRms);
+        meter->setProperty("characterActive",c.active);
+        meter->setProperty("characterType",c.type);
+        meter->setProperty("characterSampleRate",processor_.getSampleRate());
+        if(c.type==6){
+            meter->setProperty("rotaryHorn",c.device.values[0]);
+            meter->setProperty("rotaryDrum",c.device.values[1]);
+        }
+        juce::Array<juce::var> deviceValues;
+        for(const auto value:c.device.values)deviceValues.add(value);
+        meter->setProperty("characterDevice",deviceValues);
+        if(c.type==5 && c.active){
+            juce::Array<juce::var> wetTrace;
+            for(const auto value:c.device.wet)wetTrace.add(value);
+            meter->setProperty("characterWetTrace",wetTrace);
+        }
+    }
     browser_.emitEventIfBrowserIsVisible("prophecyTelemetry",juce::var(meter));
 }

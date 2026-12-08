@@ -1329,12 +1329,13 @@ const settings={MIDI:$('#glass-midi'),MENU:$('#glass-menu')};
 const midiChannel=$('#glass-midi-channel'), quality=$('#glass-quality');
 for(let channel=1;channel<=16;++channel) midiChannel.add(new Option(String(channel),String(channel)));
 let activeQuality=0;
+function setText(el,text){if(el.textContent!==text)el.textContent=text;}
 function showQuality(){
   const requested=2**Number(quality.value);
-  $('#glass-active-quality').textContent=activeQuality
+  setText($('#glass-active-quality'),activeQuality
     ? (requested===activeQuality ? 'Active: '+activeQuality+'×'
        : 'Active: '+activeQuality+'× · '+requested+'× when the host restarts audio')
-    : requested+'× when audio starts';
+    : requested+'× when audio starts');
 }
 function setParameter(id,value){
   const bridge=window.ProphecYBridge;
@@ -1383,24 +1384,28 @@ host.enableLiveMeters=()=>{
   const title=root.querySelector('.led-heading span:last-child');
   if(title)title.textContent='LIVE OUTPUT';
 };
+const lastLedCounts=[-1,-1];
 host.setOutputTelemetry=(d)=>{
   const clips=Number(d?.clips)||0;
   const reset=$('#clip-reset');
-  reset.hidden=clips===0;
-  reset.textContent=[clips&3?'OUTPUT CLIP':'',clips&12?'PRE-MASTER CLIP':''].filter(Boolean).join(' · ');
+  if(reset.hidden!==(clips===0))reset.hidden=clips===0;
+  setText(reset,[clips&3?'OUTPUT CLIP':'',clips&12?'PRE-MASTER CLIP':''].filter(Boolean).join(' · '));
   const pre=[Number(d?.preMasterLeft)||0,Number(d?.preMasterRight)||0];
-  if(clips&12) reset.title='Clear clipping indicators · pre-master L/R '+pre.map(x=>x>0?(20*Math.log10(x)).toFixed(1)+' dBFS':'—').join(' / ');
-  else reset.title='Clear clipping indicators';
+  const title=clips&12?'Clear clipping indicators · pre-master L/R '+pre.map(x=>x>0?(20*Math.log10(x)).toFixed(1)+' dBFS':'—').join(' / '):'Clear clipping indicators';
+  if(reset.title!==title)reset.title=title;
   activeQuality=Number(d?.activeOversampling)||0;
   showQuality();
-  $('#glass-midi-activity').textContent=d?.midiActivity||'Waiting for MIDI activity';
+  setText($('#glass-midi-activity'),d?.midiActivity||'Waiting for MIDI activity');
   const levels=[Number(d?.leftPeak)||0,Number(d?.rightPeak)||0];
   const rms=[Number(d?.leftRms)||0,Number(d?.rightRms)||0];
   levels.forEach((level,j)=>{
     const db=Math.max(-60,20*Math.log10(Math.max(1e-6,level)));
     const count=Math.max(0,Math.min(22,Math.round((db+48)/48*22)));
-    [...ledRows[j].children].forEach((led,i)=>led.classList.toggle('on',i<count));
-    $(j?'#db-r':'#db-l').textContent=db.toFixed(1);
+    if(count!==lastLedCounts[j]){
+      [...ledRows[j].children].forEach((led,i)=>led.classList.toggle('on',i<count));
+      lastLedCounts[j]=count;
+    }
+    setText($(j?'#db-r':'#db-l'),db.toFixed(1));
     const rmsDb=Math.max(-40,Math.min(3,20*Math.log10(Math.max(1e-6,rms[j]))));
     $(j?'#needle-r':'#needle-l').style.transform='rotate('+(-44+(rmsDb+40)/43*88)+'deg)';
   });
@@ -2214,6 +2219,7 @@ ${opts.miniature ? `
 
       // Accepts plain arrays and typed arrays with normalized wet samples.
       setTrace(samples, {active = true, folding = 0} = {}) {
+        if ((!active || !(samples?.length > 1)) && !this.trace?.length && !this.folding) return;
         this.trace = active && samples?.length > 1 ? samples : [];
         this.folding = active ? clamp(Number(folding) || 0, 0, 1) : 0;
         this.paint();
@@ -2819,6 +2825,8 @@ function drawOrganicRotary(signal){
  lightTable(bassAngle+2.65,blueLight,blueFlash);
  const pixels=frame.data, strength=(.82+.18*signal);
  for(let i=0;i<pixels.length;i+=4){
+  // The optical map is fixed. Opaque black pixels stay black in every frame.
+  if(map[i+1]===0)continue;
   const direction=map[i],transmission=map[i+1]/255*strength,facet=map[i+2]/255;
   const red=redLight[direction]*transmission,blue=blueLight[direction]*transmission;
   const hot=redFlash[direction]*transmission*facet,ice=blueFlash[direction]*transmission*facet;
@@ -3093,7 +3101,9 @@ function drawOrganicRotary(signal){
   document.getElementById('character-panel').append(characterMeter);
   let characterVisualLast=performance.now();
   function updateCharacterVisual(data) {
-    if(document.hidden||document.getElementById('character-panel').classList.contains('is-hidden'))return;
+    if(document.hidden||data?.characterType==null||document.getElementById('character-panel').classList.contains('is-hidden'))return;
+    const warning=Number(data.characterType)===6 && Number(data.characterSampleRate)>384000;
+    if(rotaryWarning.hidden===warning)rotaryWarning.hidden=!warning;
     const card=document.querySelector('.character-fx.char-active'), win=card?.querySelector('.character-window');
     if(!win)return;
     const type=Number(data?.characterType);
@@ -3101,11 +3111,13 @@ function drawOrganicRotary(signal){
     const active=!!data?.characterActive && (!neonSelected || (type===5 && characterState.character_bypass<.5));
     const values=Array.isArray(data?.characterDevice)?data.characterDevice:[];
     const input=Math.max(0,Math.min(1,Number(data?.characterInput||0)*4));
+    win.style.setProperty('--audio-glow',String(data.characterActive?input:0));
     const conduction=clamp(Number(values[0])||0);
     const folding=clamp(Number(values[7])||0);
     const label=neonSelected?'FOLDING':type===2?'CONDUCTION':'SIGNAL';
     const amount=neonSelected?folding:type===2?conduction:input;
-    characterMeter.querySelector('span').textContent=label;
+    const caption=characterMeter.querySelector('span');
+    if(caption.textContent!==label)caption.textContent=label;
     characterMeter.querySelector('i').style.width=(active?amount*100:0)+'%';
     const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-characterVisualLast)/1000));characterVisualLast=now;
     win.classList.toggle('is-inactive',!active && !card.classList.contains('rotary'));
@@ -3125,6 +3137,13 @@ function drawOrganicRotary(signal){
       if(!map || (!moving && canvas.dataset.hasRotor))return;
       trebleAngle=moving?Number(data.rotaryHorn||0)*Math.PI*2:.7;
       bassAngle=moving?Number(data.rotaryDrum||0)*Math.PI*2:1.8;
+      const pose=trebleAngle+','+bassAngle+','+(moving?input:.4);
+      if(canvas._lastPose===pose)return;
+      canvas._lastPose=pose;
+      if(moving){
+        win.style.setProperty('--horn-angle',String(Number(data.rotaryHorn||0)*360)+'deg');
+        win.style.setProperty('--drum-angle',String(Number(data.rotaryDrum||0)*360)+'deg');
+      }
       fxCtx.clearRect(0,0,480,311);
       drawOrganicRotary(moving?input:.4);
       canvas.dataset.hasRotor='1';
@@ -3140,11 +3159,6 @@ function drawOrganicRotary(signal){
   }
   backend.addEventListener('prophecyTelemetry',data=>{
     updateCharacterVisual(data);
-    rotaryWarning.hidden=!(Number(data?.characterType)===6 && Number(data?.characterSampleRate)>384000);
-    const cwin=document.querySelector('.character-fx.char-active .character-window');
-    if(cwin){const lvl=data?.characterActive?Math.min(1,Number(data.characterInput||0)*4):0;cwin.style.setProperty('--audio-glow',String(lvl));}
-    const rotor=document.querySelector('.character-fx.rotary .character-window');
-    if(rotor&&Number(data?.characterType)===6){rotor.style.setProperty('--horn-angle',String(Number(data.rotaryHorn||0)*360)+'deg');rotor.style.setProperty('--drum-angle',String(Number(data.rotaryDrum||0)*360)+'deg');}
     window.prophecyGlass?.setOutputTelemetry?.(data);
     const step=Number(data?.sequenceStep??-1);
     window.__prophecySequencer?.setPlayhead(step);
@@ -3236,6 +3250,9 @@ function drawOrganicRotary(signal){
     lastSize=size;
     emit('prophecyResize',{character,height});
   };
+  // A host may keep the same bounds when the panel opens. Report the
+  // subscription change even when neither observed box changes size.
+  new MutationObserver(reportSize).observe(panel,{attributes:true,attributeFilter:['class']});
   const layoutObserver=new ResizeObserver(reportSize);
   layoutObserver.observe(document.body);
   layoutObserver.observe(document.querySelector('.chassis-shell'));

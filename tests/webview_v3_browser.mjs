@@ -457,6 +457,33 @@ try {
   await tick(true,.75);
   assert.ok(await pixels()!==lit);
   assert.equal(await rotor.evaluate(e=>Number(e.style.opacity)),1);
+  // Closing the panel stops visual work, including any in-flight full packet.
+  // Meter updates continue, and reopening must not send a bypass edit.
+  await page.evaluate(()=>{ window.__nativeEvents.length=0; });
+  await page.locator('#character-close').click();
+  assert.equal((await requested()).character,false);
+  const frozen=await pixels();
+  const hiddenWrites=await page.evaluate(()=>{
+    const observer=new MutationObserver(()=>{});
+    observer.observe(document.querySelector('#character-panel'),
+      {subtree:true,childList:true,attributes:true,characterData:true});
+    window.__nativeListeners.prophecyTelemetry({characterType:6,characterActive:true,
+      characterInput:.2,rotaryHorn:.85,rotaryDrum:.95});
+    window.__nativeListeners.prophecyTelemetry({leftPeak:.5,rightPeak:.25,clips:1});
+    const count=observer.takeRecords().length;
+    observer.disconnect();
+    return count;
+  });
+  assert.equal(hiddenWrites,0);
+  assert.equal(await pixels(),frozen);
+  assert.equal(await glass.locator('#db-l').textContent(),'-6.0');
+  assert.equal(await glass.locator('#clip-reset').textContent(),'OUTPUT CLIP');
+  await page.locator('#character-toggle').click();
+  assert.equal((await requested()).character,true);
+  await tick(true,.35);
+  assert.notEqual(await pixels(),frozen);
+  assert.equal(await page.evaluate(()=>window.__nativeEvents.some(e=>
+    e.name==='prophecyParameter' && e.payload.id==='character_bypass')),false);
   assert.deepEqual(errors,[]);
   console.log('PASS: hosted HTML, 6x64 sequence editing, Character single-device, presets and native bridge');
 } finally {

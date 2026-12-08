@@ -70,10 +70,14 @@
       if (device === 'tube') light.style.transitionDuration = '280ms';
       panels[index] = {card, light, coil:chamber.querySelector('.character-spring-coils')};
     }
+    const panel = document.getElementById('character-panel');
+    let previous = -1;
     backend.addEventListener('prophecyTelemetry', data => {
-      if (document.hidden) return;
+      if (document.hidden || panel.classList.contains('is-hidden') || data?.characterType == null) return;
+      const selected = data.characterActive ? data.characterType - 1 : -1;
       panels.forEach(({card,light,coil}, index) => {
-        const active = data.characterActive && data.characterType === index + 1 && card.classList.contains('char-active');
+        if (index !== selected && index !== previous) return;
+        const active = index === selected && card.classList.contains('char-active');
         const power = active ? Number(data.characterChange || 0) : 0;
         const taps = data.characterDevice || [];
         if (coil) {
@@ -85,6 +89,7 @@
         }
         light.style.opacity = String(Math.min(0.84, Math.sqrt(Math.max(0,power)) * 1.5));
       });
+      previous = selected;
     });
   }
   window.addEventListener('DOMContentLoaded', mount, {once:true});
