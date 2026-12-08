@@ -242,6 +242,18 @@ try {
     { id: 'user-1', name: 'USER BASS', category: 'Auto / Bass', bank: 'User', source: 'USER', favorite: false, bankNumber: 0, program: 2 }
   ]));
   assert.equal(await page.locator('#v3-preset-drawer').getAttribute('aria-hidden'), 'false');
+  // A restore may arrive after the catalog. A dirty update must preserve browsing.
+  await page.evaluate(() => window.__nativeListeners.prophecyPresetState({
+    id:'factory-2', name:'REAL ORGAN', index:1, total:3, dirty:true
+  }));
+  assert.equal(await page.locator('#g-list .selected .name').textContent(), 'REAL ORGAN');
+  assert.equal(await page.locator('prophecy-glass-panel #preset-name').textContent(), 'REAL ORGAN *');
+  await page.locator('#g-list .grow').first().click();
+  await page.evaluate(() => window.__nativeListeners.prophecyPresetState({
+    id:'factory-2', name:'REAL ORGAN', index:1, total:3, dirty:false
+  }));
+  assert.equal(await page.locator('#g-list .selected .name').textContent(), 'REAL BRASS');
+  assert.equal(await page.locator('prophecy-glass-panel #preset-name').textContent(), 'REAL ORGAN');
   const glassPlane = await page.evaluate(() => {
     const chassis=document.querySelector('.synth-chassis');
     const hardware=document.querySelector('prophecy-glass-panel').shadowRoot.querySelector('.hardware');

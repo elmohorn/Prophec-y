@@ -109,6 +109,26 @@ int main()
     P6_CHECK(!p6plugin::decodeState(broken, b));
     P6_CHECK(!p6plugin::decodeState(std::span<const std::uint8_t>(bytes.data(), bytes.size() - 1), b));
 
+    // Both sound versions remain readable without interpreting the DAW trailer.
+    for (int trim : {0, 35}) {
+        p6plugin::WrapperState original;
+        original.presetAttenuation = static_cast<std::uint8_t>(trim);
+        const auto baseline = p6plugin::encodeState(original);
+        original.patch.rawPayload[1023] = 213;
+        const auto sound = p6plugin::encodeState(original);
+        auto session = sound;
+        const std::string name = "Org\xc3\xa1nico";
+        p6plugin::appendSessionPreset(session, {"user-2", name, baseline});
+        const auto meta = p6plugin::readSessionPreset(session);
+        P6_CHECK(meta && meta->id == "user-2" && meta->name == name && meta->baseline == baseline);
+        P6_CHECK(p6plugin::decodeState(session, b) && p6plugin::encodeState(b) == sound);
+        for (std::size_t n=0; n<session.size(); ++n)
+            P6_CHECK(!p6plugin::readSessionPreset({session.data(),n}));
+        session[sound.size()+10] ^= 1;
+        P6_CHECK(!p6plugin::readSessionPreset(session));
+        P6_CHECK(p6plugin::decodeState(session,b) && p6plugin::encodeState(b) == sound);
+    }
+
     std::cout << "p6 wrapper state/layout v0.16 tests passed\n";
     return 0;
 }

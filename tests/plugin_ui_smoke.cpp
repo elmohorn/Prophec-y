@@ -64,9 +64,12 @@ static int presetLibraryChecks(const juce::File& captureFolder)
             juce::String error;
             CHECK(synth.loadSysex(dump,error));
             CHECK(synth.presetSnapshot().presetAttenuation==0);
+            CHECK(synth.activePresetId().isEmpty());
             synth.setStateInformation(session.getData(),static_cast<int>(session.getSize()));
             CHECK(synth.presetSnapshot().presetAttenuation==expected);
             CHECK(synth.exportEditBuffer()==dump);
+            CHECK(synth.matchesPreset(entry.id,entry.state));
+            CHECK(synth.activePresetName()==entry.name && !synth.presetDirty());
             synth.loadMusicalPreset(factory,"factory-init","Init P6 Core");
             CHECK(synth.presetSnapshot().presetAttenuation==0);
         }

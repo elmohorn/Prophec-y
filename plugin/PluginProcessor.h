@@ -67,6 +67,7 @@ public:
     void loadMusicalPreset(const p6plugin::WrapperState&,const juce::String& id,const juce::String& name);
     void adoptPreset(const juce::String& id,const juce::String& name,const p6plugin::WrapperState* baseline=nullptr);
     bool presetDirty();
+    bool matchesPreset(const juce::String& id, const p6plugin::WrapperState& source) const;
     juce::String activePresetId() const;
     juce::String activePresetName() const;
     juce::AudioProcessorValueTreeState& parameters() noexcept { return apvts_; }
@@ -187,6 +188,7 @@ private:
     p6::P6PerformanceScheduler scheduler_ { engine_ };
     p6::P6MidiRouter midiRouter_{};
     juce::AudioProcessorValueTreeState apvts_;
+    std::vector<std::uint8_t> captureSound();
     mutable juce::CriticalSection presetIdentityLock_; // host/UI only, never audio
     std::vector<std::uint8_t> presetBaseline_;
     juce::String activePresetId_,activePresetName_;

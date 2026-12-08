@@ -34,6 +34,9 @@ private:
     juce::WebBrowserComponent browser_;
     std::unique_ptr<p6plugin::PresetLibrary> presetLibrary_;
     std::unique_ptr<PresetBrowser> presetManager_;
+    juce::String linkedPresetId() const;
+    int presetTicks_{};
+    bool lastDirty_{};
     juce::String lastPresetId_, lastPresetName_;
     bool ready_{false};
     bool forceFullState_{true};

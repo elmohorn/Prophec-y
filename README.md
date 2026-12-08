@@ -2,11 +2,13 @@
 
 [Qué falta para cerrar 0.20](docs/V0_20_CLOSEOUT.md). Incluye el VST3 de referencia, las mediciones y la planilla de pruebas en DAW.
 
-## Desarrollo en main · 7 de diciembre de 2026
+## Desarrollo en main · 8 de diciembre de 2026
 
 La versión v0.20 en desarrollo integra el motor C++, el editor WebView, el secuenciador de seis pistas y las seis voces de Character FX. El arpegiador incluye Original, Flow, Pulse y Noir. Los presets sin ajuste de salida siguen guardándose en formato v11. Brainscanners y Bat Cavern SH incluyen una [calibración de nivel](docs/measurements/factory_headroom/README.md) al cargarlos desde la biblioteca. Los proyectos anteriores mantienen su volumen al abrirse. Para adoptar el ajuste, vuelve a cargar el preset después de guardar tus ediciones. Las sesiones y copias de usuario que incluyen esta calibración requieren el formato v12. Conserva una copia si necesitas volver a una versión anterior del plugin.
 
 La [bitácora](docs/ESTADO_RAMA_SONIDO_Y_CHARACTER.md) reúne las decisiones, mediciones y pruebas pendientes. Consulta también el [fraseo del arpegiador](docs/measurements/arp_phrase/README.md). La rama `archive/main-2026-12-06` conserva el antiguo main en `51db7a3`.
+
+Al reabrir un proyecto guardado con esta versión, el editor recupera el nombre del preset y muestra un asterisco si hay cambios respecto del original. Si la entrada desapareció o cambió de sonido, se conserva el audio del proyecto y puedes usar Save As. Las sesiones antiguas sin identificador se abren sin selección de biblioteca.
 
 ## VST3 de Windows
 

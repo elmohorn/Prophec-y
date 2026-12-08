@@ -1,5 +1,13 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Restauración de presets · 8 de diciembre de 2026
+
+La sesión del DAW conserva el ID, el nombre UTF-8 y la referencia musical completa para detectar ediciones incluso después de volver al valor original. El asterisco indica diferencias con el preset, aunque el proyecto esté guardado. Master, canal MIDI y Auto Level siguen siendo globales. El editor solo vincula una entrada si coinciden ID y referencia musical. Si falta o cambió, Save abre Save As. Importar SysEx desvincula la selección anterior.
+
+El bloque opcional PID versión 1 sigue al sonido v11/v12 e incluye longitudes y suma de comprobación. Los lectores anteriores que admiten ese sonido ignoran el bloque adicional y lo pierden al volver a guardar. Los bancos y SysEx conservan su formato. Si faltan los metadatos o fallan las comprobaciones, se usa el sonido válido del proyecto como referencia sin inferir el ID por nombre. No se lee la biblioteca en el hilo de audio.
+
+Pruebas locales aprobadas de estado, migraciones históricas, bancos, arpegiador y contrato WebView. Se añadieron regresiones para el procesador JUCE y Chromium en CI. Falta la prueba en DAW con un proyecto real.
+
 ## Revisión de cierre · 8 de diciembre de 2026
 
 Ambas CI pasaron en `527790c`. El [plan de cierre de 0.20](V0_20_CLOSEOUT.md) propone recuperar la identidad del preset al reabrir una sesión como siguiente cambio y reúne las pruebas pendientes.

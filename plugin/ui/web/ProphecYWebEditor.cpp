@@ -40,6 +40,7 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
             // Refresh only on an explicit UI request, never from the audio thread.
             juce::Result result=juce::Result::ok();
             if(presetLibrary_)result=presetLibrary_->scan();
+            forceFullState_=true;
             emitPresetCatalog();
             if(result.failed()){
                 auto* error=new juce::DynamicObject;
@@ -143,7 +144,7 @@ void ProphecYWebEditor::handlePresetNavigate(const juce::var& payload)
     if (entries.empty()) return;
     const int delta=property(payload,"delta").getIntValue();
     if (delta==0) return;
-    const auto current=processor_.activePresetId();
+    const auto current=linkedPresetId();
     int index=-1;
     for (int i=0;i<static_cast<int>(entries.size());++i)
         if (entries[static_cast<std::size_t>(i)].id==current){index=i;break;}
@@ -298,6 +299,15 @@ void ProphecYWebEditor::bindParameters()
         for (const auto* id : device) append(id);
 }
 
+juce::String ProphecYWebEditor::linkedPresetId() const
+{
+    if (presetLibrary_)
+        if (const auto* entry = presetLibrary_->find(processor_.activePresetId());
+            entry && processor_.matchesPreset(entry->id, entry->state))
+            return entry->id;
+    return {};
+}
+
 void ProphecYWebEditor::timerCallback()
 {
     if(!ready_ || !browser_.isShowing())return;
@@ -310,26 +320,34 @@ void ProphecYWebEditor::timerCallback()
             binding.last=value;
         }
     }
-    forceFullState_=false;
-    const auto presetId=processor_.activePresetId();
-    const auto presetName=processor_.activePresetName();
-    if(presetId!=lastPresetId_||presetName!=lastPresetName_){
-        auto* state=new juce::DynamicObject;
-        state->setProperty("name",presetName);
-        state->setProperty("id",presetId);
-        int index=-1,total=0;
-        if(presetLibrary_){
-            const auto& entries=presetLibrary_->entries();
-            total=static_cast<int>(entries.size());
-            for(int i=0;i<total;++i)
-                if(entries[static_cast<std::size_t>(i)].id==presetId){index=i;break;}
+    // Compare the musical snapshot at most four times per second while idle.
+    // A host restore or catalog refresh must also work with an already open editor.
+    if (forceFullState_ || lastSequenceRevision_!=processor_.sequenceRevision() || --presetTicks_<=0) {
+        presetTicks_=5;
+        const auto presetId=linkedPresetId();
+        const auto presetName=processor_.activePresetName();
+        const bool dirty=processor_.presetDirty();
+        if(forceFullState_||presetId!=lastPresetId_||presetName!=lastPresetName_||dirty!=lastDirty_){
+            auto* state=new juce::DynamicObject;
+            state->setProperty("name",presetName);
+            state->setProperty("dirty",dirty);
+            state->setProperty("id",presetId);
+            int index=-1,total=0;
+            if(presetLibrary_){
+                const auto& entries=presetLibrary_->entries();
+                total=static_cast<int>(entries.size());
+                for(int i=0;i<total;++i)
+                    if(entries[static_cast<std::size_t>(i)].id==presetId){index=i;break;}
+            }
+            state->setProperty("index",index);
+            state->setProperty("total",total);
+            browser_.emitEventIfBrowserIsVisible("prophecyPresetState",juce::var(state));
+            lastPresetId_=presetId;
+            lastPresetName_=presetName;
+            lastDirty_=dirty;
         }
-        state->setProperty("index",index);
-        state->setProperty("total",total);
-        browser_.emitEventIfBrowserIsVisible("prophecyPresetState",juce::var(state));
-        lastPresetId_=presetId;
-        lastPresetName_=presetName;
     }
+    forceFullState_=false;
     if(lastSequenceRevision_!=processor_.sequenceRevision())emitSequenceState();
     if(changes!=nullptr)browser_.emitEventIfBrowserIsVisible("prophecyHostState",juce::var(changes.get()));
     const auto levels=processor_.consumeOutputReadings();

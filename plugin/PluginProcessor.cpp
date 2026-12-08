@@ -821,7 +821,7 @@ void P6AudioProcessor::changeProgramName (int, const juce::String& newName)
     }
 }
 
-void P6AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+std::vector<std::uint8_t> P6AudioProcessor::captureSound()
 {
     const std::lock_guard<std::recursive_mutex> stateReadLock(stateWriterMutex_);
     // State save may occur before the message-thread mirror callback. Flush any
@@ -888,7 +888,18 @@ void P6AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.arpCharacterMask=0;
     for(std::size_t i=0;i<arpSteps_.size();++i)
         if(arpSteps_[i]->load()>=.5f)state.arpCharacterMask=static_cast<std::uint8_t>(state.arpCharacterMask|(1u<<i));
-    const auto bytes = p6plugin::encodeState (state);
+    return p6plugin::encodeState(state);
+}
+
+void P6AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    const std::lock_guard<std::recursive_mutex> writer(stateWriterMutex_);
+    auto bytes = captureSound();
+    {
+        const juce::ScopedLock lock(presetIdentityLock_);
+        p6plugin::appendSessionPreset(bytes, {activePresetId_.toStdString(),
+                                            activePresetName_.toStdString(), presetBaseline_});
+    }
     destData.replaceAll (bytes.data(), bytes.size());
 }
 
@@ -898,10 +909,10 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
         return;
 
     p6plugin::WrapperState state;
-    if (! p6plugin::decodeState (
-            std::span<const std::uint8_t> (static_cast<const std::uint8_t*> (data),
-                                           static_cast<std::size_t> (sizeInBytes)), state))
-        return;
+    const std::span<const std::uint8_t> bytes(static_cast<const std::uint8_t*>(data),
+                                              static_cast<std::size_t>(sizeInBytes));
+    if (!p6plugin::decodeState(bytes, state)) return;
+    auto preset = p6plugin::readSessionPreset(bytes);
 
     StateUpdateGuard update(*this);
     clearPendingNrpn();
@@ -960,7 +971,17 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 
     fullPatchLoadPending_.store (true, std::memory_order_release);
     sequenceRevision_.fetch_add(1,std::memory_order_release);
-    adoptPreset({},getProgramName(0));
+    const auto validText = [](const std::string& s) {
+        return juce::CharPointer_UTF8::isValidString(s.c_str(), static_cast<int>(s.size() + 1));
+    };
+    if (preset && validText(preset->id) && validText(preset->name)) {
+        const juce::ScopedLock lock(presetIdentityLock_);
+        activePresetId_ = juce::String::fromUTF8(preset->id.c_str());
+        activePresetName_ = juce::String::fromUTF8(preset->name.c_str());
+        presetBaseline_ = std::move(preset->baseline);
+    } else {
+        adoptPreset({}, getProgramName(0));
+    }
 }
 
 p6::P6Sequence P6AudioProcessor::sequenceSnapshot()
@@ -996,8 +1017,9 @@ bool P6AudioProcessor::editSequenceCell(int track,int step,int note,int velocity
 
 p6plugin::WrapperState P6AudioProcessor::presetSnapshot()
 {
-    juce::MemoryBlock bytes;getStateInformation(bytes);p6plugin::WrapperState state;
-    p6plugin::decodeState({static_cast<const std::uint8_t*>(bytes.getData()),bytes.getSize()},state);return state;
+    p6plugin::WrapperState state;
+    p6plugin::decodeState(captureSound(), state);
+    return state;
 }
 p6plugin::WrapperState P6AudioProcessor::factoryInitPreset()
 {
@@ -1009,11 +1031,19 @@ p6plugin::WrapperState P6AudioProcessor::factoryInitPreset()
 }
 void P6AudioProcessor::adoptPreset(const juce::String& id,const juce::String& name,const p6plugin::WrapperState* baseline)
 {
+    const std::lock_guard<std::recursive_mutex> writer(stateWriterMutex_);
     const auto bytes=p6plugin::musicalPresetBytes(baseline?*baseline:presetSnapshot());
     const juce::ScopedLock lock(presetIdentityLock_);presetBaseline_=bytes;activePresetId_=id;activePresetName_=name;
 }
+bool P6AudioProcessor::matchesPreset(const juce::String& id, const p6plugin::WrapperState& source) const
+{
+    const auto bytes = p6plugin::musicalPresetBytes(source);
+    const juce::ScopedLock lock(presetIdentityLock_);
+    return id.isNotEmpty() && id == activePresetId_ && bytes == presetBaseline_;
+}
 bool P6AudioProcessor::presetDirty()
 {
+    const std::lock_guard<std::recursive_mutex> writer(stateWriterMutex_);
     const auto bytes=p6plugin::musicalPresetBytes(presetSnapshot());
     const juce::ScopedLock lock(presetIdentityLock_);return bytes!=presetBaseline_;
 }
@@ -1021,6 +1051,7 @@ juce::String P6AudioProcessor::activePresetId() const {const juce::ScopedLock lo
 juce::String P6AudioProcessor::activePresetName() const {const juce::ScopedLock lock(presetIdentityLock_);return activePresetName_;}
 void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,const juce::String& id,const juce::String& name)
 {
+    const std::lock_guard<std::recursive_mutex> writer(stateWriterMutex_);
     auto current=presetSnapshot();
     const bool autoLevel=current.character.autoLevel;
     current.patch=source.patch;current.sequenceControls=source.sequenceControls;
@@ -1034,7 +1065,10 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     current.arpTension=source.arpTension;
     current.arpCharacterMask=source.arpCharacterMask;current.arpCharacterRhythm=source.arpCharacterRhythm;current.arpCharacterMotion=source.arpCharacterMotion;
     current.arpVariationSeed=source.arpVariationSeed;
-    const auto bytes=p6plugin::encodeState(current);setStateInformation(bytes.data(),static_cast<int>(bytes.size()));adoptPreset(id,name,&source);
+    auto bytes = p6plugin::encodeState(current);
+    p6plugin::appendSessionPreset(bytes, {id.toStdString(), name.toStdString(),
+                                        p6plugin::musicalPresetBytes(source)});
+    setStateInformation(bytes.data(), static_cast<int>(bytes.size()));
 }
 
 bool P6AudioProcessor::loadSysex (std::span<const std::uint8_t> bytes, juce::String& error)
@@ -1067,6 +1101,7 @@ bool P6AudioProcessor::loadSysex (std::span<const std::uint8_t> bytes, juce::Str
     if(auto* parameter=apvts_.getParameter(p6plugin::kArpCharacterEnabledID))
         parameter->setValueNotifyingHost(0.f);
     fullPatchLoadPending_.store (true, std::memory_order_release);
+    adoptPreset({}, getProgramName(0));
     error.clear();
     return true;
 }

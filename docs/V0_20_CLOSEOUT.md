@@ -2,6 +2,8 @@
 
 Revisión del 8 de diciembre de 2026 sobre [main en 527790c](https://github.com/elmohorn/Prophec-y/commit/527790cce8f5a85a58a265d094f23cd904a9ef1f). **Apto para probar en el DAW. Sigue en desarrollo.** Esta revisión ordena la evidencia existente y propone cómo cerrar el hito. No se repitieron las mediciones ni se publicó una versión estable.
 
+**Actualización posterior a la revisión.** Se implementó el punto 1 de restauración para las sesiones nuevas. Ver [compatibilidad y pruebas](ESTADO_RAMA_SONIDO_Y_CHARACTER.md). El binario de referencia de abajo es anterior al cambio. Para validar la restauración usa una compilación posterior que lo incluya. El siguiente pendiente de desarrollo es la auditoría de controles.
+
 ## Qué probar
 
 El [VST3 Windows con WebView2](https://github.com/elmohorn/Prophec-y/actions/runs/47987207124/artifacts/16135688905) corresponde a esa revisión. Para instalarlo, sigue el [README](../README.md). Actions informa el SHA-256 del ZIP `a69af239f00c78501ec93b645ebb4a765311073764d509d7b985998698d5fb95` y vencimiento el 8 de marzo de 2027. Si caduca, registra el nuevo paquete y su hash.

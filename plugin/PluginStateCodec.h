@@ -7,6 +7,8 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace p6plugin {
@@ -47,6 +49,15 @@ inline constexpr const char* kMidiInputChannelID = "wrapper_midi_input_channel";
 
 std::vector<std::uint8_t> encodeState(const WrapperState& state);
 bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state);
+
+// Optional DAW-only trailer. The sound prefix remains readable by older
+// decoders and library programs never include session metadata.
+struct SessionPreset {
+    std::string id, name;
+    std::vector<std::uint8_t> baseline;
+};
+void appendSessionPreset(std::vector<std::uint8_t>& sound, const SessionPreset&);
+std::optional<SessionPreset> readSessionPreset(std::span<const std::uint8_t> session);
 
 } // namespace p6plugin
 

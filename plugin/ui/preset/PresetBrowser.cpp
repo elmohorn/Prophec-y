@@ -127,7 +127,11 @@ void PresetBrowser::rebuildRows()
     for(const auto* p:matches)rows_.push_back(p->id);
     title_.setText("PRESETS / LOCAL LIBRARY  ("+juce::String(rows_.size())+")",juce::dontSendNotification);
     list_.deselectAllRows();list_.updateContent();for(std::size_t i=0;i<rows_.size();++i)if(rows_[i]==oldId)list_.selectRow(static_cast<int>(i));
-    if(list_.getSelectedRow()<0)for(std::size_t i=0;i<rows_.size();++i)if(rows_[i]==processor_.activePresetId())list_.selectRow(static_cast<int>(i));
+    if(list_.getSelectedRow()<0)
+        if(const auto* active=library_.find(processor_.activePresetId());
+           active && processor_.matchesPreset(active->id,active->state))
+            for(std::size_t i=0;i<rows_.size();++i)
+                if(rows_[i]==active->id)list_.selectRow(static_cast<int>(i));
     selectedRowsChanged(list_.getSelectedRow());list_.repaint();
 }
 const p6plugin::PresetEntry* PresetBrowser::selected() const {const int row=list_.getSelectedRow();return row>=0&&row<static_cast<int>(rows_.size())?library_.find(rows_[static_cast<std::size_t>(row)]):nullptr;}
@@ -163,7 +167,7 @@ void PresetBrowser::loadSelected()
 void PresetBrowser::save(bool asNew)
 {
     const auto* active=library_.find(processor_.activePresetId());
-    if(asNew||!active||active->source!=p6plugin::PresetSource::User){saveAsDialog();return;}
+    if(asNew||!active||active->source!=p6plugin::PresetSource::User||!processor_.matchesPreset(active->id,active->state)){saveAsDialog();return;}
     const auto id=active->id,name=active->name;juce::String saved;
     const auto snapshot=processor_.presetSnapshot();const auto result=library_.saveUser(id,snapshot,name,active->category,active->bank,active->program,saved);
     if(result.wasOk())processor_.adoptPreset(saved,name,&snapshot);report(result,"Saved "+name);rebuildRows();refreshCurrent();
@@ -197,6 +201,7 @@ void PresetBrowser::exportFile(bool bank)
     if(bank){const auto* p=selected();if(!p)return;bytes=library_.exportBank(p->bankKey);title="Export "+p->bankLabel+" (saved entries; current edits excluded)";}
     else {
         const auto state=processor_.presetSnapshot();const auto* active=library_.find(processor_.activePresetId());
+        if(active&&!processor_.matchesPreset(active->id,active->state))active=nullptr;
         if(active&&active->state.patch.rawPayload==state.patch.rawPayload)bytes=p6plugin::PresetLibrary::exportProgram(*active);
         else {p6plugin::PresetEntry current;current.state=state;current.bank=active?active->bank:state.patch.bank;current.program=active?active->program:state.patch.program;bytes=p6plugin::PresetLibrary::exportProgram(current);}title="Export current Prophet program (.syx)";
     }

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <functional>
 #include <vector>
 #include <thread>
@@ -31,10 +32,51 @@ struct Watchdog {
     std::thread thread{[this]{for(int i=0;i<800;++i){if(done.load(std::memory_order_acquire))return;std::this_thread::sleep_for(std::chrono::milliseconds(50));}std::cerr<<"restore probe timed out\n";std::_Exit(124);}};
     ~Watchdog(){done.store(true,std::memory_order_release);thread.join();}
 };
+static int checkSessionIdentity()
+{
+    auto first = std::make_unique<P6AudioProcessor>();
+    auto second = std::make_unique<P6AudioProcessor>();
+    auto& processor = *first;
+    auto& reference = *second;
+    // No library access is needed, even if the original user entry has gone.
+    // Use the same display name for two IDs and restore into another instance.
+    for (int trim : {0, 35}) {
+        auto source = processor.presetSnapshot();
+        source.presetAttenuation = static_cast<std::uint8_t>(trim);
+        processor.loadMusicalPreset(source, "user-a", "Duplicate");
+        reference.loadMusicalPreset(source, "user-b", "Duplicate");
+        juce::MemoryBlock session;
+        processor.getStateInformation(session);
+        auto reopen = [&] { reference.setStateInformation(session.getData(), static_cast<int>(session.getSize())); };
+        reopen();
+        if (reference.activePresetName() != "Duplicate" || reference.presetDirty() ||
+            !reference.matchesPreset("user-a", source) || reference.matchesPreset("user-b", source)) return 21;
+        const auto oldValue = processor.parameters().getParameter(p6plugin::kTubeIDs[0])->getValue();
+        processor.parameters().getParameter(p6plugin::kTubeIDs[0])->setValueNotifyingHost(oldValue > .5f ? 0.f : 1.f);
+        processor.getStateInformation(session);
+        reopen();
+        auto changed = reference.presetSnapshot();
+        if (!reference.presetDirty() || reference.matchesPreset("user-a", changed) ||
+            !reference.matchesPreset("user-a", source) ||
+            p6plugin::encodeState(changed) != p6plugin::encodeState(processor.presetSnapshot())) return 22;
+        reference.parameters().getParameter(p6plugin::kTubeIDs[0])->setValueNotifyingHost(oldValue);
+        if (reference.presetDirty()) return 23;
+        const auto legacy = p6plugin::encodeState(source);
+        reference.setStateInformation(legacy.data(), static_cast<int>(legacy.size()));
+        if (reference.activePresetId().isNotEmpty() || reference.presetDirty()) return 24;
+    }
+    return 0;
+}
+
 int main()
 {
     Watchdog watchdog;
-    juce::ScopedJuceInitialiser_GUI gui;P6AudioProcessor processor,reference;processor.prepareToPlay(48000,128);reference.prepareToPlay(48000,128);
+    juce::ScopedJuceInitialiser_GUI gui;
+    if (const int result = checkSessionIdentity()) {
+        std::cerr << "Session identity regression " << result << std::endl;
+        return result;
+    }
+    P6AudioProcessor processor,reference;processor.prepareToPlay(48000,128);reference.prepareToPlay(48000,128);
     auto state=processor.presetSnapshot();state.character.type=4;state.masterOutputDb=-42.f;state.extras[6]=1;
     const auto bytes=p6plugin::encodeState(state);
     auto* selector=processor.parameters().getParameter(p6plugin::kMasterOutputID);

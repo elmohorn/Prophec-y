@@ -182,5 +182,62 @@ bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state)
     return true;
 }
 
+namespace {
+constexpr std::array<std::uint8_t, 4> presetTag{'P','I','D',1};
+constexpr std::size_t maxText = 4096;
+
+// Detect accidental damage to either the sound or its associated reference.
+std::uint32_t checksum(std::span<const std::uint8_t> bytes)
+{
+    std::uint32_t hash = 2166136261u;
+    for (auto byte : bytes) hash = (hash ^ byte) * 16777619u;
+    return hash;
+}
+}
+
+void appendSessionPreset(std::vector<std::uint8_t>& sound, const SessionPreset& preset)
+{
+    if (preset.id.size() > maxText || preset.name.size() > maxText ||
+        preset.baseline.empty() || preset.baseline.size() > kEncodedStateBytes) return;
+    sound.insert(sound.end(), presetTag.begin(), presetTag.end());
+    for (auto size : {preset.id.size(), preset.name.size(), preset.baseline.size()})
+        putU16(sound, static_cast<std::uint16_t>(size));
+    sound.insert(sound.end(), preset.id.begin(), preset.id.end());
+    sound.insert(sound.end(), preset.name.begin(), preset.name.end());
+    sound.insert(sound.end(), preset.baseline.begin(), preset.baseline.end());
+    const auto hash = checksum(sound);
+    putU16(sound, static_cast<std::uint16_t>(hash));
+    putU16(sound, static_cast<std::uint16_t>(hash >> 16));
+}
+
+std::optional<SessionPreset> readSessionPreset(std::span<const std::uint8_t> session)
+{
+    // Called after decodeState. Old sessions and damaged trailers fall back
+    // to an unlinked snapshot without sacrificing the independently valid sound.
+    if (session.size() < 6) return {};
+    std::size_t pos = 4;
+    const auto version = getU16(session, pos);
+    if (version != 11 && version != 12) return {};
+    pos = version == 11 ? kV11StateBytes : kEncodedStateBytes;
+    if (session.size() < pos + presetTag.size() + 6 + 4 ||
+        !std::equal(presetTag.begin(), presetTag.end(), session.begin() + pos)) return {};
+    pos += presetTag.size();
+    const auto idSize = getU16(session, pos);
+    const auto nameSize = getU16(session, pos);
+    const auto baseSize = getU16(session, pos);
+    if (idSize > maxText || nameSize > maxText || baseSize > kEncodedStateBytes ||
+        session.size() != pos + idSize + nameSize + baseSize + 4) return {};
+    auto end = session.size() - 4;
+    const auto hash = checksum(session.first(end));
+    if (getU16(session, end) != (hash & 0xffffu) || getU16(session, end) != (hash >> 16)) return {};
+    const auto* text = reinterpret_cast<const char*>(session.data() + pos);
+    if (std::find(text, text + idSize + nameSize, '\0') != text + idSize + nameSize) return {};
+    const auto base = session.subspan(pos + idSize + nameSize, baseSize);
+    WrapperState checked;
+    if (!decodeState(base, checked)) return {};
+    return SessionPreset{std::string(text, idSize), std::string(text + idSize, nameSize),
+                         std::vector<std::uint8_t>(base.begin(), base.end())};
+}
+
 } // namespace p6plugin
 
