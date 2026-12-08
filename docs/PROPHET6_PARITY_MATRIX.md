@@ -1,5 +1,7 @@
 # Prophet-6 parity matrix and master development plan
 
+The tables retain historical snapshots. See the [0.20 readiness review](V0_20_CLOSEOUT.md) for current implementation evidence and outstanding checks.
+
 This is the **master scope document** for Prophec-y. The project goal is a stable Windows/Linux VST3 whose musical behavior and sound approach the Sequential Prophet-6 as closely as clean-room evidence allows, while preserving the hardware program/state contract and refusing to invent unknown firmware semantics.
 
 ## Status legend
@@ -245,9 +247,9 @@ Closeout: [V0_19_CLOSEOUT.md](V0_19_CLOSEOUT.md), with [final cutoff/envelope re
 
 **Engineering closeout adopted for the requested transition to UI:** freeze the tested sound/state contract, record rejected candidates and unidentifiable laws, complete the final cutoff/envelope investigation and regression/CPU snapshots, and pass Windows/Linux VST3, pluginval10, sanitizers and analysis gates. This is an explicit bounded research checkpoint, not a full acoustic-parity certification. Calibration rows with v0.19 targets above remain evidence/backlog records where their remaining-proof column is unresolved; see the closeout ledger.
 
-## v0.20 — Custom UI and preset workflow — **PLANNING**
+## v0.20 — Custom UI and preset workflow — **IN PROGRESS**
 
-See [V0_20_UI_PLAN.md](V0_20_UI_PLAN.md). Proposed hybrid visual direction is awaiting user design review; no bespoke editor is implemented yet.
+The WebView editor, browser, sequence editor and reactive Character visuals are integrated on main. Track acceptance in the [closeout review](V0_20_CLOSEOUT.md). Original [UI plan](V0_20_UI_PLAN.md) scope follows.
 
 - Bespoke editor and final visual language.
 - Preset/bank browser and SysEx import/export.
@@ -272,5 +274,5 @@ See [V0_20_UI_PLAN.md](V0_20_UI_PLAN.md). Proposed hybrid visual direction is aw
 
 There is one active milestone at a time. Work only enters it when it closes an assigned matrix row or fixes a release-blocking regression. Everything else remains backlog.
 
-**Active milestone after v0.19 engineering closeout: v0.20 — Custom UI and preset workflow (planning).**
+**Active milestone after v0.19 engineering closeout: v0.20 — Custom UI and preset workflow (in progress).**
 

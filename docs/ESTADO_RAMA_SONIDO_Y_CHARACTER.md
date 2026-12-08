@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Revisión de cierre · 8 de diciembre de 2026
+
+Ambas CI pasaron en `527790c`. El [plan de cierre de 0.20](V0_20_CLOSEOUT.md) propone recuperar la identidad del preset al reabrir una sesión como siguiente cambio y reúne las pruebas pendientes.
+
 ## Rendimiento de WebView · 8 de diciembre de 2026
 
 La CI de sobremuestreo pasó en `eaa68a2`. La [auditoría del editor](measurements/webview/README.md) mide los seis efectos y el panel cerrado. Se redujeron los datos del puente y las actualizaciones repetidas. Los 24 fotogramas de prueba de Neon y Rotary coinciden con la referencia. Queda perfilar pintura y GPU de Neon, medir varias instancias en el DAW y verificar la carga con WebView2 abierto. El rendimiento de audio con modulación intensa a 96 kHz sigue siendo un pendiente independiente.

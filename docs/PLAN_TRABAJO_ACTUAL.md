@@ -1,5 +1,7 @@
 # Plan de trabajo de Prophec-Y
 
+Para el orden de trabajo actual consulta el [cierre de 0.20](V0_20_CLOSEOUT.md). El plan anterior se conserva como antecedente.
+
 Desde el 6 de diciembre de 2026, consultar la [bitácora de main](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) para los avances, las pruebas y los pendientes actuales.
 
 ## Plan histórico del 11 de noviembre de 2026

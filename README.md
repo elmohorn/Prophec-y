@@ -1,5 +1,7 @@
 # Prophec-Y
 
+[Qué falta para cerrar 0.20](docs/V0_20_CLOSEOUT.md). Incluye el VST3 de referencia, las mediciones y la planilla de pruebas en DAW.
+
 ## Desarrollo en main · 7 de diciembre de 2026
 
 La versión v0.20 en desarrollo integra el motor C++, el editor WebView, el secuenciador de seis pistas y las seis voces de Character FX. El arpegiador incluye Original, Flow, Pulse y Noir. Los presets sin ajuste de salida siguen guardándose en formato v11. Brainscanners y Bat Cavern SH incluyen una [calibración de nivel](docs/measurements/factory_headroom/README.md) al cargarlos desde la biblioteca. Los proyectos anteriores mantienen su volumen al abrirse. Para adoptar el ajuste, vuelve a cargar el preset después de guardar tus ediciones. Las sesiones y copias de usuario que incluyen esta calibración requieren el formato v12. Conserva una copia si necesitas volver a una versión anterior del plugin.

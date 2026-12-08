@@ -1,5 +1,7 @@
 # Prophec-Y v3.0 WebView integration
 
+For current integration status see the [0.20 readiness review](../../../docs/V0_20_CLOSEOUT.md). Earlier branch, sequencer and effects notes below describe intermediate builds.
+
 This experimental branch embeds the complete approved v3 HTML/CSS/JS interface in JUCE 9's WebBrowserComponent (WebView2 on Windows, WebKit on macOS). Native C++ DSP, patch/state codecs and the existing editor on main remain unchanged.
 
 ## Build

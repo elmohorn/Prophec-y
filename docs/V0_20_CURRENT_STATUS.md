@@ -1,5 +1,7 @@
 # v0.20 — Current implementation status
 
+Historical snapshot. See the [0.20 readiness review](V0_20_CLOSEOUT.md) for current main, builds and remaining checks.
+
 ## Custom Character priority — four native prototypes implemented
 
 Plasma, Optical Spring, Ferrofluid and Neon Wavefolder now join Tube in the
