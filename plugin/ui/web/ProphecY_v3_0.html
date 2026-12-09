@@ -1451,7 +1451,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
    <div class="gtitle">PRESET LIBRARY<span class="gtitle-rule"></span></div>
    <span class="gstatus">BANKS · PATCHES</span>
    <button class="gload" id="g-manage" title="Save, import and export presets">MANAGE</button>
-  <button class="gload" id="g-load" title="Load selected preset">LOAD SELECTED</button>
+  <button class="gload" id="g-load" disabled title="Load selected preset">LOAD SELECTED</button>
    <button class="gclose" id="g-close" aria-label="Close preset library">×</button>
   </div>
   <label class="gsearch"><span class="gsearch-icon">⌕</span><input id="g-search" placeholder="Search name, code, category or bank…" autocomplete="off" /></label>
@@ -3436,7 +3436,8 @@ body.juce-hosted .rotary .character-window:before,body.juce-hosted .rotary .char
 #v3-preset-drawer .gclose{width:31px;height:31px;border-radius:5px;background:linear-gradient(#1c232b,#0b1015);border:1px solid #303a46;color:#aab7c5;font-size:18px;cursor:pointer;flex:0 0 auto}
 #v3-preset-drawer .gclose:hover{color:#fff;border-color:#aa4050}
 #v3-preset-drawer .gload{border-radius:4px;border:1px solid #c13c4d;background:linear-gradient(180deg,#35131b,#180a10);color:#f1d9dd;box-shadow:0 0 12px #ef44551d,inset 0 1px 0 #ffffff0c;padding:9px 12px;font-size:9px;font-weight:800;letter-spacing:.09em;cursor:pointer;white-space:nowrap}
-#v3-preset-drawer .gload:hover{background:#441822}
+#v3-preset-drawer .gload:not(:disabled):hover{background:#441822}
+#v3-preset-drawer .gload:disabled{opacity:.42;cursor:default;box-shadow:none}
 #v3-preset-drawer .gsearch{display:flex;align-items:center;gap:10px;margin:13px 21px 15px 24px;padding:0 12px;height:41px;flex:0 0 41px;background:linear-gradient(#020509,#070b10);border:1px solid #28333e;border-radius:5px;box-shadow:inset 0 3px 9px #000b;color:#55cbe6}
 #v3-preset-drawer .gsearch-icon{font-size:19px;line-height:1}
 #v3-preset-drawer .gsearch input{min-width:0;flex:1;border:0;outline:0;background:none;color:#d8f4ff;font-size:12px;letter-spacing:.03em;user-select:text}
@@ -3513,6 +3514,7 @@ function render(){
  const filtered=catalog.filter(p=>matches(p,activeFilter)&&(!query||
   [p.id,code(p),p.name,p.category,p.bank,p.source].some(x=>String(x||'').toLocaleLowerCase().includes(query))));
  const list=$('g-list');list.replaceChildren();
+ $('g-load').disabled=!filtered.some(p=>p.id===selectedPresetId);
  $('g-count').textContent=filtered.length+' / '+catalog.length+' PATCHES';
  if(!filtered.length){const empty=document.createElement('div');empty.className='gempty';empty.textContent='No matching presets';list.append(empty);}
  const fragment=document.createDocumentFragment();
@@ -3535,6 +3537,7 @@ function render(){
   // prevents browsers from dispatching dblclick to that same element.
   row.addEventListener('click',()=>{
    selectedPresetId=p.id;
+   $('g-load').disabled=false;
    list.querySelectorAll('.grow').forEach(other=>{
     const selected=other===row;
     other.classList.toggle('selected',selected);
@@ -3547,6 +3550,7 @@ function render(){
  list.append(fragment);
 }
 function loadSelected(){
+ if($('g-load').disabled)return;
  const p=catalog.find(x=>x.id===selectedPresetId);if(!p)return;
  if(hosted){backend.emitEvent('prophecyPresetLoad',{id:p.id});$('g-meta').textContent='LOADING PRESET…';}
  else{loadedPresetId=p.id;glass?.setPresetName?.(p.name);$('g-meta').textContent='VISUAL PREVIEW ONLY · NO DSP CONNECTED';}
