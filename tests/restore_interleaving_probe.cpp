@@ -49,15 +49,17 @@ static bool checkWebParameters()
             std::cerr << "Missing WebView parameter " << id << std::endl;
             return false;
         }
-        // Isolate mutually exclusive FX selectors. Read back the value snapped
-        // by JUCE before comparing, especially for integer and choice parameters.
+        // Isolate mutually exclusive FX selectors. Direct normalized writes can
+        // retain 0.5 on a bool even though its effective value is true.
+        // Exercise legal positions in the parameter’s own domain.
         source->setStateInformation(init.getData(), static_cast<int>(init.getSize()));
         for (float value : {0.f, .5f, 1.f}) {
-            from->setValueNotifyingHost(value);
+            const float expected = from->convertTo0to1(from->convertFrom0to1(value));
+            from->setValueNotifyingHost(expected);
             source->getStateInformation(session);
             restored->setStateInformation(session.getData(), static_cast<int>(session.getSize()));
-            if (std::abs(from->getValue()-to->getValue()) > .0011f) {
-                std::cerr << "WebView restore mismatch " << id << " expected " << from->getValue()
+            if (std::abs(expected-to->getValue()) > .0011f) {
+                std::cerr << "WebView restore mismatch " << id << " expected " << expected
                           << " got " << to->getValue() << std::endl;
                 return false;
             }
