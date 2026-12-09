@@ -1,8 +1,16 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Revisión visual · 9 de diciembre de 2026
+
+**Propuesta prioritaria (no integrada): iluminación física unificada y contacto de los mandos con el panel.** La revisión estática de `plugin/ui/web/ProphecY_v3_0.html` identifica que el acabado aprobado (`#panel-finish`) reutiliza el bitmap de grafito, pero las sombras de `.p-knob/.p-fader` (drop-shadow uniforme 0 2px 3px), las ranuras mecanizadas de `.right-synth` y el bisel independiente del vidrio mantienen tratamientos de profundidad separados. En particular, las ranuras verticales y horizontales usan reflejos de distinta orientación. Es una oportunidad de cohesión visual, no un fallo funcional ni una conclusión de una captura renderizada.
+
+Diseño A/B propuesto: conservar textura real, tipografía Panel, dimensiones, distribución, Glass Study 04, Master y dispositivos Character aprobados. Usar una luz superior izquierda común: biseles con reflejo estrecho y sombra inferior derecha, contacto oscuro localizado debajo de los mandos y sombras proyectadas suaves que no invadan las etiquetas; distinguir relieve de grabado en las ranuras. Mantener el rojo exclusivamente como señal de estado, sin añadir franjas luminosas, filtros al chasis completo, animaciones o fondos artificiales. Aplicar primero a un módulo de oscilador y filtros; si mejora la lectura y el volumen, extender a los mandos equivalentes. No cambiar DOM, IDs, bindings, DSP ni el escalado pendiente.
+
+Validación antes de integrar: capturas A/B del HTML real a igual escala y preset, Character cerrado/abierto, estados activo/inactivo y foco; comprobar separación de etiquetas, hitboxes y arrastre de controles. Comparar pintura/GPU y fotogramas del WebView con la referencia, sin regresión apreciable ni nuevas capas animadas. Ejecutar WebView v3 integration y plugin-ci. La aprobación visual debe basarse en las capturas reales, no en una recreación del sintetizador. No hay aún implementación ni medición de esta propuesta.
+
 ## Biblioteca de presets · 9 de diciembre de 2026
 
-Load Selected queda deshabilitado cuando la búsqueda o categoría oculta la selección, incluso si no hay resultados. Volver a mostrar la selección o elegir una fila visible habilita la carga. Se conserva el preset cargado y no se modifica el DSP ni el formato de estado. La regresión Chromium verifica búsqueda, categoría, selección visible y ausencia de mensajes de carga al intentar activar el botón deshabilitado. Pendiente resultado de CI.
+Load Selected queda deshabilitado cuando la búsqueda o categoría oculta la selección, incluso si no hay resultados. Volver a mostrar la selección o elegir una fila visible habilita la carga. Se conserva el preset cargado y no se modifica el DSP ni el formato de estado. La regresión Chromium verifica búsqueda, categoría, selección visible y ausencia de mensajes de carga al intentar activar el botón deshabilitado. CI aprobada en `441f085`: [WebView v3 integration](https://github.com/elmohorn/Prophec-y/actions/runs/48342903549) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/48342903394).
 
 ## Swing · 9 de diciembre de 2026
 
