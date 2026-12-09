@@ -107,7 +107,7 @@ At the v0.18 snapshot, the active milestone became v0.19. Current status: v0.19 
 |---|---|---|---|---|
 | Internal / host PPQ / MIDI Clock | VALIDATED | One sample-domain scheduler; 24 PPQN and transport | Long real-host/hardware soak | v0.21 |
 | 10 clock divisions | VALIDATED | All represented | Maintain tests | Done |
-| Swing ratio | OPAQUE / MEASURE | Correct average division, straight fallback | Measure long:short ratio | v0.19+ |
+| Swing ratio | IMPLEMENTED | [Triplet swing](measurements/swing/README.md) on internal, host and MIDI clocks | Measure hardware ratio and verify in DAW | v0.20 |
 | Arp modes/range/HOLD/Beat Sync | VALIDATED or FUNCTIONAL / PROVISIONAL | Up/Down/Up+Down/Random/Assign; 1..3 octaves | RNG/edge A-B where unknown | v0.19 |
 | Arp realtime ordering | VALIDATED | Fixed-array deterministic ordering | Keep allocation gate | Done |
 | Stored sequencer 6x64 | VALIDATED decode | 384 cells preserved | Unknown flags remain opaque | Done |

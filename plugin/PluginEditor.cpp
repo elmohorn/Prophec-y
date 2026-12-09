@@ -299,7 +299,7 @@ P6PluginEditor::P6PluginEditor(P6AudioProcessor& p,juce::File presetRoot):AudioP
     }
     arpClock_.addItemList(juce::StringArray{"INTERNAL","HOST","MIDI CLOCK"},1);
     arpMode_.setTitle("Arpeggiator mode");arpOctaves_.setTitle("Arpeggiator octaves");arpDivision_.setTitle("Arpeggiator clock division");
-    arpDivision_.setTooltip("Clock divisions follow the Prophet-6 mapping. Swing divisions currently use straight timing pending hardware measurement.");
+    arpDivision_.setTooltip("Clock divisions follow the Prophet-6 mapping. Swing alternates long and short steps in a 2 to 1 ratio.");
     arpClock_.setTitle("Arpeggiator clock source");arpSync_.setTooltip("Beat Sync: quantize arpeggiator start to the clock grid.");
     for(auto* s:{&arpRhythm_,&arpMotion_}){s->setLookAndFeel(&look_);s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setRotaryParameters(juce::MathConstants<float>::pi*1.25f,juce::MathConstants<float>::pi*2.75f,true);s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,60,17);addAndMakeVisible(s);}
     arpRhythm_.setTitle("Arp Rhythm");arpMotion_.setTitle("Arp Motion");
@@ -308,7 +308,7 @@ P6PluginEditor::P6PluginEditor(P6AudioProcessor& p,juce::File presetRoot):AudioP
     arpRate_.setLookAndFeel(&look_);arpRate_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     arpRate_.setRotaryParameters(juce::MathConstants<float>::pi*1.25f,juce::MathConstants<float>::pi*2.75f,true);
     arpRate_.setRange(1,10,1);arpRate_.setTextBoxStyle(juce::Slider::TextBoxBelow,false,68,18);
-    arpRate_.setTitle("Arpeggiator rate");arpRate_.setTooltip("Clock division; swing ratios are not yet measured from hardware.");
+    arpRate_.setTitle("Arpeggiator rate");arpRate_.setTooltip("Clock division. S selects triplet swing.");
     arpRate_.textFromValueFunction=[](double value){return juce::StringArray{"1/2","1/4","1/8","1/8 D","1/8 S","1/8 T","1/16","1/16 S","1/16 T","1/32"}[static_cast<int>(juce::jlimit(1.0,10.0,value))-1];};
     arpRate_.onValueChange=[this]{arpDivision_.setSelectedId(static_cast<int>(arpRate_.getValue()),juce::sendNotificationSync);};
     arpDivision_.onChange=[this]{arpRate_.setValue(arpDivision_.getSelectedId(),juce::dontSendNotification);};

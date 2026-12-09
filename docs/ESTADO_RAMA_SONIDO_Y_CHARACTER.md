@@ -1,8 +1,12 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Swing · 9 de diciembre de 2026
+
+Implementado [Swing ternario](measurements/swing/README.md) en el reloj compartido, con pruebas locales de ambos reproductores, sincronización del DAW simulada y pulsos MIDI. Queda comprobarlo en un DAW y medir la proporción del hardware. También se corrigió la prueba de restauración que exigía conservar 0,5 en un interruptor binario.
+
 ## Auditoría de controles WebView
 
-Ambas CI de restauración de presets pasaron en `2c2c064`. La [auditoría de controles](AUDITORIA_CONTROLES_WEBVIEW.md) documenta 125 parámetros, correcciones de ritmo, tempo y automatización y las pruebas añadidas. Queda implementar Swing real y validar en DAW.
+Ambas CI de restauración de presets pasaron en `2c2c064`. La [auditoría de controles](AUDITORIA_CONTROLES_WEBVIEW.md) documenta 125 parámetros, correcciones de ritmo, tempo y automatización y las pruebas añadidas. Queda validar en DAW.
 
 ## Restauración de presets · 8 de diciembre de 2026
 

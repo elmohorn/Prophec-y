@@ -16,7 +16,7 @@ int main(int argc, char** argv)
 
     {
         std::ofstream out(outDir / "clock_divisions_120bpm.csv");
-        out << "raw,name,quarter_notes_per_step,samples_48k_120bpm,midi_clocks_per_step,swing_timing_opaque\n";
+        out << "raw,name,quarter_notes_per_step,samples_48k_120bpm,mean_midi_clocks,first_clocks,second_clocks\n";
         P6Clock clock;
         clock.prepare(48000.0);
         clock.setBpm(120.0);
@@ -27,7 +27,7 @@ int main(int argc, char** argv)
             const auto info = clockDivisionInfo(d);
             out << raw << ',' << clockDivisionName(d) << ','
                 << info.quarterNotesPerStep << ',' << clock.nominalStepSamples() << ','
-                << clock.midiClocksPerStep() << ',' << (info.swingOpaque ? 1 : 0) << '\n';
+                << clock.midiClocksPerStep() << ',' << clock.intervalClocks(false) << ',' << clock.intervalClocks(true) << '\n';
         }
     }
 

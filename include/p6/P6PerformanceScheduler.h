@@ -108,7 +108,6 @@ public:
     [[nodiscard]] int arpCharacterStep() const noexcept {
         return arpEnabled_ && !sequencePlaying_ && !arpeggiator_.empty() ? arpCharacterStep_ : -1;
     }
-    [[nodiscard]] bool swingTimingIsOpaque() const noexcept { return clock_.swingTimingIsOpaque(); }
     [[nodiscard]] bool sequenceHasOpaqueHighBits() const noexcept { return sequencer_.hasOpaqueHighBits(); }
     [[nodiscard]] std::size_t sequenceLength() const noexcept { return sequencer_.length(); }
     [[nodiscard]] std::size_t sequenceStep() const noexcept { return sequencer_.currentStep(); }
@@ -117,6 +116,7 @@ public:
     [[nodiscard]] const P6SequencerPlayer& sequencer() const noexcept { return sequencer_; }
 
 private:
+    void restartPerformanceClock(bool fireImmediately);
     static constexpr std::uint32_t kArpOwner = 0x41525031u;
     static constexpr std::uint32_t kSeqOwner = 0x53455131u;
 

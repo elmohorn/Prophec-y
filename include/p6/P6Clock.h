@@ -25,7 +25,7 @@ enum class ClockSyncMode : std::uint8_t {
 
 struct ClockDivisionInfo {
     double quarterNotesPerStep{1.0};
-    bool swingOpaque{};
+    bool swing{};
 };
 
 [[nodiscard]] ClockDivisionInfo clockDivisionInfo(ClockDivision division) noexcept;
@@ -56,9 +56,12 @@ public:
     [[nodiscard]] ClockSyncMode syncMode() const noexcept { return syncMode_; }
     [[nodiscard]] bool running() const noexcept { return running_; }
     [[nodiscard]] std::uint64_t stepIndex() const noexcept { return stepIndex_; }
+    // Nominal values are pair averages. The interval after a fired edge is
+    // available in exact MIDI pulses for phrase and host phase tracking.
     [[nodiscard]] double nominalStepSamples() const noexcept;
     [[nodiscard]] std::uint32_t midiClocksPerStep() const noexcept;
-    [[nodiscard]] bool swingTimingIsOpaque() const noexcept;
+    [[nodiscard]] std::uint32_t intervalClocks(bool offbeat) const noexcept;
+    [[nodiscard]] std::uint32_t lastIntervalClocks() const noexcept { return lastIntervalClocks_; }
     [[nodiscard]] bool midiClockSeen() const noexcept { return midiClockSeen_; }
     [[nodiscard]] bool hostAnchorSeen() const noexcept { return hostAnchorSeen_; }
 
@@ -69,6 +72,8 @@ private:
     ClockSyncMode syncMode_{ClockSyncMode::Internal};
     bool running_{};
     double samplesUntilNext_{};
+    bool nextOffbeat_{};
+    std::uint32_t lastIntervalClocks_{6};
     std::uint64_t stepIndex_{};
     std::uint64_t midiPulseIndex_{};
     std::uint64_t midiSamplesSincePulse_{};

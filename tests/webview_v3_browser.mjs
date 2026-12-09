@@ -328,7 +328,7 @@ try {
 
   // All ten raw divisions must survive automation and be reachable by cycling.
   const division=page.locator('#arp-division');
-  const divisions=['1/2','1/4','1/8','1/8D','1/8SW*','1/8T','1/16','1/16SW*','1/16T','1/32'];
+  const divisions=['1/2','1/4','1/8','1/8D','1/8SW','1/8T','1/16','1/16SW','1/16T','1/32'];
   for (let i=0;i<divisions.length;i++) {
     await page.evaluate(i=>{
       window.__nativeEvents.length=0;

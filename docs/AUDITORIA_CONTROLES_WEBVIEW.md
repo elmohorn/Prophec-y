@@ -5,7 +5,7 @@ Revisión sobre `2c2c064` y correcciones incluidas con este informe. El [inventa
 ## Correcciones
 
 - Rhythm y Motion podían quedar sin efecto hasta editar una puerta. Ahora editar cualquiera de los tres activa la capa rítmica. El botón Rhythm permite desactivarla sin borrar valores. Cero pulsos silencia el arpegio con la capa activa. La automatización que llega del host respeta el encendido guardado. Tension sigue funcionando por separado.
-- El selector ofrece las diez divisiones del motor y conserva los valores originales. SW* identifica las dos posiciones Swing que aún suenan rectas. El texto de ayuda lo explica.
+- El selector ofrece las diez divisiones del motor y conserva los valores originales. Desde el cambio posterior de [Swing](measurements/swing/README.md), SW identifica las dos divisiones con ritmo ternario.
 - El tempo interno abarca 30–250 BPM. La pantalla sigue sus cambios y distingue HOST y MIDI. Estas etiquetas indican la fuente elegida. Al volver a Internal se recupera el tempo del programa, incluso si el reloj externo había cambiado el tempo efectivo.
 - Rueda, doble clic y teclado delimitan las escrituras de automatización. Al terminar una edición, el editor vuelve a leer el valor aceptado por el host, incluso cuando el redondeo deja el parámetro en el mismo valor anterior.
 
@@ -30,4 +30,4 @@ Pasaron localmente el [barrido de destinos](../tests/parameter_domain_audit_test
 
 La [prueba JUCE](../tests/restore_interleaving_probe.cpp) comprueba los 125 parámetros en tres posiciones al guardar y reabrir, además del cambio de reloj de 120 a 60 BPM. La [prueba Chromium](../tests/webview_v3_browser.mjs) cubre, entre otros casos, las diez divisiones, la activación rítmica y los gestos en 36 diales y cuatro faders. Ambas se ejecutan en CI. Consultar el resultado del commit correspondiente antes de dar por validada la integración.
 
-Falta grabar y reproducir automatización en un DAW, escuchar transiciones, revisar accesibilidad y comprobar el efecto audible según el preset. El editor nativo de diagnóstico queda fuera de esta revisión. Siguen pendientes Swing real y la edición ampliada de FX A/B. Algunos parámetros del motor, como afinación fina, sincronía de osciladores, resonancia HP, presión y parámetros internos de FX, carecen de control dedicado en el panel WebView.
+Falta grabar y reproducir automatización en un DAW, escuchar transiciones, revisar accesibilidad y comprobar el efecto audible según el preset. El editor nativo de diagnóstico queda fuera de esta revisión. Sigue pendiente la edición ampliada de FX A/B. Algunos parámetros del motor, como afinación fina, sincronía de osciladores, resonancia HP, presión y parámetros internos de FX, carecen de control dedicado en el panel WebView.

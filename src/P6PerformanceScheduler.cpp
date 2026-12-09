@@ -30,7 +30,7 @@ void P6PerformanceScheduler::loadPatch(const P6PatchState& patch,
 
     setClockBpm(mapped.clockBpm);
     clock_.setDivision(static_cast<ClockDivision>(mapped.clockDivision));
-    clock_.restart(true);
+    restartPerformanceClock(true);
 
     sequencer_.loadPatch(patch);
     updateClockRunning(false);
@@ -53,11 +53,28 @@ void P6PerformanceScheduler::updatePatch(const P6PatchState& patch,
     updateClockRunning(false);
 }
 
+void P6PerformanceScheduler::restartPerformanceClock(bool fireImmediately)
+{
+    // Switching between arp and sequence must not turn the middle of an
+    // externally anchored swing pair into a new downbeat.
+    if (clockDivisionInfo(clock_.division()).swing &&
+        ((clock_.syncMode() == ClockSyncMode::HostPpq && clock_.hostAnchorSeen()) ||
+         clock_.syncMode() == ClockSyncMode::MidiClock))
+        return;
+    clock_.restart(fireImmediately);
+    if (!fireImmediately && clockDivisionInfo(clock_.division()).swing)
+        harmony_.advance(clock_.lastIntervalClocks());
+}
+
 void P6PerformanceScheduler::updateClockRunning(bool restartOnStart)
 {
     bool shouldRun = sequencePlaying_ || arpEnabled_;
-    if (clock_.syncMode() == ClockSyncMode::MidiClock && midiStartStopEnabled_)
-        shouldRun = shouldRun && midiTransportRunning_;
+    if (clock_.syncMode() == ClockSyncMode::MidiClock) {
+        // Follow the external pair even when Play is engaged between pulses.
+        shouldRun = shouldRun || clockDivisionInfo(clock_.division()).swing;
+        if (midiStartStopEnabled_)
+            shouldRun = shouldRun && midiTransportRunning_;
+    }
     clock_.setRunning(shouldRun, restartOnStart);
 }
 
@@ -159,9 +176,8 @@ void P6PerformanceScheduler::noteOn(int midiNote, double velocity01)
             // Restarting MIDI clock also resets its pulse index and shifts the
             // grid whenever a note is played between F8 messages.
             if (clock_.syncMode() == ClockSyncMode::Internal) {
-                harmony_.advance(static_cast<unsigned>(std::lround(
-                    clockDivisionInfo(clock_.division()).quarterNotesPerStep*24)));
                 clock_.restart(false);
+                harmony_.advance(clock_.lastIntervalClocks());
             }
         }
     }
@@ -196,9 +212,8 @@ void P6PerformanceScheduler::noteOff(int midiNote)
         } else if (externalReady) {
             fireArpStep();
             if (clock_.syncMode() == ClockSyncMode::Internal) {
-                harmony_.advance(static_cast<unsigned>(std::lround(
-                    clockDivisionInfo(clock_.division()).quarterNotesPerStep*24)));
                 clock_.restart(false);
+                harmony_.advance(clock_.lastIntervalClocks());
             }
         }
     }
@@ -244,13 +259,13 @@ void P6PerformanceScheduler::setArpeggiatorEnabled(bool enabled)
         const bool fireNow = !arpBeatSync_ && !arpeggiator_.empty() && externalReady;
         if (fireNow)
             fireArpStep();
-        clock_.restart(!fireNow);
+        restartPerformanceClock(!fireNow);
     } else {
         releaseArpNote();
         arpCharacterStep_ = -1;
         arpEnabled_ = false;
         restoreDirectPhysicalKeys();
-        clock_.restart(true);
+        restartPerformanceClock(true);
     }
     updateClockRunning(false);
 }
@@ -331,7 +346,7 @@ void P6PerformanceScheduler::setSequencePlaying(bool playing)
             restoreDirectPhysicalKeys();
         sequencePlaying_ = true;
         sequencer_.reset();
-        clock_.restart(true);
+        restartPerformanceClock(true);
     } else {
         releaseSequenceNotes();
         if (arpEnabled_)
@@ -343,7 +358,7 @@ void P6PerformanceScheduler::setSequencePlaying(bool playing)
         const bool fireArpNow = arpEnabled_ && !arpBeatSync_ && !arpeggiator_.empty() && externalReady;
         if (fireArpNow)
             fireArpStep();
-        clock_.restart(!fireArpNow);
+        restartPerformanceClock(!fireArpNow);
     }
     updateClockRunning(false);
 }
@@ -352,13 +367,12 @@ StereoSample P6PerformanceScheduler::process()
 {
     if (clock_.tick()) {
         if (nextHostEdge_)
-            *nextHostEdge_ += clockDivisionInfo(clock_.division()).quarterNotesPerStep;
+            *nextHostEdge_ += clock_.lastIntervalClocks() / 24.0;
         if (sequencePlaying_)
             fireSequenceStep();
         else if (arpEnabled_) {
             fireArpStep();
-            harmony_.advance(static_cast<unsigned>(std::lround(
-                clockDivisionInfo(clock_.division()).quarterNotesPerStep*24)));
+            harmony_.advance(clock_.lastIntervalClocks());
         }
     }
     return engine_.process();

@@ -49,7 +49,12 @@ void P6Clock::prepare(double sampleRate)
 
 void P6Clock::setBpm(double bpm)
 {
-    bpm_ = std::clamp(bpm, 30.0, 250.0);
+    const double next = std::clamp(bpm, 30.0, 250.0);
+    // Preserve the unplayed musical fraction when automating the internal
+    // tempo in either half of a swing pair. External clocks supply their phase.
+    if (next != bpm_ && syncMode_ == ClockSyncMode::Internal && clockDivisionInfo(division_).swing)
+        samplesUntilNext_ *= bpm_ / next;
+    bpm_ = next;
 }
 
 void P6Clock::setDivision(ClockDivision division)
@@ -85,7 +90,10 @@ void P6Clock::restart(bool fireImmediately)
     stepIndex_ = 0;
     midiPulseIndex_ = 0;
     midiBoundaryPending_ = false;
-    samplesUntilNext_ = fireImmediately ? 0.0 : nominalStepSamples();
+    // restart(false) follows a note already fired by the free-running arp.
+    lastIntervalClocks_ = intervalClocks(false);
+    nextOffbeat_ = !fireImmediately;
+    samplesUntilNext_ = fireImmediately ? 0.0 : sampleRate_ * 60.0 / bpm_ * (lastIntervalClocks_ / 24.0);
 }
 
 double P6Clock::nominalStepSamples() const noexcept
@@ -100,9 +108,14 @@ std::uint32_t P6Clock::midiClocksPerStep() const noexcept
     return static_cast<std::uint32_t>(std::max(1.0, std::round(clocks)));
 }
 
-bool P6Clock::swingTimingIsOpaque() const noexcept
+std::uint32_t P6Clock::intervalClocks(bool offbeat) const noexcept
 {
-    return clockDivisionInfo(division_).swingOpaque;
+    const auto nominal = midiClocksPerStep();
+    if (!clockDivisionInfo(division_).swing)
+        return nominal;
+    // Triplet swing. Both divisions fit the 24 PPQN grid exactly.
+    const auto shortPart = (2u * nominal) / 3u;
+    return offbeat ? shortPart : 2u * nominal - shortPart;
 }
 
 double P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
@@ -115,14 +128,23 @@ double P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
     if (!playing)
         return ppq;
 
-    const double stepQn = clockDivisionInfo(division_).quarterNotesPerStep;
+    const auto info = clockDivisionInfo(division_);
+    const double stepQn = info.quarterNotesPerStep;
     if (!(stepQn > 0.0) || !std::isfinite(ppq)) {
         samplesUntilNext_ = 0.0;
         return ppq;
     }
-    double phase = std::fmod(ppq, stepQn);
+    // Locate the preceding edge in a pair, including negative pre-roll.
+    // Derive parity from absolute transport time on every block and loop.
+    const double period = info.swing ? 2.0 * stepQn : stepQn;
+    double phase = std::fmod(ppq, period);
     if (phase < 0.0)
-        phase += stepQn;
+        phase += period;
+    const double first = intervalClocks(false) / 24.0;
+    const bool afterOffbeat = info.swing && phase >= first;
+    if (afterOffbeat)
+        phase -= first;
+    const double interval = afterOffbeat ? period - first : first;
     // A boundary can fall between the final sample of one host block and the
     // first sample of the next. The host PPQ at that next block is already
     // slightly past the grid; snap that sub-sample overshoot to its first
@@ -132,9 +154,16 @@ double P6Clock::alignToHostPpq(double ppq, double bpm, bool playing)
     // PPQ rounding can replay the preceding sample's tick on a block boundary.
     constexpr double gridTolerance = 1.0e-9;
     const bool justCrossed = phase + gridTolerance < quarterNotesPerSample;
-    const double distance = justCrossed ? -phase : stepQn - phase;
-    samplesUntilNext_ = std::max(0.0, distance - gridTolerance) / quarterNotesPerSample;
-    stepIndex_ = static_cast<std::uint64_t>(std::max(0.0, std::floor(ppq / stepQn)));
+    const double distance = justCrossed ? -phase : interval - phase;
+    nextOffbeat_ = info.swing && (justCrossed ? afterOffbeat : !afterOffbeat);
+    // Carry fractional overshoot into the following interval, even when the
+    // first playable sample falls at the start of this block.
+    const double remaining = (distance - gridTolerance) / quarterNotesPerSample;
+    samplesUntilNext_ = info.swing ? remaining : std::max(0.0, remaining);
+    const double index = info.swing
+        ? 2.0 * std::floor(ppq / period) + (afterOffbeat ? 1.0 : 0.0)
+        : std::floor(ppq / stepQn);
+    stepIndex_ = static_cast<std::uint64_t>(std::max(0.0, index));
     return ppq + distance;
 }
 
@@ -190,9 +219,11 @@ void P6Clock::midiTimingClock() noexcept
     if (!running_)
         return;
 
-    const auto pulses = midiClocksPerStep();
-    if ((midiPulseIndex_ % pulses) == 0)
+    const auto phase = midiPulseIndex_ % (2u * midiClocksPerStep());
+    if (phase == 0 || phase == intervalClocks(false)) {
+        lastIntervalClocks_ = intervalClocks(phase != 0);
         midiBoundaryPending_ = true;
+    }
     ++midiPulseIndex_;
 }
 
@@ -218,7 +249,9 @@ bool P6Clock::tick()
     if (samplesUntilNext_ <= 1.0e-12) {
         fired = true;
         ++stepIndex_;
-        samplesUntilNext_ += std::max(1.0, nominalStepSamples());
+        lastIntervalClocks_ = intervalClocks(nextOffbeat_);
+        nextOffbeat_ = !nextOffbeat_;
+        samplesUntilNext_ += sampleRate_ * 60.0 / bpm_ * (lastIntervalClocks_ / 24.0);
     }
     samplesUntilNext_ -= 1.0;
     return fired;

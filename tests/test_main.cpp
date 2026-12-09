@@ -1558,13 +1558,137 @@ static void testMappedPerformanceModes()
 }
 
 
+static void testSwingTiming()
+{
+    for (auto division : {ClockDivision::EighthSwing, ClockDivision::SixteenthSwing}) {
+        const int pair = division == ClockDivision::EighthSwing ? 24 : 12;
+        const int late = pair * 2 / 3;
+        const double pairQn = pair / 24.0;
+        P6Clock clock;
+        clock.prepare(48000);
+        clock.setDivision(division);
+        clock.setRunning(true);
+        for (int i = 0; i < 4 * pair * 1000; ++i) {
+            const int phase = i % (pair * 1000);
+            const bool edge = clock.tick();
+            assert(edge == (phase == 0 || phase == late * 1000));
+            if (edge) assert(clock.lastIntervalClocks() == unsigned(phase ? pair-late : late));
+        }
+
+        // The first note has already sounded when free-running key-on restarts.
+        clock.restart(false);
+        for (int i = 0; i <= pair * 1000; ++i) {
+            const bool edge = clock.tick();
+            assert(edge == (i == late * 1000 || i == pair * 1000));
+        }
+
+        // Halve the tempo midway through the long interval, then double it
+        // halfway through the short one. Neither change should restart a pair.
+        clock.restart(true);
+        const int delayed = late * 1500;
+        const int downbeat = delayed + (pair-late) * 1500;
+        for (int i=0; i<=downbeat; ++i) {
+            if (i==late*500) clock.setBpm(60);
+            if (i==delayed+(pair-late)*1000) clock.setBpm(120);
+            assert(clock.tick()==(i==0 || i==delayed || i==downbeat));
+        }
+
+        // Exact F8 boundaries, including a stop within the long interval.
+        clock.setSyncMode(ClockSyncMode::MidiClock);
+        clock.midiStart();
+        for (int i = 0; i < 3 * pair; ++i) {
+            if (i == 4) {
+                clock.midiStop();
+                clock.midiTimingClock();
+                assert(!clock.tick());
+                clock.midiContinue();
+            }
+            clock.midiTimingClock();
+            assert(clock.tick() == (i % pair == 0 || i % pair == late));
+            assert(!clock.tick());
+        }
+
+        // A seek, negative pre-roll and re-entry at a delayed boundary must
+        // select the correct half of the pair, independent of previous ticks.
+        const double off = late / 24.0;
+        for (double start : {8.0, -2.0, 0.0, 8.0}) {
+            assert(std::abs(clock.alignToHostPpq(start + pairQn/2,120,true) - start - off) < 1e-9);
+            assert(!clock.tick());
+            assert(std::abs(clock.alignToHostPpq(start + off,120,true) - start - off) < 1e-9);
+            assert(clock.tick() && clock.lastIntervalClocks() == unsigned(pair-late));
+            assert(std::abs(clock.alignToHostPpq(start + off + .01,120,true) - start - pairQn) < 1e-9);
+        }
+
+        // Compare both clocks to absolute musical positions at fractional
+        // sample tempos, with blocks that straddle the delayed edge.
+        for (double rate : {44100.,48000.,96000.})
+            for (int block : {32,127,512}) {
+                constexpr double bpm = 137.;
+                const double samplesPerPulse = rate * 60. / (24. * bpm);
+                P6Clock internal, host;
+                for (auto* c : {&internal,&host}) {
+                    c->prepare(rate);
+                    c->setDivision(division);
+                    c->setBpm(bpm);
+                    c->setRunning(true);
+                }
+                int count = 0;
+                const int end = static_cast<int>(16 * pair * samplesPerPulse);
+                for (int i=0; i<end; ++i) {
+                    if (i % block == 0)
+                        host.alignToHostPpq(i * bpm / (60. * rate),bpm,true);
+                    const bool a=internal.tick(), b=host.tick();
+                    assert(a==b);
+                    if (!a) continue;
+                    const int pulse=(count/2)*pair + (count%2 ? late : 0);
+                    assert(std::abs(i-std::ceil(pulse*samplesPerPulse-1e-8))<=1.);
+                    ++count;
+                }
+                assert(count==32);
+            }
+    }
+}
+
+static void testSwingPlayers()
+{
+    P6Engine engine;
+    engine.prepare(48000.);
+    P6PerformanceScheduler player(engine);
+    player.prepare(48000.);
+    player.setClockDivision(ClockDivision::SixteenthSwing);
+    player.setClockBpm(120.);
+    player.setArpBeatSync(true);
+    player.setArpeggiatorEnabled(true);
+    player.noteOn(60,1.);
+    for (int i=0; i<=12000; ++i) {
+        (void)player.process();
+        assert(player.arpCharacterStep()==(i<8000 ? 0 : i<12000 ? 1 : 2));
+    }
+    player.setSequenceLength(8);
+    player.setSequencePlaying(true);
+    for (int i=0; i<=12000; ++i) {
+        (void)player.process();
+        assert(player.sequenceStep()==(i<8000 ? 1u : i<12000 ? 2u : 3u));
+    }
+    // Switching players after pulse 3 must retain the MIDI offbeat at pulse 8.
+    player.setSequencePlaying(false);
+    player.setClockSyncMode(ClockSyncMode::MidiClock);
+    player.midiClockStart();
+    for(int i=0; i<=12; ++i) {
+        if(i==4)player.setSequencePlaying(true);
+        player.midiTimingClock();
+        (void)player.process();
+        if(i>=4)assert(player.sequenceStep()==(i<8 ? 0u : i<12 ? 1u : 2u));
+    }
+}
+
 static void testClockDivisionAndSampleTiming()
 {
     P6Clock clock;
     clock.prepare(48000.0);
     clock.setBpm(120.0);
 
-    struct Case { ClockDivision d; double samples; bool opaque; };
+    struct Case { ClockDivision d; double samples; bool swing; };
     const Case cases[] = {
         {ClockDivision::Half, 48000.0, false},
         {ClockDivision::Quarter, 24000.0, false},
@@ -1580,7 +1704,7 @@ static void testClockDivisionAndSampleTiming()
     for (const auto& c : cases) {
         clock.setDivision(c.d);
         assert(std::abs(clock.nominalStepSamples() - c.samples) < 1.0e-9);
-        assert(clock.swingTimingIsOpaque() == c.opaque);
+        assert(clockDivisionInfo(c.d).swing == c.swing);
     }
 
     clock.setDivision(ClockDivision::Sixteenth);
@@ -2537,6 +2661,8 @@ int main()
     testLivePatchUpdatePreservesRuntimeChordMemory();
     testMappedPerformanceModes();
     testClockDivisionAndSampleTiming();
+    testSwingTiming();
+    testSwingPlayers();
     testArpeggiatorModesAndHold();
     testArpHarmony();
     testSequenceRestPreservesLiveUnison();
