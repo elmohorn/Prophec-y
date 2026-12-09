@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Biblioteca de presets · 9 de diciembre de 2026
+
+Load Selected queda deshabilitado cuando la búsqueda o categoría oculta la selección, incluso si no hay resultados. Volver a mostrar la selección o elegir una fila visible habilita la carga. Se conserva el preset cargado y no se modifica el DSP ni el formato de estado. La regresión Chromium verifica búsqueda, categoría, selección visible y ausencia de mensajes de carga al intentar activar el botón deshabilitado. Pendiente resultado de CI.
+
 ## Swing · 9 de diciembre de 2026
 
 Implementado [Swing ternario](measurements/swing/README.md) en el reloj compartido, con pruebas locales de ambos reproductores, sincronización del DAW simulada y pulsos MIDI. Queda comprobarlo en un DAW y medir la proporción del hardware. También se corrigió la prueba de restauración que exigía conservar 0,5 en un interruptor binario.
