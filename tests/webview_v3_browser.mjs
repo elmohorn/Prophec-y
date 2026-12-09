@@ -326,6 +326,25 @@ try {
   assert.equal(await page.locator('.arp-oled-row .oled-selector').first().locator('.oled-sel-val').textContent(), 'RANDOM');
   assert.equal(await page.locator('[data-seg="keytrack"] .seg-opt').nth(1).getAttribute('class').then(s => s.includes('active')), true);
 
+  // All ten raw divisions must survive automation and be reachable by cycling.
+  const division=page.locator('#arp-division');
+  const divisions=['1/2','1/4','1/8','1/8D','1/8SW*','1/8T','1/16','1/16SW*','1/16T','1/32'];
+  for (let i=0;i<divisions.length;i++) {
+    await page.evaluate(i=>{
+      window.__nativeEvents.length=0;
+      window.__nativeListeners.prophecyHostState({nrpn_0163:i/9});
+    },i);
+    assert.equal(await division.locator('.oled-sel-val').textContent(),divisions[i]);
+    await division.click();
+    assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecyParameter')
+      .map(e=>e.payload)),[{id:'nrpn_0163',value:((i+1)%10)/9}]);
+  }
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({nrpn_0167:.5}));
+  assert.equal(await page.locator('#tempo-display').textContent(),'140 BPM');
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({wrapper_clock_source:1}));
+  assert.equal(await page.locator('#tempo-display').textContent(),'MIDI');
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({wrapper_clock_source:0}));
+
   // Six-track/64-step native editor: snapshots are canonical, not demo data.
   assert.equal(await page.evaluate(() => typeof window.__nativeListeners.prophecySequenceState === 'function'), true);
   await page.evaluate(() => window.__nativeListeners.prophecySequenceState({
@@ -362,6 +381,31 @@ try {
   assert.equal(await page.locator('#native-seq-play').getAttribute('aria-label'),'Play step sequencer');
   assert.equal(await page.locator('#native-seq-length').inputValue(),'32');
   await page.locator('#arp-advanced-btn').click();
+  const rhythmOn=page.locator('#arp-rhythm-enable');
+  const tracks=page.locator('#arp-sliders .bar-slider-track');
+  await page.evaluate(()=>{
+    window.__nativeEvents.length=0;
+    window.__nativeListeners.prophecyHostState({arp_character_enabled:0,arp_character_motion:.3,arp_character_rhythm:.5});
+  });
+  assert.equal(await rhythmOn.getAttribute('aria-pressed'),'false');
+  assert.equal(await page.evaluate(()=>window.__nativeEvents.some(e=>e.name==='prophecyParameter')),false);
+  for(const i of [1,2]){
+    await tracks.nth(i).click();
+    assert.equal(await rhythmOn.getAttribute('aria-pressed'),'true');
+    await rhythmOn.click();
+    assert.equal(await rhythmOn.getAttribute('aria-pressed'),'false');
+  }
+  assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecyParameter' &&
+    e.payload.id==='arp_character_enabled').map(e=>e.payload.value)),[1,0,1,0]);
+  for(const [fraction,label] of [[0,'30 BPM'],[1,'250 BPM']]){
+    await tracks.first().evaluate((el,f)=>{
+      const box=el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,clientX:f?box.right+1:box.left-1}));
+      window.dispatchEvent(new MouseEvent('mouseup'));
+      window.dispatchEvent(new PointerEvent('pointerup'));
+    },fraction);
+    assert.equal(await page.locator('#tempo-display').textContent(),label);
+  }
   const style=page.locator('#arp_phrase_style'),key=page.locator('#arp_phrase_key'),length=page.locator('#arp_phrase_length');
   assert.ok(await length.isDisabled());
   await style.selectOption('2');
@@ -381,8 +425,8 @@ try {
   await tension.click({position:{x:bounds.width/2,y:bounds.height/2}});
   assert.ok(await page.evaluate(()=>window.__nativeEvents.some(e=>e.name==='prophecyParameter' &&
     e.payload.id==='arp_tension' && Math.abs(e.payload.value-.5)<.03)));
-  assert.equal(await page.locator('.seq-arp-character-gates button').count(),8);
-  await page.locator('.seq-arp-character-gates button').first().click();
+  assert.equal(await page.locator('.seq-arp-character-gates button[data-gate]').count(),8);
+  await page.locator('.seq-arp-character-gates button[data-gate]').first().click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name==='prophecyParameter' && e.payload.id==='arp_step_1')),true);
   await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
@@ -395,6 +439,21 @@ try {
   await page.waitForFunction(() => document.querySelector('prophecy-glass-panel')?.shadowRoot
     ?.getElementById('display-mode-name')?.textContent === 'STEREO · PEAK METERS', { timeout: 4000 });
 
+  // Every main dial and mixer fader must delimit both wheel and double-click writes.
+  const badGestures=await page.evaluate(()=>{
+    const failures=[];
+    const controls=[...document.querySelectorAll('.knob-slot[data-param-id] svg.p-knob, #mixer-faders svg.p-fader')];
+    if(controls.length!==40)failures.push('control count '+controls.length);
+    for(const el of controls)for(const event of [new WheelEvent('wheel',{bubbles:true,deltaY:-1}),new MouseEvent('dblclick',{bubbles:true})]){
+      window.__nativeEvents.length=0;
+      el.dispatchEvent(event);
+      const edits=window.__nativeEvents.filter(e=>['prophecyGesture','prophecyParameter'].includes(e.name));
+      if(edits.map(e=>e.payload.phase||'write').join('/')!=='begin/write/end' ||
+         new Set(edits.map(e=>e.payload.id)).size!==1)failures.push(event.type+JSON.stringify(edits));
+    }
+    return failures;
+  });
+  assert.deepEqual(badGestures,[]);
   assert.deepEqual(errors, [], 'JavaScript runtime errors detected');
   const pattern = async last => page.evaluate(last => window.__nativeListeners.prophecySequenceState({
     tracks:Array.from({length:6},(_,track)=>Array.from({length:64},(_,i)=>({

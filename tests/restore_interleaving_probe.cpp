@@ -1,4 +1,6 @@
 #include "PluginProcessor.h"
+#include "ui/web/WebParameters.h"
+#include <set>
 #include "PluginStateCodec.h"
 #include <atomic>
 #include <chrono>
@@ -32,6 +34,39 @@ struct Watchdog {
     std::thread thread{[this]{for(int i=0;i<800;++i){if(done.load(std::memory_order_acquire))return;std::this_thread::sleep_for(std::chrono::milliseconds(50));}std::cerr<<"restore probe timed out\n";std::_Exit(124);}};
     ~Watchdog(){done.store(true,std::memory_order_release);thread.join();}
 };
+static bool checkWebParameters()
+{
+    auto source = std::make_unique<P6AudioProcessor>();
+    auto restored = std::make_unique<P6AudioProcessor>();
+    juce::MemoryBlock init, session;
+    source->getStateInformation(init);
+    std::set<std::string> ids;
+    p6plugin::visitWebParameters([&](const std::string& id){ ids.insert(id); });
+    for (const auto& id : ids) {
+        auto* from = source->parameters().getParameter(juce::String(id));
+        auto* to = restored->parameters().getParameter(juce::String(id));
+        if (!from || !to) {
+            std::cerr << "Missing WebView parameter " << id << std::endl;
+            return false;
+        }
+        // Isolate mutually exclusive FX selectors. Read back the value snapped
+        // by JUCE before comparing, especially for integer and choice parameters.
+        source->setStateInformation(init.getData(), static_cast<int>(init.getSize()));
+        for (float value : {0.f, .5f, 1.f}) {
+            from->setValueNotifyingHost(value);
+            source->getStateInformation(session);
+            restored->setStateInformation(session.getData(), static_cast<int>(session.getSize()));
+            if (std::abs(from->getValue()-to->getValue()) > .0011f) {
+                std::cerr << "WebView restore mismatch " << id << " expected " << from->getValue()
+                          << " got " << to->getValue() << std::endl;
+                return false;
+            }
+        }
+    }
+    std::cout << ids.size() << " WebView parameters checked at three positions" << std::endl;
+    return ids.size()==125;
+}
+
 static int checkSessionIdentity()
 {
     auto first = std::make_unique<P6AudioProcessor>();
@@ -72,6 +107,7 @@ int main()
 {
     Watchdog watchdog;
     juce::ScopedJuceInitialiser_GUI gui;
+    if (!checkWebParameters()) return 25;
     if (const int result = checkSessionIdentity()) {
         std::cerr << "Session identity regression " << result << std::endl;
         return result;
@@ -208,9 +244,27 @@ int main()
         && preview.sequencePlaybackStep() == -1 && play->getValue() < 0.5f
         && preview.sequenceSnapshot().tracks[0][0].noteRaw == 72;
     std::cout << "Preset browsing during Play and Stop: " << browseTransport << '\n';
+    // The stopped host supplies 120 BPM. Returning to Internal must use
+    // the stored 60 BPM without another patch edit. At 48 kHz, sixteenths
+    // then advance at sample 12000 rather than 6000.
+    const auto setRaw = [&](const char* id, float value) {
+        auto* parameter=preview.parameters().getParameter(id);
+        parameter->setValueNotifyingHost(parameter->convertTo0to1(value));
+    };
+    setRaw("nrpn_0167",60.f);
+    setRaw("nrpn_0163",6.f);
+    setRaw("wrapper_clock_source",1.f);
+    preview.processBlock(audio,midi);
+    setRaw("wrapper_clock_source",0.f);
+    play->setValueNotifyingHost(1.f);
+    for(int block=0;block<80;++block)preview.processBlock(audio,midi);
+    const bool firstStep=preview.sequencePlaybackStep()==0;
+    for(int block=0;block<20;++block)preview.processBlock(audio,midi);
+    const bool internalTempo=firstStep && preview.sequencePlaybackStep()==1;
+    std::cout<<"Internal tempo after host clock: "<<internalTempo<<std::endl;
     preview.releaseResources();
     preview.setPlayHead(nullptr);
     std::cout << "Sequence Play with stopped host: " << stoppedHostPlay << '\n';
     processor.releaseResources();reference.releaseResources();
-    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality&&stoppedHostPlay&&browseTransport?0:1;
+    return coherentBefore&&saveWaited&&completeSave&&coherentAfter&&competingWritersCoherent&&edited&&uiWon&&midiWon&&deferredQuality&&appliedQuality&&stoppedHostPlay&&browseTransport&&internalTempo?0:1;
 }

@@ -2,7 +2,7 @@
 
 Revisión del 8 de diciembre de 2026 sobre [main en 527790c](https://github.com/elmohorn/Prophec-y/commit/527790cce8f5a85a58a265d094f23cd904a9ef1f). **Apto para probar en el DAW. Sigue en desarrollo.** Esta revisión ordena la evidencia existente y propone cómo cerrar el hito. No se repitieron las mediciones ni se publicó una versión estable.
 
-**Actualización posterior a la revisión.** Se implementó el punto 1 de restauración para las sesiones nuevas. Ver [compatibilidad y pruebas](ESTADO_RAMA_SONIDO_Y_CHARACTER.md). El binario de referencia de abajo es anterior al cambio. Para validar la restauración usa una compilación posterior que lo incluya. El siguiente pendiente de desarrollo es la auditoría de controles.
+**Actualización posterior a la revisión.** Se implementó el punto 1 de restauración para las sesiones nuevas. Ver [compatibilidad y pruebas](ESTADO_RAMA_SONIDO_Y_CHARACTER.md). El binario de referencia de abajo es anterior al cambio. Para validar la restauración usa una compilación posterior que lo incluya. La [auditoría de controles](AUDITORIA_CONTROLES_WEBVIEW.md) cubre el punto 2 de WebView. Sigue pendiente Swing real.
 
 ## Qué probar
 

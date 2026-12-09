@@ -1,5 +1,7 @@
 # Prophet-6 parity matrix and master development plan
 
+See the [WebView control audit](AUDITORIA_CONTROLES_WEBVIEW.md) for current bindings, verified destinations and remaining limitations.
+
 The tables retain historical snapshots. See the [0.20 readiness review](V0_20_CLOSEOUT.md) for current implementation evidence and outstanding checks.
 
 This is the **master scope document** for Prophec-y. The project goal is a stable Windows/Linux VST3 whose musical behavior and sound approach the Sequential Prophet-6 as closely as clean-room evidence allows, while preserving the hardware program/state contract and refusing to invent unknown firmware semantics.

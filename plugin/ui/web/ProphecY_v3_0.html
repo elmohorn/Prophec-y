@@ -1671,7 +1671,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
 <div class="arp-oled-row">
 <button class="oled-selector" data-opts="UP,DOWN,UP/DN,RANDOM,ASSIGN"><span class="oled-sel-lbl">MODE</span><span class="oled-sel-val">UP</span></button>
 <button class="oled-selector" data-opts="1 OCT,2 OCT,3 OCT"><span class="oled-sel-lbl">RANGE</span><span class="oled-sel-val">1 OCT</span></button>
-<button class="oled-selector" data-opts="1/4,1/8,1/16,1/8T"><span class="oled-sel-lbl">DIVISION</span><span class="oled-sel-val">1/8</span></button>
+<button class="oled-selector" id="arp-division" title="D = dotted, T = triplet. SW* retains the swing setting but currently plays straight." data-opts="1/2,1/4,1/8,1/8D,1/8SW*,1/8T,1/16,1/16SW*,1/16T,1/32"><span class="oled-sel-lbl">DIVISION</span><span class="oled-sel-val">1/8</span></button>
 <button class="oled-selector" data-opts="HOST,INTERNAL,MIDI" id="arp-clock"><span class="oled-sel-lbl">CLOCK</span><span class="oled-sel-val">HOST</span></button>
 </div>
 <div class="arp-bottomline">
@@ -1841,12 +1841,17 @@ ${opts.miniature ? `
   window.__prophecyFaderObjects=faderObjects;
   // Bar Slider Strips
   const arpSliders = [
-    { label: "BPM", val: 120, min: 40, max: 240 },
+    { label: "BPM", val: 120, min: 30, max: 250 },
     { label: "RHYTHM", val: 4, min: 0, max: 8 },
     { label: "MOTION", val: 35, min: 0, max: 100 },
     { label: "TENSION", val: 0, min: 0, max: 100 }
   ];
   const arpBox = document.getElementById("arp-sliders");
+  function refreshTempo(){
+    const clock=document.querySelector('#arp-clock .oled-sel-val').textContent.trim();
+    const bpm=arpBox.querySelector('.bar-slider-head .val').textContent;
+    document.getElementById('tempo-display').textContent=clock==='INTERNAL'?bpm+' BPM':clock;
+  }
   arpSliders.forEach(s => {
     const wrap = document.createElement("div");
     wrap.className = "bar-slider-wrap";
@@ -1865,10 +1870,12 @@ ${opts.miniature ? `
       fill.style.width = (p * 100) + "%";
       valEl.textContent = Math.round(s.min + p * (s.max - s.min));
       track.dataset.val = String(Math.round(s.min + p * (s.max - s.min)));
+      if(s.label==='BPM')refreshTempo();
       if(window.ProphecYBridge?.enabled&&!window.ProphecYBridge.suppress){
         const id={BPM:'nrpn_0167',RHYTHM:'arp_character_rhythm',MOTION:'arp_character_motion',TENSION:'arp_tension'}[s.label];
         const value=Number(track.dataset.val);
         const norm=s.label==='BPM'?(value-30)/220:s.label==='RHYTHM'?value/8:value/100;
+        if(s.label==='RHYTHM'||s.label==='MOTION')window.ProphecYBridge.enableRhythm();
         window.ProphecYBridge.setNormalized(id,norm);
       }
     };
@@ -1882,6 +1889,7 @@ ${opts.miniature ? `
     arpBox.appendChild(wrap);
   });
 
+  window.__prophecyRefreshTempo=refreshTempo;
   window.__prophecySetArpSlider=(name,norm)=>{
     const i={BPM:0,RHYTHM:1,MOTION:2,TENSION:3}[name];if(i===undefined)return;
     const s=arpSliders[i],wrap=arpBox.querySelectorAll('.bar-slider-wrap')[i];
@@ -2053,7 +2061,7 @@ ${opts.miniature ? `
       const valEl = sel.querySelector(".oled-sel-val");
       const idx = (opts.indexOf(valEl.textContent.trim()) + 1) % opts.length;
       valEl.textContent = opts[idx];
-      if(sel.id==='arp-clock')document.getElementById('tempo-display').textContent=opts[idx]==='HOST'?'HOST':'120 BPM';
+      if(sel.id==='arp-clock')refreshTempo();
     });
   });
 
@@ -2268,7 +2276,7 @@ ${opts.miniature ? `
   const enabled=!!(backend && typeof backend.emitEvent==='function');
   const ids=["nrpn_0000", "nrpn_0003", "nrpn_0004", "nrpn_0002", "nrpn_0005", "nrpn_0008", "nrpn_0009", "nrpn_0007", "nrpn_0045", "nrpn_0046", "nrpn_0077", "nrpn_0049", "nrpn_0120", "nrpn_0128", "nrpn_0143", "nrpn_0144", "nrpn_0088", "nrpn_0089", "nrpn_0078", "nrpn_0079", "nrpn_0080", "nrpn_0081", "nrpn_0067", "nrpn_0068", "nrpn_0069", "nrpn_0070", "nrpn_0030", "nrpn_0033", "nrpn_0063", "nrpn_0062"];
   // Stable host parameter IDs; order follows the authored control library.
-  // The last three rotary controls remain visual-only: no rotary DSP exists yet.
+  // The hosted Rotary replaces the last three prototype slots with native controls below.
   ids.push('character_tube_drive','character_tube_treble','character_tube_mix',
            'character_spring_decay','character_spring_tension','character_spring_mix',
            null,null,null);
@@ -2281,10 +2289,23 @@ ${opts.miniature ? `
   const buttons=[...document.querySelectorAll('.tactile-btn')];
   const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
   const emit=(event,data)=>{if(enabled)backend.emitEvent(event,data);};
+  // Keep a drag open across updates. Discrete edits (wheel, reset, keys)
+  // bracket the actual write, independent of browser event/microtask ordering.
+  const openGestures=new Set();
   const bridge={enabled,suppress:false,knobChanged(el,v){const id=el.dataset.paramId;if(id)this.setNormalized(id,v);},
     faderChanged(i,v){if(faderIds[i])this.setNormalized(faderIds[i],v);},
-    setNormalized(id,value){emit('prophecyParameter',{id,value:clamp(value)});},
-    gesture(id,phase){if(id)emit('prophecyGesture',{id,phase});}
+    setNormalized(id,value){
+      if(!id||this.suppress)return;
+      const discrete=!openGestures.has(id);
+      if(discrete)this.gesture(id,'begin');
+      try {emit('prophecyParameter',{id,value:clamp(value)});}
+      finally {if(discrete)this.gesture(id,'end');}
+    },
+    gesture(id,phase){
+      if(!id||openGestures.has(id)===(phase==='begin'))return;
+      if(phase==='begin')openGestures.add(id);else openGestures.delete(id);
+      emit('prophecyGesture',{id,phase});
+    }
   };
   knobSlots.forEach((el,i)=>{if(ids[i])el.dataset.paramId=ids[i];});
   buttons.forEach((el,i)=>{if(switchIds[i])el.dataset.paramId=switchIds[i];});
@@ -2299,18 +2320,16 @@ ${opts.miniature ? `
   knobSlots.forEach(el=>{
     const id=el.dataset.paramId;if(!id)return;
     el.addEventListener('pointerdown',()=>begin(id),true);
-    if(el.closest('.character-fx.tube, .character-fx.spring'))
-      el.addEventListener('dblclick',()=>{bridge.gesture(id,'begin');queueMicrotask(()=>bridge.gesture(id,'end'));},true);
-    el.addEventListener('wheel',()=>{bridge.gesture(id,'begin');queueMicrotask(()=>bridge.gesture(id,'end'));},true);
+
   });
   document.querySelectorAll('#mixer-faders .fader-col').forEach((el,i)=>el.addEventListener('pointerdown',()=>begin(faderIds[i]),true));
   const master=window.prophecyGlass?.shadowRoot?.getElementById('master');
-  if(master){master.addEventListener('pointerdown',()=>begin('wrapper_master_output_db'),true);
-    master.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')||e.key==='Home'||e.key==='End'){
-      bridge.gesture('wrapper_master_output_db','begin');queueMicrotask(()=>bridge.gesture('wrapper_master_output_db','end'));
-    }},true);}
+  master?.addEventListener('pointerdown',()=>begin('wrapper_master_output_db'),true);
   window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',end,true);
-  window.addEventListener('blur',end);
+  window.addEventListener('blur',()=>{
+    end();
+    for(const id of openGestures)bridge.gesture(id,'end');
+  });
   buttons.slice(0,switchIds.length).forEach((button,i)=>button.addEventListener('click',()=>{
     const id=switchIds[i];bridge.gesture(id,'begin');bridge.setNormalized(id,button.classList.contains('on')?1:0);bridge.gesture(id,'end');
   }));
@@ -2457,12 +2476,7 @@ ${opts.miniature ? `
         input.dispatchEvent(new Event('input',{bubbles:true}));
       }});
       initializing=false;
-      slot.addEventListener('pointerdown',()=>bridge.gesture(id,'begin'),true);
-      slot.addEventListener('pointerup',()=>bridge.gesture(id,'end'),true);
-      slot.addEventListener('pointercancel',()=>bridge.gesture(id,'end'),true);
-      slot.addEventListener('wheel',()=>{bridge.gesture(id,'begin');queueMicrotask(()=>bridge.gesture(id,'end'));},true);
-      slot.addEventListener('dblclick',()=>{bridge.gesture(id,'begin');queueMicrotask(()=>bridge.gesture(id,'end'));},true);
-      window.addEventListener('blur',()=>bridge.gesture(id,'end'));
+      slot.addEventListener('pointerdown',()=>begin(id),true);
       characterKnobGroups.set(id,knob);
     });
     card.querySelector('.character-window')?.after(strip);
@@ -2498,11 +2512,8 @@ ${opts.miniature ? `
     input.setAttribute('aria-label',label);
     row.className='character-keyboard-control';
     slot.appendChild(row);
-    slot.addEventListener('pointerdown',()=>bridge.gesture(id,'begin'),true);
-    for(const event of ['pointerup','pointercancel'])
-      slot.addEventListener(event,()=>bridge.gesture(id,'end'),true);
-    for(const event of ['wheel','dblclick'])
-      slot.addEventListener(event,()=>{bridge.gesture(id,'begin');queueMicrotask(()=>bridge.gesture(id,'end'));},true);
+    slot.addEventListener('pointerdown',()=>begin(id),true);
+
   }
   const tubeTrimPanel=tubeAdvanced.querySelector('.tube-trim-knobs');
   for(const [name,value] of [['SAG',300],['BASS',500],['MIDDLE',500],['OUTPUT',667]]){
@@ -2608,7 +2619,7 @@ ${opts.miniature ? `
   }));
   const arpSelectors=[...document.querySelectorAll('.arp-oled-row .oled-selector')];
   const selectIds=['nrpn_0161','nrpn_0162','nrpn_0163','wrapper_clock_source'];
-  const selectRaw=[[0,1,2,3,4],[0,1,2],[1,2,6,5],[1,0,2]];
+  const selectRaw=[[0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,7,8,9],[1,0,2]];
   const selectMax=[4,2,9,2];
   arpSelectors.forEach((el,i)=>el.addEventListener('click',()=>{
     const label=el.querySelector('.oled-sel-val')?.textContent?.trim();
@@ -2782,16 +2793,27 @@ ${opts.miniature ? `
   syncPhrase();
   const arpGates=document.createElement('div');
   arpGates.className='seq-arp-character-gates';
-  arpGates.innerHTML='<span>GATES</span>'+
+  arpGates.innerHTML='<button type="button" id="arp-rhythm-enable" aria-pressed="false" title="Enable Rhythm, Motion and the eight gates. Editing any of them turns this layer on. Zero pulses mutes the arpeggio.">RHYTHM OFF</button><span>GATES</span>'+
     Array.from({length:8},(_,i)=>'<button type="button" data-gate="'+i+'">'+String(i+1).padStart(2,'0')+'</button>').join('');
   document.getElementById('seq-advanced').appendChild(arpGates);
+  const rhythmEnable=document.getElementById('arp-rhythm-enable');
+  function showRhythm(on){
+    rhythmEnable.setAttribute('aria-pressed',String(on));
+    rhythmEnable.classList.toggle('on',on);
+    rhythmEnable.textContent=on?'RHYTHM ON':'RHYTHM OFF';
+  }
+  function setRhythm(on){
+    if(on===(rhythmEnable.getAttribute('aria-pressed')==='true'))return;
+    showRhythm(on);
+    writeChoice('arp_character_enabled',on?1:0);
+  }
+  bridge.enableRhythm=()=>setRhythm(true);
+  rhythmEnable.addEventListener('click',()=>setRhythm(rhythmEnable.getAttribute('aria-pressed')!=='true'));
   arpGates.addEventListener('click',e=>{
     const btn=e.target.closest('button[data-gate]');if(!btn)return;
     const i=Number(btn.dataset.gate),next=!btn.classList.contains('on');
     btn.classList.toggle('on',next);
-    bridge.gesture('arp_character_enabled','begin');
-    bridge.setNormalized('arp_character_enabled',1);
-    bridge.gesture('arp_character_enabled','end');
+    bridge.enableRhythm();
     const id='arp_step_'+(i+1);
     bridge.gesture(id,'begin');bridge.setNormalized(id,next?1:0);bridge.gesture(id,'end');
   });
@@ -3199,6 +3221,8 @@ function drawOrganicRotary(signal){
       }
       for(const [id,name] of [['nrpn_0167','BPM'],['arp_character_rhythm','RHYTHM'],['arp_character_motion','MOTION'],['arp_tension','TENSION']])
         if(id in state)window.__prophecySetArpSlider?.(name,clamp(state[id]));
+      if('wrapper_clock_source' in state || 'nrpn_0167' in state)window.__prophecyRefreshTempo();
+      if('arp_character_enabled' in state)showRhythm(Number(state.arp_character_enabled)>=.5);
       if(['character_bypass','character_type','character_custom_type','character_rotary_enable'].some(id=>id in state)){
         for(const id of Object.keys(characterState))if(id in state)characterState[id]=clamp(state[id]);
         const active=characterState.character_bypass<.5;

@@ -1,4 +1,6 @@
 #include "p6/NrpnCodec.h"
+#include "p6/P6EffectMapper.h"
+#include "../plugin/ui/web/WebParameters.h"
 #include "p6/ParameterMapper.h"
 #include "p6/ParameterRegistry.h"
 #include "p6/ProgramLayout.h"
@@ -51,6 +53,92 @@ std::vector<double> snapshot(const p6::MappedPatch& m) {
         m.panSpread,m.programVolume,m.distortion,m.slopAmount,double(m.unison),
         double(m.unisonMode),double(m.keyMode),double(m.chordMode),m.pitchBendRangeSemitones,
         double(m.arpOn),double(m.arpMode),double(m.arpRange),double(m.clockDivision),m.clockBpm};
+}
+// An NRPN round trip alone cannot catch a knob routed to the wrong DSP field.
+double webDestination(int nrpn, const p6::P6PatchState& patch) {
+    const auto m=p6::mapPatchToDSP(patch);
+    const auto& v=m.voice;
+    const auto fx=p6::mapEffectsFromPatch(patch);
+    switch(nrpn) {
+    case 0: return v.osc1.semitones;
+    case 2: return v.osc1.level;
+    case 3: return v.osc1.shape;
+    case 4: return v.osc1.pulseWidth;
+    case 5: return v.osc2.semitones;
+    case 7: return v.osc2.level;
+    case 8: return v.osc2.shape;
+    case 9: return v.osc2.pulseWidth;
+    case 27: return v.subLevel;
+    case 29: return v.glideOn;
+    case 30: return v.glideSeconds;
+    case 32: return v.noiseLevel;
+    case 33: return m.slopAmount;
+    case 45: return v.lowPass.cutoffControl;
+    case 46: return v.lowPass.resonance;
+    case 47: return v.lowPass.keyTrack;
+    case 49: return v.highPass.cutoffControl;
+    case 62: return m.programVolume;
+    case 63: return m.panSpread;
+    case 67: return v.ampAttack;
+    case 68: return v.ampDecay;
+    case 69: return v.ampSustain;
+    case 70: return v.ampRelease;
+    case 71: return v.ampVelocity;
+    case 77: return v.lowPass.envAmountOctaves;
+    case 78: return v.filterAttack;
+    case 79: return v.filterDecay;
+    case 80: return v.filterSustain;
+    case 81: return v.filterRelease;
+    case 88: return m.lfo.rateHz;
+    case 89: return m.lfo.initialAmount;
+    case 90: return m.lfo.shape;
+    case 91: return m.lfo.clockSync;
+    case 93: return v.lfo.osc1Freq;
+    case 94: return v.lfo.osc2Freq;
+    case 95: return v.lfo.pulseWidth;
+    case 97: return v.lfo.lowPass;
+    case 119: return static_cast<int>(fx.a.type);
+    case 120: return fx.a.mix;
+    case 127: return static_cast<int>(fx.b.type);
+    case 128: return fx.b.mix;
+    case 135: return fx.enabled;
+    case 143: return v.polyMod.filterEnvAmount;
+    case 144: return v.polyMod.osc2Amount;
+    case 145: return v.polyMod.osc1FreqAmount;
+    case 146: return v.polyMod.osc1ShapeAmount;
+    case 147: return v.polyMod.osc1PulseWidthAmount;
+    case 148: return v.lowPass.polyModAmountOctaves;
+    case 149: return v.highPass.polyModAmountOctaves;
+    case 156: return m.unison;
+    case 160: return m.arpOn;
+    case 161: return m.arpMode;
+    case 162: return m.arpRange;
+    case 163: return m.clockDivision;
+    case 167: return m.clockBpm;
+    case 169: return m.seqLengthRaw;
+    default: std::cerr<<"Unreviewed WebView NRPN "<<nrpn<<'\n'; std::exit(1);
+    }
+}
+void auditWebDestinations() {
+    std::set<int> ids;
+    p6plugin::visitWebParameters([&](const std::string& id){
+        if(id.starts_with("nrpn_")) ids.insert(std::stoi(id.substr(5)));
+    });
+    for(int id:ids) {
+        const auto nrpn=static_cast<std::uint16_t>(id);
+        const auto* info=p6::findProgramParameter(nrpn);
+        check(info!=nullptr,"WebView NRPN missing from registry");
+        auto patch=basePatch();
+        p6::applyRawNrpn(patch,{nrpn,static_cast<std::uint16_t>(info->minimum)});
+        const auto low=webDestination(id,patch);
+        p6::applyRawNrpn(patch,{nrpn,static_cast<std::uint16_t>(info->maximum)});
+        const auto high=webDestination(id,patch);
+        if(!std::isfinite(low)||!std::isfinite(high)||low==high) {
+            std::cerr<<"No finite destination change for WebView NRPN "<<id<<'\n';
+            std::exit(1);
+        }
+    }
+    std::cout<<"WebView NRPN destinations checked: "<<ids.size()<<'\n';
 }
 void auditDomains() {
     const auto base=basePatch(); std::size_t legal=0, bytes=0;
@@ -224,5 +312,5 @@ void auditBank(const char* path, const char* fingerprint=nullptr) {
 int main(int argc,char** argv) {
     if((argc==3 || argc==4) && std::string(argv[1])=="--bank") {auditBank(argv[2],argc==4?argv[3]:nullptr);return 0;}
     check(argc==1,"usage: p6_parameter_domain_audit [--bank file.syx [fingerprint.txt]]");
-    auditDomains(); auditVoiceControls(); auditEnvelopeTimes();std::cout<<"parameter domain audit passed\n";
+    auditWebDestinations(); auditDomains(); auditVoiceControls(); auditEnvelopeTimes();std::cout<<"parameter domain audit passed\n";
 }

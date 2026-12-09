@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Auditoría de controles WebView
+
+Ambas CI de restauración de presets pasaron en `2c2c064`. La [auditoría de controles](AUDITORIA_CONTROLES_WEBVIEW.md) documenta 125 parámetros, correcciones de ritmo, tempo y automatización y las pruebas añadidas. Queda implementar Swing real y validar en DAW.
+
 ## Restauración de presets · 8 de diciembre de 2026
 
 La sesión del DAW conserva el ID, el nombre UTF-8 y la referencia musical completa para detectar ediciones incluso después de volver al valor original. El asterisco indica diferencias con el preset, aunque el proyecto esté guardado. Master, canal MIDI y Auto Level siguen siendo globales. El editor solo vincula una entrada si coinciden ID y referencia musical. Si falta o cambió, Save abre Save As. Importar SysEx desvincula la selección anterior.

@@ -1,4 +1,5 @@
 #include "ProphecYWebEditor.h"
+#include "WebParameters.h"
 #include "../../PluginProcessor.h"
 #include "BinaryData.h"
 #include "../../CharacterFx.h"
@@ -13,11 +14,6 @@
 #include <cmath>
 
 namespace {
-constexpr std::array<int,30> kKnobNrpn{0,3,4,2,5,8,9,7,45,46,77,49,120,128,143,144,
-                                       88,89,78,79,80,81,67,68,69,70,30,33,63,62};
-constexpr std::array<int,4> kFaderNrpn{2,7,27,32};
-constexpr std::array<int,14> kSwitchNrpn{135,145,146,147,148,149,91,93,94,95,97,156,29,71};
-juce::String nrpnId(int id){return "nrpn_"+juce::String(id).paddedLeft('0',4);}
 juce::String property(const juce::var& object,const char* name){
     if(auto* o=object.getDynamicObject())return o->getProperty(name).toString();
     return {};
@@ -120,7 +116,13 @@ void ProphecYWebEditor::handleGesture(const juce::var& payload)
     const auto id=property(payload,"id"),phase=property(payload,"phase");
     if(auto* p=processor_.parameters().getParameter(id)){
         if(phase=="begin"&&gestures_.insert(id).second)p->beginChangeGesture();
-        else if(phase=="end"&&gestures_.erase(id)>0)p->endChangeGesture();
+        else if(phase=="end"&&gestures_.erase(id)>0){
+            p->endChangeGesture();
+            // Even if rounding returned the previous value, reflect the host's
+            // accepted value in every linked control when the gesture ends.
+            for(auto& binding:bindings_)
+                if(binding.parameter==p)binding.last=-1.f;
+        }
     }
 }
 
@@ -262,41 +264,7 @@ void ProphecYWebEditor::bindParameters()
             bindings_.push_back({juce::Identifier(id),p,0.f});
         }
     };
-    for(int nrpn:kKnobNrpn)append(nrpnId(nrpn));
-    for(int nrpn:kFaderNrpn)append(nrpnId(nrpn));
-    for(int nrpn:kSwitchNrpn)append(nrpnId(nrpn));
-    append("wrapper_master_output_db");
-    append("wrapper_oversampling");
-    append(p6plugin::kMidiInputChannelID);
-    append("wrapper_arp_hold");
-    append("wrapper_arp_beat_sync");
-    append("wrapper_clock_source");
-    for(const int nrpn:{47,90,119,127,161,162,163})append(nrpnId(nrpn));
-    append(nrpnId(167));
-    append(nrpnId(168));
-    append(nrpnId(169));
-    append("runtime_sequence_play");
-    append("arp_character_rhythm");
-    append("arp_character_motion");
-    append("arp_tension");
-    append(p6plugin::kArpStyleID);
-    append(p6plugin::kArpKeyID);
-    append(p6plugin::kArpLengthID);
-    append("arp_character_enabled");
-    for(const auto* id:p6plugin::kArpStepIDs)append(id);
-    append(nrpnId(160));
-    append(nrpnId(168));
-    append("character_bypass");
-    append(p6plugin::kCharacterAutoLevelID);
-    append("character_type");
-    append("character_custom_type");
-    append("character_position");
-    append("character_plasma_mode");
-    append(p6plugin::kRotaryEnableID);
-    for(const auto* id:p6plugin::kRotaryIDs)append(id);
-    for (const auto* id : p6plugin::kTubeIDs) append(id);
-    for (const auto& device : p6plugin::kCustomIDs)
-        for (const auto* id : device) append(id);
+    p6plugin::visitWebParameters([&](const std::string& id){ append(juce::String(id)); });
 }
 
 juce::String ProphecYWebEditor::linkedPresetId() const

@@ -508,7 +508,12 @@ void P6AudioProcessor::applyRuntimeControls (bool force)
     {
         switch (clockSource_)
         {
-            case ClockSource::Internal: scheduler_.setClockSyncMode (p6::ClockSyncMode::Internal); break;
+            case ClockSource::Internal:
+                // External timing overwrites the running clock. Switching back
+                // must recover the patch BPM even when no knob has moved.
+                scheduler_.setClockBpm(rawValueFor(audioPatch_, 167, 120));
+                scheduler_.setClockSyncMode(p6::ClockSyncMode::Internal);
+                break;
             case ClockSource::Host:     scheduler_.setClockSyncMode (p6::ClockSyncMode::HostPpq); break;
             case ClockSource::Midi:     scheduler_.setClockSyncMode (p6::ClockSyncMode::MidiClock); break;
         }
@@ -572,6 +577,7 @@ void P6AudioProcessor::applyHostTransport()
     // Missing host timing should not silently invent a PPQ position. Fall back
     // to the internal clock for this block while retaining the user's Host
     // preference, so notes remain playable in hosts that omit PositionInfo.
+    scheduler_.setClockBpm(rawValueFor(audioPatch_, 167, 120));
     scheduler_.setClockSyncMode (p6::ClockSyncMode::Internal);
 }
 
