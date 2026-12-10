@@ -3693,5 +3693,39 @@ body.juce-hosted .character-advanced-control > label.character-keyboard-control 
 .rotary-speeds button[aria-pressed=true]{color:#fff0e8;border-color:#bc5b54;background:linear-gradient(#783631,#4c211e)}
 body.juce-hosted .rotary-speeds .character-keyboard-control {display:none}
 </style>
+<style id="studio-direct-finish">/* Prophec-Y studio lighting — host-only, no component library changes */
+html:root :is(.synth-chassis,.character-panel,.right-synth){
+ background-image:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.018) 30%,rgba(0,0,0,.04) 55%,rgba(0,0,0,.23)),var(--brushed-metal);
+ border-top-color:#68686a;border-left-color:#58585b;border-bottom-color:#161617;border-right-color:#252527;
+}
+html:root .right-synth{box-shadow:inset 1px 1px 0 #ffffff20,inset -1px -2px 2px #000a}
+html:root .right-synth .p-knob,html:root .character-panel .p-knob{filter:drop-shadow(1px 2px 1px #000b) drop-shadow(2px 4px 3px #0007)}
+html:root .right-synth .p-knob:hover,html:root .character-panel .p-knob:hover{filter:brightness(1.12) drop-shadow(1px 2px 1px #000b) drop-shadow(2px 4px 3px #0007)}
+html:root .right-synth .p-fader{filter:drop-shadow(1px 2px 1px #000a)}
+html:root .right-synth :is(.audio-row > .module:not(:last-child),.mod-row > .module:not(:last-child),.mod-row > .envelope-group,.envelope-group > .module:first-child)::after{
+ background:linear-gradient(90deg,#09090a 0 50%,#aaa9ab45 50% 100%);box-shadow:-1px 0 1px #0003;
+}
+html:root .right-synth :is(.mod-row,.arp-strip)::before,html:root .character-panel .character-fx:not(:first-of-type)::before{
+ background:linear-gradient(180deg,#09090a 0 50%,#aaa9ab45 50% 100%);box-shadow:0 -1px 1px #0003;
+}
+html:root .right-synth .mod-head{border-bottom-color:#0b0b0c88;box-shadow:0 1px 0 #ffffff13}
+html:root .right-synth .knob-label{color:#e2ded9;text-shadow:0 1px 1px #000b}
+
+/* Studio Direct: expose the actual aluminium between shaft and LED.
+   Keep the original component SVG, values, ring geometry and interaction. */
+html:root :is(.right-synth,.character-panel) .p-knob,
+html:root :is(.right-synth,.character-panel) .p-knob:hover {filter:none}
+html:root :is(.right-synth,.character-panel) .p-knob > circle[fill$='well)'] {visibility:hidden}
+html:root :is(.right-synth,.character-panel) .p-knob > circle[fill$='ao)'] {
+ transform-box:fill-box;transform-origin:center;transform:scale(.65);
+}
+html:root :is(.right-synth,.character-panel) .p-knob > circle[fill$='edge)'] {
+ filter:drop-shadow(1px 2px 1px #000d) drop-shadow(2px 3px 2px #0008);
+}
+html:root :is(.right-synth,.character-panel) .p-knob .ring-track {
+ stroke:#141416;filter:drop-shadow(0 .6px 0 #ffffff35);
+}
+html:root :is(.right-synth,.character-panel) .p-knob:hover > circle[fill$='cap)'] {filter:brightness(1.12)}
+</style>
 </body>
 </html>
