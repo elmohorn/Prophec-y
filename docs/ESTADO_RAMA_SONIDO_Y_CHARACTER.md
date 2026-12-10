@@ -1,5 +1,17 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Design Study 06 · 10 de diciembre de 2026
+
+Integración aprobada de los puntos 1–5 de la comparación A/B:
+- Sombra de contacto corta en lugar de la sombra exterior de 60 px del vidrio; el plano compartido con la biblioteca conserva su continuidad.
+- Gradiente de iluminación más uniforme sobre el bitmap de grafito original, sin cambiar textura, logo o componentes.
+- Panel izquierdo y sintetizador alineados arriba y abajo, incluso cuando cambia la altura del chasis. La geometría de la biblioteca y su reflejo siguen la altura del vidrio.
+- Contorno derecho mediante surco mecanizado de arista oscura y reflejo interior, sin marco elevado.
+- Advanced de los seis Character FX: cuadrícula horizontal de hasta cuatro columnas, alineación inferior de diales y mini-faders; se conservan controles, entradas accesibles, gestos nativos y dial de apertura.
+- El punto 6 (rediseño Advanced del secuenciador) queda expresamente pendiente; no se modifican sus controles ni DSP.
+- Integridad estática del WebView validada localmente; comprobación de dimensiones y distribución añadida a la regresión Chromium. Validación CI y DAW pendiente al integrar.
+
+
 ## Glass Study 05 · 10 de diciembre de 2026
 
 Integrada en main la variante B aprobada por el usuario ([commit](https://github.com/elmohorn/Prophec-y/commit/6d52f957a3c950d85937baa07619a16ab81134d0)). Se conserva el vidrio ahumado, logo de neón, geometría del Master, botones capacitivos, panel derecho Studio Direct y librería de componentes.

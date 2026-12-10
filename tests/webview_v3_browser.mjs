@@ -27,12 +27,20 @@ try {
   // Simulate a host that accepts the requested bounds, then one that refuses.
   await page.evaluate(() => document.fonts.ready);
   const requested = () => page.evaluate(() => window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload);
+  const assertFlushPanels = () => page.evaluate(() => {
+    const host=document.querySelector('prophecy-glass-panel');
+    const left=host.shadowRoot.querySelector('.hardware').getBoundingClientRect();
+    const right=document.querySelector('.right-synth').getBoundingClientRect();
+    return Math.abs(left.top-right.top)<1 && Math.abs(left.bottom-right.bottom)<1;
+  });
+  assert.ok(await assertFlushPanels(),'Closed chassis panels must share top and bottom');
   const compact = await requested();
   assert.equal(compact.character,false);
   await page.setViewportSize({width:1670,height:compact.height});
   await page.click('#arp-advanced-btn');
   await page.waitForFunction(h=>window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload.height>h,compact.height);
   const expanded = await requested();
+  assert.ok(await assertFlushPanels(),'Expanded chassis panels must share top and bottom');
   await page.setViewportSize({width:1670,height:expanded.height});
   assert.ok(await page.locator('#seq-advanced').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
   assert.ok(await page.evaluate(()=>document.fonts.check('12px Panel') &&
@@ -515,6 +523,13 @@ try {
     await summary.click();
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.char-active .advanced-lever')).backgroundPositionX==='-288px');
     assert.ok(await details.evaluate(e=>e.open));
+    const layout=await details.evaluate(e=>{
+      const controls=[...e.querySelectorAll('.character-advanced-control')].map(n=>n.getBoundingClientRect());
+      return {count:controls.length, columns:new Set(controls.map(r=>Math.round(r.left))).size,
+        rows:new Set(controls.map(r=>Math.round(r.bottom))).size};
+    });
+    assert.ok(layout.count>=2 && layout.columns>=2 && layout.rows<=2,
+      'Advanced controls must occupy compact horizontal rows: '+JSON.stringify({type,...layout}));
     await summary.press('Enter');
     assert.ok(!await details.evaluate(e=>e.open));
     assert.equal(await lever.count(),1);
