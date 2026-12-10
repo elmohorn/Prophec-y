@@ -1,5 +1,17 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Glass Study 05 · 10 de diciembre de 2026
+
+Integrada en main la variante B aprobada por el usuario ([commit](https://github.com/elmohorn/Prophec-y/commit/6d52f957a3c950d85937baa07619a16ab81134d0)). Se conserva el vidrio ahumado, logo de neón, geometría del Master, botones capacitivos, panel derecho Studio Direct y librería de componentes.
+
+- Selección directa LFO / PEAK / VU; se elimina el ciclo por clic sobre la pantalla. LFO está disponible en la demo, pero deshabilitado en el DAW hasta disponer de telemetría LFO real. PEAK y VU mantienen la telemetría real y el retorno tras feedback temporal.
+- Nombre del preset y BROWSE abren la biblioteca existente; categoría, procedencia y favorito del preset cargado se obtienen del catálogo nativo y se sincronizan al recibir catálogo/estado. Los cambios de favorito usan el evento nativo existente. Se mantiene el asterisco de edición y se mejora el truncado con tooltip.
+- Master: lectura permanente en dB, ajuste fino con Shift, resolución 0,1 dB, doble clic a −29 dB (kNewMasterDb); rango nativo −60 a 0 dB. Se conserva el envío normalizado y las fronteras de gestos existentes. Clipping accesible desde cualquier vista, incluyendo pre-master y salida, con reset nativo.
+- Se unifica el tratamiento óptico y tipográfico de OLED sin alterar la superficie física ni añadir nuevas animaciones.
+- La vista PLAY/identificación de acordes, botones capacitivos inferiores, escalado y nuevos datos LFO quedan explícitamente pendientes. No hay cambios DSP.
+- Aprobación del prototipo por el usuario; CI y validación WebView/DAW de la implementación nativa pendientes. Verificar especialmente catálogo/favoritos, gestos y automatización del Master, clipping y cambios de vista.
+
+
 ## Studio Direct · 10 de diciembre de 2026
 
 Integrada en main la variante C aprobada por el usuario del prototipo A/B/C: [commit de interfaz](https://github.com/elmohorn/Prophec-y/commit/e8ae51e356dc26901c9018baa112438d1b395fe6). El acabado mantiene el bitmap de grafito, la tipografía Panel, Glass Study 04, Master, tamaños, distribución y geometría de los controles.
