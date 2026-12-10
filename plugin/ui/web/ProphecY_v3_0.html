@@ -1246,6 +1246,9 @@ body .mod-sub{color:#a09a94}
 .brand::after {content:""; position:absolute; inset:2px 4% 0; z-index:2; pointer-events:none;
  background:linear-gradient(161deg,transparent 0 26%,rgba(222,238,255,.10) 29%,rgba(222,238,255,.025) 35%,transparent 40% 100%);
  mix-blend-mode:screen; }
+/* Glass Study 05: selected views, readouts and shared OLED treatment */
+.glass-tabs{display:flex;gap:3px;align-items:center}.glass-view-tab,.glass-favorite,#glass-browse{font:600 9px system-ui;letter-spacing:.6px;border:1px solid transparent;border-radius:3px;background:none;color:#83a5af;padding:5px 7px;cursor:pointer}.glass-view-tab[aria-pressed=true]{color:#c2f5fc;border-color:#396473;background:#102631;box-shadow:inset 0 -2px #72c4d5}.glass-view-tab:disabled{opacity:.35;cursor:default}.glass-view-tab:focus-visible,.glass-favorite:focus-visible,#glass-browse:focus-visible,.preset-name:focus-visible{outline:1px solid #b2e7ef;outline-offset:2px}
+.display-head{padding:0 9px;gap:6px}.display-title{font-size:9px;letter-spacing:.5px;gap:5px}.display-dots,#display-foot-right{display:none}.multidisplay,.preset.oled-strip{border-color:#5b808b24;border-bottom-color:#9bb7c334;background:radial-gradient(ellipse at 48% 40%,#0a1921,#040b10 75%);box-shadow:inset 0 2px 8px #0007,inset 0 0 12px #3cb2cb06}.display-title,.preset-name{color:#b2ebf4;text-shadow:0 0 5px #42b5ce35}.preset{padding:5px 10px;gap:2px}.preset-name{border:0;background:none;cursor:pointer;overflow:hidden;text-overflow:ellipsis;font-size:17px;line-height:1.3;min-width:0;padding:0}.glass-preset-info{display:flex;align-items:center;justify-content:space-between;width:100%;font:9px system-ui;color:#81a1ad;letter-spacing:.8px}.glass-favorite{padding:0 5px;font-size:15px;line-height:15px}.glass-favorite[aria-pressed=true]{color:#b6eaf4}.glass-favorite:disabled{opacity:.4;cursor:default}#glass-browse{padding:2px 3px;color:#a5d9e4}.knob-hud{opacity:1;bottom:0;font-size:12px}.master-area #clip-reset{position:absolute;right:0;top:6px;color:#ffc0a5;border:1px solid #fa6554;background:#421c16;font:9px system-ui;padding:3px 6px;z-index:3}
 </style><div class="hardware"><div class="glass"><div class="glass-optics"></div><i class="chassis-screw tl"></i><i class="chassis-screw tr"></i><i class="chassis-screw bl"></i><i class="chassis-screw br"></i><div class="panel-content"><div class="brand"><svg aria-label="PROPHEC-Y — letras de neón rojo bajo vidrio" class="reference-logo neon-sign" preserveaspectratio="xMidYMid meet" role="img" viewbox="10 0 500 54" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <filter color-interpolation-filters="sRGB" height="380%" id="tube-bloom-wide" width="170%" x="-35%" y="-140%"><fegaussianblur stddeviation="11"></fegaussianblur></filter>
@@ -1264,7 +1267,7 @@ body .mod-sub{color:#a09a94}
 <section aria-label="Pantalla principal multifunción" class="multidisplay" id="multidisplay">
 <div class="display-head">
 <div class="display-title"><span class="display-status-dot"></span><span id="display-mode-name">LFO 1 · WAVEFORM</span></div>
-<button aria-label="Cambiar modo de pantalla" class="display-cycle" id="display-cycle" type="button">VIEW <span id="display-page">01 / 03</span><span class="cycle-chevron">›</span></button>
+<div class="glass-tabs" aria-label="Display views"><button class="glass-view-tab" data-mode="wave" aria-pressed="true">LFO</button><button class="glass-view-tab" data-mode="led" aria-pressed="false">PEAK</button><button class="glass-view-tab" data-mode="needle" aria-pressed="false">VU</button></div><span id="display-page" hidden>01 / 03</span>
 </div>
 <div class="display-body">
 <div class="display-view wave-view active" data-view="wave">
@@ -1298,10 +1301,10 @@ body .mod-sub{color:#a09a94}
 <div class="parameter-note" id="parameter-note">OUTPUT LEVEL</div>
 </div>
 </div>
-<div class="display-foot"><span id="display-foot-left">MODULATION MONITOR</span><span class="display-dots"><i class="on"></i><i></i><i></i></span><button type="button" id="clip-reset" class="glass-clip" hidden title="Clear clipping indicators">CLIP</button><span id="display-foot-right">TAP VIEW TO CYCLE</span></div>
+<div class="display-foot"><span id="display-foot-left">MODULATION MONITOR</span><span class="display-dots"><i class="on"></i><i></i><i></i></span><span id="display-foot-right">TAP VIEW TO CYCLE</span></div>
 </section>
-<div aria-label="Pantalla OLED independiente de presets" class="preset oled-strip"><div class="preset-header"><span>PRESET</span><span id="bank-label">BANK A · 001</span></div><div class="preset-main"><button aria-label="Preset anterior" class="nav" id="prev">◀</button><div class="preset-name" id="preset-name">Church Organ AB</div><button aria-label="Preset siguiente" class="nav" id="next">▶</button></div></div>
-<div class="master-area" id="master-area"><span class="master-label">MASTER</span><svg aria-hidden="true" class="master-ticks" id="ticks" viewbox="0 0 224 224"></svg><div aria-label="Master level" aria-valuemax="100" aria-valuemin="0" aria-valuenow="50" class="master-shell" id="master" role="slider" tabindex="0"><div class="master-grip"></div><div class="master-face"><div class="master-pointer"></div></div></div><span class="knob-hud" id="hud">50%</span></div>
+<div aria-label="Pantalla OLED independiente de presets" class="preset oled-strip"><div class="preset-header"><span>PRESET</span><span id="bank-label">BANK A · 001</span><button class="glass-favorite" id="glass-favorite" type="button" aria-label="Toggle current preset favorite" aria-pressed="false" disabled>☆</button></div><div class="preset-main"><button aria-label="Preset anterior" class="nav" id="prev">◀</button><button class="preset-name" id="preset-name" type="button" title="Browse presets">Church Organ AB</button><button aria-label="Preset siguiente" class="nav" id="next">▶</button></div><div class="glass-preset-info"><span id="glass-category">—</span><button id="glass-browse" type="button">BROWSE ›</button></div></div>
+<div class="master-area" id="master-area"><span class="master-label">MASTER</span><svg aria-hidden="true" class="master-ticks" id="ticks" viewbox="0 0 224 224"></svg><div aria-label="Master level" aria-valuemax="100" aria-valuemin="0" aria-valuenow="50" class="master-shell" id="master" role="slider" tabindex="0"><div class="master-grip"></div><div class="master-face"><div class="master-pointer"></div></div></div><span class="knob-hud" id="hud">−30.0 dB</span><button type="button" id="clip-reset" class="glass-clip" hidden title="Clear clipping indicators">CLIP</button></div>
 <div class="bottom">
 <div id="glass-midi" class="glass-settings" hidden>
   <label>MIDI input <select id="glass-midi-channel"><option value="0">Omni</option></select></label>
@@ -1318,9 +1321,9 @@ const $=s=>root.querySelector(s);
 const presets=['Church Organ AB','MW HP Trip CM','Classic Brass 01','Warm Poly Strings','Prophec-Y Init'];let preset=0;
 const modes=['wave','led','needle'];const modeLabels=['LFO 1 · WAVEFORM','STEREO · PEAK METERS','STEREO · VU NEEDLES'];const footLabels=['MODULATION MONITOR','DIGITAL PEAK METER','ANALOG VU METER'];let mode=0;let overlayTimer=null;let overlayActive=false;
 const views=[...root.querySelectorAll('.display-view')];
-function showMode(){overlayActive=false;views.forEach(v=>v.classList.toggle('active',v.dataset.view===modes[mode]));$('#display-mode-name').textContent=modeLabels[mode];$('#display-page').textContent=String(mode+1).padStart(2,'0')+' / '+String(modes.length).padStart(2,'0');$('#display-foot-left').textContent=footLabels[mode];$('#display-foot-right').textContent=window.ProphecYBridge?.enabled?'LIVE DSP · TAP TO CYCLE':'TAP VIEW TO CYCLE';root.querySelectorAll('.display-dots i').forEach((d,i)=>d.classList.toggle('on',i===mode));}
+function showMode(){overlayActive=false;root.querySelectorAll(".glass-view-tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===modes[mode])));views.forEach(v=>v.classList.toggle('active',v.dataset.view===modes[mode]));$('#display-mode-name').textContent=modeLabels[mode];$('#display-page').textContent=String(mode+1).padStart(2,'0')+' / '+String(modes.length).padStart(2,'0');$('#display-foot-left').textContent=footLabels[mode];$('#display-foot-right').textContent=window.ProphecYBridge?.enabled?'LIVE DSP':'DEMO SIGNAL';root.querySelectorAll('.display-dots i').forEach((d,i)=>d.classList.toggle('on',i===mode));}
 function cycleMode(){if(overlayTimer)clearTimeout(overlayTimer);mode=(mode+1)%modes.length;showMode()}
-$('#display-cycle').addEventListener('click',cycleMode);$('#multidisplay').addEventListener('click',e=>{if(e.target.closest('button'))return;cycleMode()});
+root.querySelectorAll('.glass-view-tab').forEach(b=>b.addEventListener('click',()=>{const index=modes.indexOf(b.dataset.mode);if(index<0)return;if(overlayTimer)clearTimeout(overlayTimer);mode=index;showMode()}));
 function parameterFlash(name,value,unit,note,percent){if(overlayTimer)clearTimeout(overlayTimer);overlayActive=true;views.forEach(v=>v.classList.toggle('active',v.dataset.view==='parameter'));$('#display-mode-name').textContent='PARAMETER · LIVE FEEDBACK';$('#parameter-title').textContent=name;$('#parameter-value').innerHTML=String(value)+'<span>'+unit+'</span>';$('#parameter-note').textContent=note;$('#parameter-fill').style.width=Math.max(0,Math.min(100,percent))+'%';$('#display-foot-left').textContent='TEMPORARY PARAMETER VIEW';$('#display-foot-right').textContent='AUTO RETURN';overlayTimer=setTimeout(showMode,1500)}
 function showPreset(){ $('#preset-name').textContent=presets[preset];$('#bank-label').textContent='BANK A · '+String(preset+1).padStart(3,'0') }
 $('#prev').addEventListener('click',()=>{preset=(preset+presets.length-1)%presets.length;showPreset();parameterFlash('PRESET SELECTED',String(preset+1).padStart(3,'0'),'','BANK A · '+presets[preset],(preset+1)/presets.length*100)});
@@ -1364,8 +1367,8 @@ root.querySelectorAll('.capacitive').forEach(button=>button.addEventListener('cl
 $('#clip-reset').addEventListener('click',()=>window.__JUCE__?.backend?.emitEvent('prophecyResetClips',{}));
 const ticks=$('#ticks');for(let i=0;i<=28;i++){let angle=(-132+i*264/28)*Math.PI/180;let r1=89,r2=i%7===0?99:95;let x1=112+Math.sin(angle)*r1,y1=112-Math.cos(angle)*r1,x2=112+Math.sin(angle)*r2,y2=112-Math.cos(angle)*r2;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1,y1,x2,y2,stroke:'#b9c1c7','stroke-width':i%7===0?'1.6':'.85',opacity:i%7===0?'.85':'.5'}))l.setAttribute(k,v);ticks.appendChild(l)}
 const master=$('#master'),area=$('#master-area');let val=50,startY=0,startVal=0,drag=false;
-function setVal(v,feedback=true){let next=Math.max(0,Math.min(100,Math.round(v)));if(next===val&&feedback)return;val=next;master.style.setProperty('--angle',(-132+val*2.64)+'deg');master.setAttribute('aria-valuenow',val);$('#hud').textContent=val+'%';if(feedback){parameterFlash('MASTER LEVEL',val,'%','OUTPUT LEVEL',val);if(window.ProphecYBridge?.enabled&&!window.ProphecYBridge.suppress)window.ProphecYBridge.setNormalized('wrapper_master_output_db',val/100);}}host.setMasterNormalized=v=>setVal(v*100,false);setVal(50,false);
-master.addEventListener('pointerdown',e=>{drag=true;startY=e.clientY;startVal=val;master.setPointerCapture(e.pointerId);area.classList.add('dragging')});master.addEventListener('pointermove',e=>{if(drag)setVal(startVal+(startY-e.clientY)*.5)});function stop(){drag=false;area.classList.remove('dragging')}master.addEventListener('pointerup',stop);master.addEventListener('pointercancel',stop);master.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();setVal(e.key==='Home'?0:e.key==='End'?100:val+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1));area.classList.add('dragging');setTimeout(()=>area.classList.remove('dragging'),600)}});
+function setVal(v,feedback=true){let next=Math.max(0,Math.min(100,Math.round(v*6)/6));if(next===val&&feedback)return;val=next;master.style.setProperty('--angle',(-132+val*2.64)+'deg');master.setAttribute('aria-valuenow',val);$('#hud').textContent=(val*.6-60).toFixed(1)+' dB';if(feedback){parameterFlash('MASTER LEVEL',(val*.6-60).toFixed(1),' dB','OUTPUT LEVEL',val);if(window.ProphecYBridge?.enabled&&!window.ProphecYBridge.suppress)window.ProphecYBridge.setNormalized('wrapper_master_output_db',val/100);}}host.setMasterNormalized=v=>setVal(v*100,false);setVal(50,false);
+master.addEventListener('pointerdown',e=>{drag=true;startY=e.clientY;startVal=val;master.setPointerCapture(e.pointerId);area.classList.add('dragging')});master.addEventListener('pointermove',e=>{if(drag){startVal=Math.max(0,Math.min(100,startVal+(startY-e.clientY)*(e.shiftKey?.1:.5)));startY=e.clientY;setVal(startVal)}});function stop(){drag=false;area.classList.remove('dragging')}master.addEventListener('dblclick',()=>setVal(31/60*100));master.addEventListener('pointerup',stop);master.addEventListener('pointercancel',stop);master.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();setVal(e.key==='Home'?0:e.key==='End'?100:val+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1));area.classList.add('dragging');setTimeout(()=>area.classList.remove('dragging'),600)}});
 // Demo visuals only. Real meters and modulation will receive native DSP data later.
 const ledRows=[root.getElementById('large-led-l'),root.getElementById('large-led-r')];ledRows.forEach(row=>{for(let i=0;i<22;i++){let led=document.createElement('i');if(i>=18)led.classList.add(i>=21?'clip':'warn');row.appendChild(led)}});
 let frame=0;let last=0;const waveLine=$('#wave-line'),waveHalo=$('#wave-halo');
@@ -1378,7 +1381,7 @@ showMode();
   host.resetGlass=()=>{preset=0;showPreset();setVal(50,false);showMode();};
   host.setPresetName=(name)=>{if(name){presets[preset]=name;showPreset();}};
 host.enableLiveMeters=()=>{
-  modes.splice(0,1);modeLabels.splice(0,1);footLabels.splice(0,1);
+  modes.splice(0,1);modeLabels.splice(0,1);footLabels.splice(0,1);const lfo=root.querySelector('[data-mode=wave]');lfo.disabled=true;lfo.title='Live LFO telemetry not available';
   mode=0;showMode();
   $('#display-foot-right').textContent='LIVE DSP';
   const title=root.querySelector('.led-heading span:last-child');
@@ -1410,8 +1413,9 @@ host.setOutputTelemetry=(d)=>{
     $(j?'#needle-r':'#needle-l').style.transform='rotate('+(-44+(rmsDb+40)/43*88)+'deg)';
   });
 };
-host.setPresetState=(name,index,total)=>{
-  $('#preset-name').textContent=name||'Unnamed Preset';
+host.setCatalogInfo=p=>{const star=$('#glass-favorite');star.disabled=!p;star.textContent=p?.favorite?'★':'☆';star.setAttribute('aria-pressed',String(!!p?.favorite));$('#glass-category').textContent=p?[p.source,p.category].filter(Boolean).join(' · '):'—';};
+ host.setPresetState=(name,index,total)=>{
+  $('#preset-name').textContent=name||'Unnamed Preset';$('#preset-name').title=name||'Unnamed Preset';
   $('#bank-label').textContent=index>=0?'PRESET '+String(index+1).padStart(3,'0')+' / '+total:'CUSTOM PRESET';
 };
   host.getState=()=>({preset:presets[preset],presetIndex:preset,master:val,mode:modes[mode]});
@@ -3531,7 +3535,7 @@ function render(){
   star.addEventListener('click',event=>{
    event.stopPropagation();
    if(hosted){backend.emitEvent('prophecyPresetFavorite',{id:p.id,favorite:!p.favorite});$('g-meta').textContent='SAVING FAVORITE…';}
-   else {p.favorite=!p.favorite;counts();render();}
+   else {p.favorite=!p.favorite;counts();render();syncPresetInfo();}
   });
   // Preserve the clicked DOM node: rebuilding the list on the first click
   // prevents browsers from dispatching dblclick to that same element.
@@ -3553,7 +3557,7 @@ function loadSelected(){
  if($('g-load').disabled)return;
  const p=catalog.find(x=>x.id===selectedPresetId);if(!p)return;
  if(hosted){backend.emitEvent('prophecyPresetLoad',{id:p.id});$('g-meta').textContent='LOADING PRESET…';}
- else{loadedPresetId=p.id;glass?.setPresetName?.(p.name);$('g-meta').textContent='VISUAL PREVIEW ONLY · NO DSP CONNECTED';}
+ else{loadedPresetId=p.id;glass?.setPresetName?.(p.name);syncPresetInfo();$('g-meta').textContent='VISUAL PREVIEW ONLY · NO DSP CONNECTED';}
 }
 function syncGlassGeometry(){
  const chassis=drawer.closest('.synth-chassis');
@@ -3573,6 +3577,7 @@ function setOpen(open){
  $('v3-unified-glass-reflection').classList.toggle('active',open);
  if(open&&hosted)backend.emitEvent('prophecyPresetCatalogRequest',{});
 }
+function syncPresetInfo(){glass?.setCatalogInfo?.(catalog.find(p=>p.id===loadedPresetId));}
 function attachGlass(){
  const root=glass?.shadowRoot;if(!root)return;
  if(!root.getElementById('v3-library-glass-style')){
@@ -3587,6 +3592,7 @@ function attachGlass(){
   plane.textContent='.hardware.drawer-attached,.hardware.drawer-attached .glass{background:transparent!important;border-color:transparent!important;box-shadow:none!important}.hardware.drawer-attached:before,.hardware.drawer-attached .glass:before{display:none!important}';
   root.append(plane);
  }
+ root.getElementById('preset-name')?.addEventListener('click',()=>setOpen(!drawer.classList.contains('open')));root.getElementById('glass-browse')?.addEventListener('click',()=>setOpen(!drawer.classList.contains('open')));root.getElementById('glass-favorite')?.addEventListener('click',()=>{const p=catalog.find(x=>x.id===loadedPresetId);if(!p)return;if(hosted)backend.emitEvent('prophecyPresetFavorite',{id:p.id,favorite:!p.favorite});else{p.favorite=!p.favorite;counts();render();syncPresetInfo()}});
  root.querySelector('.capacitive[data-page="PRESETS"]')?.addEventListener('click',()=>setOpen(!drawer.classList.contains('open')));
  root.querySelectorAll('.capacitive:not([data-page="PRESETS"])').forEach(button=>button.addEventListener('click',()=>setOpen(false)));
 }
@@ -3610,7 +3616,7 @@ if(hosted){
   catalog=data.map(p=>({...p,id:String(p.id),name:String(p.name),source:String(p.source)}));
   if(!catalog.some(p=>p.id===selectedPresetId))
    selectedPresetId=catalog.some(p=>p.id===loadedPresetId)?loadedPresetId:null;
-  counts();render();$('g-meta').textContent='NATIVE PRESET LIBRARY · DOUBLE CLICK TO LOAD';
+  counts();render();syncPresetInfo();$('g-meta').textContent='NATIVE PRESET LIBRARY · DOUBLE CLICK TO LOAD';
  });
  window.addEventListener('prophecyLoadedPresetChanged',event=>{
   const data=event.detail;
@@ -3620,7 +3626,7 @@ if(hosted){
    selectedPresetId=next||null;
    render();
   }
-  $('g-meta').textContent='NATIVE PRESET LIBRARY · READY';
+  syncPresetInfo();$('g-meta').textContent='NATIVE PRESET LIBRARY · READY';
  });
  backend.addEventListener('prophecyPresetError',data=>{
   $('g-meta').textContent='PRESET ERROR · '+String(data?.message||'Unknown error');
@@ -3628,7 +3634,7 @@ if(hosted){
  backend.emitEvent('prophecyPresetCatalogRequest',{});
 }else{
  catalog=sample.map(([id,name,category],i)=>({id,code:id,name,category,bank:'Factory / Demo',source:i===5||i===8?'USER':'FACTORY',favorite:i===2||i===3||i===7,bankNumber:0,program:i}));
- selectedPresetId='A016';loadedPresetId='A016';counts();render();
+ selectedPresetId='A016';loadedPresetId='A016';counts();render();syncPresetInfo();
  $('g-meta').textContent='VISUAL PREVIEW · SAMPLE PATCHES · NO DSP CONNECTION';
 }
 })();
