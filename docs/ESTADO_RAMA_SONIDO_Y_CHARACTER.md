@@ -1,12 +1,13 @@
 # Retomar la auditoría de sonido y Character FX
 
-## Revisión visual · 9 de diciembre de 2026
+## Studio Direct · 10 de diciembre de 2026
 
-**Propuesta prioritaria (no integrada): iluminación física unificada y contacto de los mandos con el panel.** La revisión estática de `plugin/ui/web/ProphecY_v3_0.html` identifica que el acabado aprobado (`#panel-finish`) reutiliza el bitmap de grafito, pero las sombras de `.p-knob/.p-fader` (drop-shadow uniforme 0 2px 3px), las ranuras mecanizadas de `.right-synth` y el bisel independiente del vidrio mantienen tratamientos de profundidad separados. En particular, las ranuras verticales y horizontales usan reflejos de distinta orientación. Es una oportunidad de cohesión visual, no un fallo funcional ni una conclusión de una captura renderizada.
+Integrada en main la variante C aprobada por el usuario del prototipo A/B/C: [commit de interfaz](https://github.com/elmohorn/Prophec-y/commit/e8ae51e356dc26901c9018baa112438d1b395fe6). El acabado mantiene el bitmap de grafito, la tipografía Panel, Glass Study 04, Master, tamaños, distribución y geometría de los controles.
 
-Diseño A/B propuesto: conservar textura real, tipografía Panel, dimensiones, distribución, Glass Study 04, Master y dispositivos Character aprobados. Usar una luz superior izquierda común: biseles con reflejo estrecho y sombra inferior derecha, contacto oscuro localizado debajo de los mandos y sombras proyectadas suaves que no invadan las etiquetas; distinguir relieve de grabado en las ranuras. Mantener el rojo exclusivamente como señal de estado, sin añadir franjas luminosas, filtros al chasis completo, animaciones o fondos artificiales. Aplicar primero a un módulo de oscilador y filtros; si mejora la lectura y el volumen, extender a los mandos equivalentes. No cambiar DOM, IDs, bindings, DSP ni el escalado pendiente.
-
-Validación antes de integrar: capturas A/B del HTML real a igual escala y preset, Character cerrado/abierto, estados activo/inactivo y foco; comprobar separación de etiquetas, hitboxes y arrastre de controles. Comparar pintura/GPU y fotogramas del WebView con la referencia, sin regresión apreciable ni nuevas capas animadas. Ejecutar WebView v3 integration y plugin-ci. La aprobación visual debe basarse en las capturas reales, no en una recreación del sintetizador. No hay aún implementación ni medición de esta propuesta.
+- Luz superior izquierda común, biseles con reflejo estrecho, sombras inferiores derechas y ranuras mecanizadas coherentes.
+- Montaje directo de diales: en el sintetizador y Character se oculta la superficie circular SVG `well`, se reduce la sombra ambiental `ao` al 65 % y se aplica la sombra proyectada al cuerpo `edge` en lugar del SVG completo. El anillo inactivo conserva una ranura oscura con un reflejo fino; el anillo LED activo, la escala y el puntero conservan su geometría y comportamiento. El aluminio original queda visible bajo los anillos.
+- El bloque CSS `studio-direct-finish` es exclusivo de la interfaz WebView; no hay cambios en la librería UI, sus SVG generados, scripts, bindings, parámetros, estado, DSP ni escalado. Se excluyen el selector A/B/C y demás elementos del prototipo de la interfaz de producción.
+- La comparación fue aprobada por el usuario sobre el prototipo construido a partir del HTML real. La comprobación estática confirma que el único cambio de código de producción es el bloque CSS. CI pendiente; no se dispone todavía de mediciones de pintura/GPU ni validación en un DAW con el editor abierto. Comprobar especialmente controles, apertura de Character y rendimiento con varias instancias.
 
 ## Biblioteca de presets · 9 de diciembre de 2026
 
