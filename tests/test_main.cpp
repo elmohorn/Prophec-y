@@ -284,6 +284,11 @@ static void testHardSyncTraceAndSlopeCandidate()
             if (std::abs(cb.slopeCorrectionBefore) + std::abs(cb.slopeCorrectionAfter) > 1.0e-12)
                 sawSlopeCorrection = true;
             sawTrace = true;
+        } else {
+            const auto& trace = candidate.lastHardSyncTrace();
+            assert(!trace.occurred);
+            assert(trace.endPhase == 0.0 && trace.syncFraction == 0.0);
+            assert(trace.totalCorrectionBefore == 0.0 && trace.totalCorrectionAfter == 0.0);
         }
         assert(std::isfinite(a) && std::isfinite(b));
     }

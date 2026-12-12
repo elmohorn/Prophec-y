@@ -32,7 +32,6 @@ public:
     void start(double resonance); // seed documented LPF self-oscillation when otherwise silent
 
 private:
-    static double tanhApprox(double x);
     static double softRail(double x);
 
     double sampleRate_{48000.0};

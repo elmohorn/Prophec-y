@@ -3,6 +3,12 @@
 #include "p6/NrpnCodec.h"
 #include "p6/ParameterRegistry.h"
 #include <stdexcept>
+#ifdef __linux__
+#include <ctime>
+#include <memory>
+#include <fstream>
+#include <string>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -89,9 +95,8 @@ struct Result {
     int overdue{};
 };
 
-Result runScenario(const Scenario& scenario)
+void setupEngine(p6::P6Engine& engine, const Scenario& scenario)
 {
-    p6::P6Engine engine;
     engine.prepare(scenario.sampleRate, scenario.oversample);
     auto patch = benchmarkPatch(scenario.effects);
     if (scenario.modulation) {
@@ -107,7 +112,75 @@ Result runScenario(const Scenario& scenario)
     constexpr std::array<int, 6> notes{48, 55, 60, 64, 67, 72};
     for (int i = 0; i < scenario.voices; ++i)
         engine.noteOn(notes[static_cast<std::size_t>(i)], 0.9);
+}
 
+#ifdef __linux__
+// Sample resident memory after rendering. ru_maxrss can include the
+// launching process's memory from before exec on Linux.
+long residentKiB()
+{
+    std::ifstream rollup("/proc/self/smaps_rollup");
+    std::string line;
+    while (std::getline(rollup, line))
+        if (line.starts_with("Rss:"))
+            return std::stol(line.substr(4));
+    return -1;
+}
+
+int multiInstance(std::string_view rate, std::string_view factor, std::string_view count)
+{
+    const int hz = rate == "48000" ? 48000 : rate == "96000" ? 96000 : 0;
+    const int os = factor == "2" ? 2 : factor == "4" ? 4 : factor == "8" ? 8 : 0;
+    const int n = count == "1" ? 1 : count == "2" ? 2 : count == "4" ? 4 : 0;
+    if (!hz || !os || !n)
+        return 2;
+    const int frames = hz == 48000 ? 128 : 64;
+    const Scenario scenario{"multi", double(hz), os, 6, true, frames, 0.0, true};
+    auto engines = std::make_unique<p6::P6Engine[]>(n);
+    std::array<double, 4> checksums{};
+    for (int i = 0; i < n; ++i) {
+        setupEngine(engines[i], scenario);
+        for (int j = 0; j < hz * 15 / 100; ++j)
+            engines[i].process();
+    }
+
+    constexpr int blocks = 500;
+    std::array<double, blocks> times{};
+    const auto cpuStart = std::clock();
+    for (double& us : times) {
+        const auto start = Clock::now();
+        // One shared deadline for all tracks on the same audio thread.
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < frames; ++j) {
+                const auto out = engines[i].process();
+                checksums[i] += out.left * 0.5 + out.right * 0.25;
+            }
+        }
+        us = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+    }
+    const auto cpuEnd = std::clock();
+    const long rss = residentKiB();
+    if (rss <= 0 || cpuStart == std::clock_t(-1) || cpuEnd == std::clock_t(-1))
+        return 1;
+    for (int i = 0; i < n; ++i)
+        if (!std::isfinite(checksums[i]) || checksums[i] != checksums[0] || checksums[i] == 0)
+            return 1;
+    std::sort(times.begin(), times.end());
+    const double budget = 1.e6 * frames / hz;
+    const double cpu = 100.0 * (cpuEnd - cpuStart) / CLOCKS_PER_SEC / (double(blocks * frames) / hz);
+    std::cout << hz << ',' << frames << ',' << os << ',' << n << ',' << std::fixed
+              << std::setprecision(3) << cpu << ',' << rss << ',' << budget << ','
+              << times[blocks / 2 - 1] << ',' << times[blocks * 99 / 100 - 1] << ','
+              << (times.end() - std::upper_bound(times.begin(), times.end(), budget))
+              << ',' << std::setprecision(9) << checksums[0] << '\n';
+    return 0;
+}
+#endif
+
+Result runScenario(const Scenario& scenario)
+{
+    p6::P6Engine engine;
+    setupEngine(engine, scenario);
     const int warmSamples = static_cast<int>(scenario.sampleRate * 0.15);
     double checksum = 0.0;
     for (int i = 0; i < warmSamples; ++i) {
@@ -154,8 +227,16 @@ Result runScenario(const Scenario& scenario)
 
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
+#ifdef __linux__
+    if (argc == 5 && std::string_view(argv[1]) == "--multi")
+        return multiInstance(argv[2], argv[3], argv[4]);
+#else
+    (void)argv;
+#endif
+    if (argc != 1)
+        return 2;
     constexpr std::array<Scenario, 21> scenarios{{
         {"48k_1x_1voice_dry", 48000.0, 1, 1, false, 64},
         {"48k_2x_1voice_dry", 48000.0, 2, 1, false, 64},
