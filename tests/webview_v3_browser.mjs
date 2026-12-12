@@ -447,6 +447,14 @@ try {
   }
   assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecyParameter' &&
     e.payload.id==='arp_character_enabled').map(e=>e.payload.value)),[1,0,1,0]);
+  for(const [index,max] of [[1,8],[2,100],[3,100]]){
+    const dial=dials.nth(index);
+    for(const [key,value] of [['Home',0],['ArrowLeft',0],['ArrowUp',1],['End',max],['ArrowRight',max]]){
+      await dial.press(key);
+      assert.equal(await dial.getAttribute('aria-valuenow'),String(value));
+    }
+  }
+  if(await rhythmOn.getAttribute('aria-pressed')==='true')await rhythmOn.click();
   const bpm=page.locator('#arp-panel-bpm-input');
   await page.evaluate(()=>window.__nativeListeners.prophecyHostState({wrapper_clock_source:.5}));
   assert.ok(await bpm.isDisabled());
