@@ -366,6 +366,17 @@ try {
   assert.equal(await page.locator('#tempo-display').textContent(),'MIDI');
   await page.evaluate(()=>window.__nativeListeners.prophecyHostState({wrapper_clock_source:0}));
 
+  // Reverse cycle must issue just one complete host gesture, even at wraparound.
+  for(const [selector,id,value] of [['#arp-division','nrpn_0163',1],
+      ['#arp-clock','wrapper_clock_source',.5],['.fx-pair .oled-selector','nrpn_0119',.4]]) {
+    await page.evaluate(()=>window.__nativeEvents.length=0);
+    await page.locator(selector).first().click({button:'right'});
+    assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>
+      ['prophecyGesture','prophecyParameter'].includes(e.name)).map(e=>e.payload)),
+      [{id,phase:'begin'},{id,value},{id,phase:'end'}]);
+    await page.locator(selector).first().click();
+  }
+
   // Six-track/64-step native editor: snapshots are canonical, not demo data.
   assert.equal(await page.evaluate(() => typeof window.__nativeListeners.prophecySequenceState === 'function'), true);
   await page.evaluate(() => window.__nativeListeners.prophecySequenceState({
@@ -376,7 +387,22 @@ try {
   assert.equal(await page.locator('#step-seq .step-btn').count(),16);
   assert.equal(await page.locator('#step-seq .step-btn').nth(8).isVisible(),true);
   assert.equal(await page.locator('#step-seq .step-btn').first().locator('.step-note').textContent(),'C4');
-  await page.locator('#step-seq .step-btn').first().click({button:'right'});
+  const pad=page.locator('#step-seq .step-btn').first();
+  await pad.scrollIntoViewIfNeeded();
+  const box=await pad.boundingBox();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.evaluate(()=>window.__nativeEvents.length=0);
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x,y-17,{steps:4});
+  await page.mouse.up();
+  await page.mouse.move(x,y);
+  assert.equal(await pad.locator('.step-note').textContent(),'D4');
+  for(const [deltaY,shiftKey] of [[-100,true],[100,false],[100,true],[100,false]])
+    await pad.dispatchEvent('wheel',{deltaY,shiftKey});
+  assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecySequenceEdit')
+    .map(e=>e.payload)),[61,62,74,73,61,60].map(note=>({track:0,step:0,note,velocity:100})));
+  await pad.click({button:'right'});
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name==='prophecySequenceEdit' && e.payload.track===0 && e.payload.step===0 &&
     e.payload.note===60 && e.payload.velocity===0)),true);

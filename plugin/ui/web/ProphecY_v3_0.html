@@ -856,7 +856,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#171a20,#07080a 72%);color:var
 .seq-bank{gap:3px}
 .seq-page{padding:4px 5px}
 .step-seq{gap:4px}
-.step-btn{height:45px}
+.step-btn{height:45px;touch-action:none;user-select:none}
 .step-index{font-size:9px}.step-note{font-size:9px;font-weight:700}
 .arp-strip{padding:12px 12px 10px}
 .seq-edit-group .bar-slider-track{background:#07090c;border:1px solid #3b3f49}
@@ -1971,7 +1971,7 @@ ${opts.miniature ? `
       btn.setAttribute('aria-label',`Step ${i+1}: ${stateNames[d.state]} ${noteName(d.note)}`);
       btn.title=`Step ${i+1} · ${stateNames[d.state]} · ${noteName(d.note)} · Click: select · Right click: cycle`;
       if(window.ProphecYBridge?.enabled){
-        btn.title='Track '+(nativeTrack+1)+' · Step '+(i+1)+' · Click: select · Right click: NOTE/REST';
+        btn.title='Track '+(nativeTrack+1)+' · Step '+(i+1)+' · Click: select · Drag or wheel: semitones · Shift + wheel: octaves · Right click: NOTE/REST';
       }
       btn.innerHTML=`<span class="step-index">${String(i+1).padStart(2,'0')}</span><span class="step-note">${window.ProphecYBridge?.enabled?(d.vel===0?'—':noteName(d.note)):(d.state===0?'—':d.state===2?'FLAG':noteName(d.note))}</span><span class="step-led"></span>`;
       btn.addEventListener('click',()=>{selectedStep=i;drawSequencer();});
@@ -2061,12 +2061,16 @@ ${opts.miniature ? `
   });
   document.querySelectorAll(".oled-selector").forEach(sel => {
     const opts = sel.dataset.opts.split(",");
-    sel.addEventListener("click", () => {
+    sel.title=[sel.title,'Click: next · Right click: previous'].filter(Boolean).join(' · ');
+    const cycle=direction=>{
       const valEl = sel.querySelector(".oled-sel-val");
-      const idx = (opts.indexOf(valEl.textContent.trim()) + 1) % opts.length;
+      const idx = (opts.indexOf(valEl.textContent.trim()) + direction + opts.length) % opts.length;
       valEl.textContent = opts[idx];
       if(sel.id==='arp-clock')refreshTempo();
-    });
+      sel.dispatchEvent(new Event('change'));
+    };
+    sel.addEventListener('click',()=>cycle(1));
+    sel.addEventListener('contextmenu',e=>{e.preventDefault();cycle(-1);});
   });
 
   // Presets, meters and Master are now owned by the isolated Glass Study 04 component.
@@ -2614,7 +2618,7 @@ ${opts.miniature ? `
   const nativeTypeSelectors=[...document.querySelectorAll('.fx-pair .oled-selector'),document.querySelector('.mod-row .oled-selector')];
   const nativeTypeIds=['nrpn_0119','nrpn_0127','nrpn_0090'];
   const nativeTypeMax=[5,9,4];
-  nativeTypeSelectors.forEach((el,i)=>el?.addEventListener('click',()=>{
+  nativeTypeSelectors.forEach((el,i)=>el?.addEventListener('change',()=>{
     const opts=el.dataset.opts.split(',');
     const index=opts.indexOf(el.querySelector('.oled-sel-val')?.textContent?.trim());
     if(index<0)return;
@@ -2625,7 +2629,7 @@ ${opts.miniature ? `
   const selectIds=['nrpn_0161','nrpn_0162','nrpn_0163','wrapper_clock_source'];
   const selectRaw=[[0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,7,8,9],[1,0,2]];
   const selectMax=[4,2,9,2];
-  arpSelectors.forEach((el,i)=>el.addEventListener('click',()=>{
+  arpSelectors.forEach((el,i)=>el.addEventListener('change',()=>{
     const label=el.querySelector('.oled-sel-val')?.textContent?.trim();
     const idx=el.dataset.opts.split(',').indexOf(label);
     if(idx<0)return;
@@ -2678,18 +2682,53 @@ ${opts.miniature ? `
     seq.setNativeCell(step,boundedNote,boundedVelocity);
     emit('prophecySequenceEdit',{track,step,note:boundedNote,velocity:boundedVelocity});
   };
-  // Primary click selects a step; right click toggles NOTE/REST.
-  document.getElementById('step-seq').addEventListener('click',e=>{
-    const button=e.target.closest('.step-btn');if(!button)return;
-    const step=Number(button.querySelector('.step-index')?.textContent)-1;
-    if(step<0||step>=64)return;
-    seq.selectNativeStep(step);
-  },true);
-  document.getElementById('step-seq').addEventListener('contextmenu',e=>{
-    const button=e.target.closest('.step-btn');if(!button)return;
+  // The grid survives drawSequencer(), which replaces every step button.
+  const grid=document.getElementById('step-seq');
+  const stepAt=e=>{
+    const step=Number(e.target.closest('.step-btn')?.querySelector('.step-index')?.textContent)-1;
+    return Number.isInteger(step)&&step>=0&&step<64?step:-1;
+  };
+  const pitch=(step,note)=>{
+    const cell=seq.getNativeCell(step);
+    const next=Math.max(12,Math.min(108,note));
+    if(next===cell.note)return;
+    if(seq.getSelectedStep()!==step)seq.selectNativeStep(step);
+    sendCell(step,next,cell.vel);
+  };
+  let noteDrag=null;
+  grid.addEventListener('pointerdown',e=>{
+    const step=stepAt(e);
+    if(step<0||e.button!==0||!e.isPrimary||noteDrag)return;
+    noteDrag={id:e.pointerId,step,track:seq.getNativeTrack(),y:e.clientY,note:seq.getNativeCell(step).note};
+    grid.setPointerCapture(e.pointerId);
+  });
+  grid.addEventListener('pointermove',e=>{
+    const d=noteDrag;
+    if(!d||d.id!==e.pointerId)return;
+    if(d.track!==seq.getNativeTrack()){noteDrag=null;return;}
+    const delta=Math.trunc((d.y-e.clientY)/8);
+    if(!delta&&!d.moved)return;
+    d.moved=true;
+    pitch(d.step,d.note+delta);
+  });
+  grid.addEventListener('pointerup',e=>{
+    const d=noteDrag;
+    if(!d||d.id!==e.pointerId)return;
+    noteDrag=null;
+    if(!d.moved&&d.track===seq.getNativeTrack())seq.selectNativeStep(d.step);
+  });
+  for(const event of ['pointercancel','lostpointercapture'])
+    grid.addEventListener(event,e=>{if(noteDrag?.id===e.pointerId)noteDrag=null;});
+  grid.addEventListener('wheel',e=>{
+    const step=stepAt(e);
+    if(step<0||!e.deltaY||e.ctrlKey||noteDrag)return;
+    e.preventDefault();
+    pitch(step,seq.getNativeCell(step).note-Math.sign(e.deltaY)*(e.shiftKey?12:1));
+  },{passive:false});
+  grid.addEventListener('contextmenu',e=>{
+    const step=stepAt(e);
+    if(step<0)return;
     e.preventDefault();e.stopImmediatePropagation();
-    const step=Number(button.querySelector('.step-index')?.textContent)-1;
-    if(step<0||step>=64)return;
     const cell=seq.getNativeCell(step);
     seq.selectNativeStep(step);
     sendCell(step,cell.note,cell.vel>0?0:96);

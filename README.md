@@ -2,7 +2,11 @@
 
 [Qué falta para cerrar 0.20](docs/V0_20_CLOSEOUT.md). Incluye el VST3 de referencia, las mediciones y la planilla de pruebas en DAW.
 
-## Desarrollo en main · 9 de diciembre de 2026
+## Desarrollo en main · 12 de diciembre de 2026
+
+[Plan de trabajo y prioridades](docs/PLAN_TRABAJO_ACTUAL.md)
+
+En el VST3, haz clic en un paso para seleccionarlo o usa el botón derecho para alternar NOTE/REST. Arrastra verticalmente o gira la rueda para cambiar la nota por semitonos. Mayús + rueda cambia octavas. Editar el tono de un silencio lo mantiene en silencio. En los selectores OLED, el clic izquierdo avanza y el derecho retrocede.
 
 El arpegiador y el secuenciador comparten [Swing ternario](docs/measurements/swing/README.md). Selecciona **1/8SW** o **1/16SW** en Division. Los proyectos que ya usaban esas posiciones ahora tendrán swing. Para conservar el ritmo recto elige **1/8** o **1/16**.
 

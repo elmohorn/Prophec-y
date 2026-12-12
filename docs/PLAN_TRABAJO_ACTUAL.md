@@ -1,8 +1,40 @@
 # Plan de trabajo de Prophec-Y
 
-Para el orden de trabajo actual consulta el [cierre de 0.20](V0_20_CLOSEOUT.md). El plan anterior se conserva como antecedente.
+## Hoja de ruta del 12 de diciembre de 2026
 
-Desde el 6 de diciembre de 2026, consultar la [bitácora de main](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) para los avances, las pruebas y los pendientes actuales.
+Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows WebView2 reproducible y probado en el DAW. El orden refleja prioridades, sin fechas comprometidas. La [bitácora](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) registra la evidencia y la [planilla de aceptación](V0_20_CLOSEOUT.md) define las pruebas. El binario de esa planilla es histórico.
+
+### Fase 1 · Interfaz
+
+1. **Implementado en WebView, pendiente de validar en DAW.** Arrastre vertical y rueda por semitonos en los pasos. Mayús + rueda cambia octavas. Conservar pista, velocidad, silencio y límites MIDI 12–108.
+2. **Implementado en WebView, pendiente de validar en DAW.** Clic derecho para retroceder en los siete OLED. Verificar el salto entre extremos y un solo gesto de automatización por cambio.
+3. Finalizar Advanced del secuenciador a partir de Design Study 07 R5. Revisar en conjunto el dial Rhythm de nueve posiciones, los pads y el botón de activación. Mantener separadores coherentes y eliminar la línea sobrante a la derecha.
+4. Integrar el diseño aprobado y comprobar selección, transporte, páginas y pistas.
+5. Auditar clic, rueda, arrastre, teclado y edición precisa en todas las familias de controles.
+6. Comprobar legibilidad, escalado y expansión de Advanced en WebView2 sin recortes.
+
+### Fase 2 · Rendimiento y estabilidad
+
+7. Perfilar motor, modulación y efectos a 96 kHz, seis voces y bloques de 64. Registrar p99, máximo y bloques que superen 667 µs.
+8. Comparar 2×, 4× y 8× antes y después de optimizar. Verificar el audio contra la referencia y conservar el factor elegido.
+9. Medir una y varias instancias con idéntico MIDI y presets. Registrar CPU, memoria y cortes.
+10. Medir CPU y GPU de Character FX en reposo y reproducción, con editor visible y cerrado.
+11. Ejecutar sesiones prolongadas con transporte, cambios de preset y automatización. Documentar fallos reproducibles y límites de carga.
+
+### Fase 3 · Candidato y publicación
+
+12. Adaptar el empaquetado a main. Exigir ambos flujos verdes para el mismo SHA.
+13. Actualizar documentación, referencias de descarga y compatibilidad de sesiones.
+14. Preparar candidato con artefactos validados, hashes, instrucciones y límites conocidos. Comprobar instalación limpia.
+15. Completar la planilla en DAW empezando en LUNA, 48 kHz, 128 muestras y 2×. Incluir escucha, latencia, swing, Play, reapertura y tamaño de ventana.
+16. Corregir regresiones y repetir las pruebas afectadas sobre el candidato definitivo.
+17. Publicar 0.20 tras aceptar ese binario e identificar la descarga principal de Windows.
+
+### Propuestas posteriores sujetas a revisión
+
+- **0.21 · Musicalidad.** Reconocimiento y matriz LED de acordes, arpegios armónicos, tensión y resolución, círculo de quintas, variaciones y humanización.
+- **0.22 · Sonido.** Comparación con grabaciones del Prophet-6, variabilidad por voz, deriva, saturación, evolución de Character FX y banco propio.
+- **0.23 · Interpretación.** Vista Play, macros, controladores MIDI, transiciones y directo.
 
 ## Plan histórico del 11 de noviembre de 2026
 

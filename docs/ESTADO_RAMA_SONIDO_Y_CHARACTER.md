@@ -1,5 +1,11 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Edición directa · 12 de diciembre de 2026
+
+Primeros dos puntos del [plan de cierre](PLAN_TRABAJO_ACTUAL.md). El secuenciador nativo permite arrastre vertical (8 px por semitono), rueda y Mayús + rueda (octava). La cuadrícula conserva la captura al regenerar botones. Se reutiliza prophecySequenceEdit con la velocidad actual, incluso en REST. Los siete OLED comparten el evento de cambio al avanzar o retroceder y conservan el mapeo nativo del reloj. Sin cambios de DSP ni de formato.
+
+Pasaron el contrato estático WebView, la sintaxis de las pruebas y una simulación Node de arrastre, cancelación, rueda, límite superior, silencio en pista 6 paso 64 y retorno circular OLED. Se ampliaron las regresiones del navegador. El entorno local carece del binario de Chromium. Comprobar Actions y después WebView2 en el DAW, incluyendo edición durante Play. Próximo paso de diseño pendiente de aprobación, Advanced del secuenciador (07 R5).
+
 ## Design Study 06 · 10 de diciembre de 2026
 
 Integración aprobada de los puntos 1–5 de la comparación A/B:
