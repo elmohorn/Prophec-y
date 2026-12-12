@@ -67,7 +67,7 @@ assert scan.switch_labels[:17] == [
     "FX ENABLE","FREQ 1","SHAPE 1","PW 1","LP","HP","SYNC","OSC 1","OSC 2",
     "PW","LP","UNI","GLD","VEL","ON","HOLD","SYNC"
 ], "Review switch labels and destinations after a panel change"
-assert len(scan.scripts) == 4, f"Expected four inline scripts including preset library, got {len(scan.scripts)}"
+assert len(scan.scripts) == 6, f"Expected six inline scripts including R5, got {len(scan.scripts)}"
 
 for index, script in enumerate(scan.scripts):
     with tempfile.TemporaryDirectory() as tmp:
@@ -75,7 +75,7 @@ for index, script in enumerate(scan.scripts):
         js.write_text(script, encoding="utf-8")
         subprocess.run(["node", "--check", str(js)], check=True)
 
-bridge = scan.scripts[-2]
+bridge = scan.scripts[3]
 def ids_of(name):
     match = re.search(r"const " + re.escape(name) + r"=\[([^;]+)\];", bridge)
     assert match, f"Missing JS mapping {name}"

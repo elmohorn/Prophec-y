@@ -387,6 +387,12 @@ try {
   assert.equal(await page.locator('#step-seq .step-btn').count(),16);
   assert.equal(await page.locator('#step-seq .step-btn').nth(8).isVisible(),true);
   assert.equal(await page.locator('#step-seq .step-btn').first().locator('.step-note').textContent(),'C4');
+  const velocity=page.locator('.vel-cell').first();
+  await velocity.press('ArrowUp');
+  assert.equal(await velocity.getAttribute('aria-valuenow'),'101');
+  assert.ok(await velocity.evaluate(el=>el===document.activeElement));
+  await page.locator('#seq-vel-track').press('ArrowDown');
+  assert.equal(await velocity.getAttribute('aria-valuenow'),'100');
   const pad=page.locator('#step-seq .step-btn').first();
   await pad.scrollIntoViewIfNeeded();
   const box=await pad.boundingBox();
@@ -501,7 +507,7 @@ try {
     const failures=[];
     const controls=[...document.querySelectorAll('.knob-slot[data-param-id] svg.p-knob, #mixer-faders svg.p-fader')];
     if(controls.length!==40)failures.push('control count '+controls.length);
-    for(const el of controls)for(const event of [new WheelEvent('wheel',{bubbles:true,deltaY:-1}),new MouseEvent('dblclick',{bubbles:true})]){
+    for(const el of controls)for(const event of [new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}),new WheelEvent('wheel',{bubbles:true,deltaY:-1}),new MouseEvent('dblclick',{bubbles:true})]){
       window.__nativeEvents.length=0;
       el.dispatchEvent(event);
       const edits=window.__nativeEvents.filter(e=>['prophecyGesture','prophecyParameter'].includes(e.name));

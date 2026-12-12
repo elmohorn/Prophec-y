@@ -10,8 +10,8 @@ Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows Web
 2. **Implementado en WebView, pendiente de validar en DAW.** Clic derecho para retroceder en los siete OLED. Verificar el salto entre extremos y un solo gesto de automatización por cambio.
 3. **R5 aprobado e integrado** en `006c39c`. Advanced del arpegiador agrupa Rhythm, activación y ocho pads.
 4. **PR #19 integrada** en `2b008c0`. Las pruebas de navegador cubren selección, transporte, páginas y pistas. Falta confirmar la combinación en WebView2.
-5. **Auditoría de interacción en curso.** Los cuatro diales R5 admitían rueda y arrastre. Se añadió foco visible, flechas por unidad, Inicio/Fin y Re Pág/Av Pág por diez unidades (un pulso para Rhythm). BPM sólo en Internal. La escritura usa el mismo puente que la rueda. Pruebas de lógica en aislamiento y regresión de navegador añadida. Pendientes de validación en DAW y revisión del resto de familias.
-6. Comprobar legibilidad, escalado y expansión de Advanced en WebView2 sin recortes.
+5. **Auditoría de interacción en curso.** Los cuatro diales R5 admitían rueda y arrastre. Se añadió foco visible, flechas por unidad, Inicio/Fin y Re Pág/Av Pág por diez unidades (un pulso para Rhythm). BPM sólo en Internal. La escritura usa el mismo puente que la rueda. Pruebas de lógica en aislamiento y regresión de navegador añadida. Pendientes de validación en DAW. Se extendió el foco visible y la edición por teclado a diales, faders y Velocity. Flechas ajustan 1 % (Shift para 0,1 %) o una unidad MIDI. Inicio y Fin llevan a los extremos. Velocity 0 silencia el paso.
+6. Se inició la carga de Panel en la cabecera para evitar un fallo en Chromium. Confirmar legibilidad y expansión de Advanced en WebView2. Escalado aplazado.
 
 ### Fase 2 · Rendimiento y estabilidad
 

@@ -1152,7 +1152,11 @@ body.juce-hosted .arp-phrase label{font:400 9px Panel,sans-serif;letter-spacing:
 body .knob-label,body .comp-label{line-height:1.15}
 body .seq-native-controls label{font-size:10px}
 body .mod-sub{color:#a09a94}
-</style></head>
+[role=slider]:focus-visible{outline:1px solid #ff8877;outline-offset:1px}
+.p-knob:focus-visible{border-radius:50%}
+</style>
+<script>document.fonts.load("12px Panel").catch(()=>{});</script>
+</head>
 <body>
 <template id="prophecy-glass-template"><style>
 :host{display:block;width:470px;height:auto;min-height:760px;flex:none;--accent:#ff413b;--cyan:#80e5f8;--silver:#d4d7dc;--bg:#07080b;--font:Panel,'Segoe UI',Arial,sans-serif}
@@ -1701,7 +1705,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
 <span class="seq-edit-title" id="seq-step-label">STEP 01</span>
 <div class="seq-edit-group"><label>STATE</label><button class="seq-edit-btn seq-state" id="seq-state-btn">GATE</button></div>
 <div class="seq-edit-group"><label>NOTE</label><button class="seq-edit-btn" id="seq-note-down">−</button><span class="seq-edit-title" id="seq-note-value" style="min-width:23px;text-align:center">C3</span><button class="seq-edit-btn" id="seq-note-up">+</button></div>
-<div class="seq-edit-group" id="seq-velocity-editor"><div class="bar-slider-wrap"><div class="bar-slider-head"><span>VELOCITY</span><span class="val" id="seq-vel-value">96</span></div><div class="bar-slider-track" id="seq-vel-track"><div class="bar-slider-fill" id="seq-vel-fill" style="width:76%"></div></div></div></div>
+<div class="seq-edit-group" id="seq-velocity-editor"><div class="bar-slider-wrap"><div class="bar-slider-head"><span>VELOCITY</span><span class="val" id="seq-vel-value">96</span></div><div class="bar-slider-track" id="seq-vel-track" role="slider" tabindex="0" aria-label="Velocity" aria-valuemin="0" aria-valuemax="127"><div class="bar-slider-fill" id="seq-vel-fill" style="width:76%"></div></div></div></div>
 <div class="seq-edit-group" id="seq-gate-editor"><div class="bar-slider-wrap"><div class="bar-slider-head"><span>GATE LEN</span><span class="val" id="seq-gate-value">75%</span></div><div class="bar-slider-track" id="seq-gate-track"><div class="bar-slider-fill" id="seq-gate-fill" style="width:75%"></div></div></div></div>
 </div>
 </div>
@@ -1751,6 +1755,20 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
     const pt=t=>{let v=(t-90)*Math.PI/180;return [cx+Math.cos(v)*r,cy+Math.sin(v)*r]};
     const p=pt(a),q=pt(b);return `M${p[0].toFixed(2)} ${p[1].toFixed(2)} A${r} ${r} 0 ${Math.abs(b-a)>180?1:0} ${b>a?1:0} ${q[0].toFixed(2)} ${q[1].toFixed(2)}`;
   }
+  function enableKeys(svg,label,read,render){
+    svg.setAttribute('tabindex','0');
+    svg.setAttribute('role','slider');
+    svg.setAttribute('aria-label',label||'Level');
+    svg.addEventListener('keydown',e=>{
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      const v=read(), step=e.shiftKey?.001:.01;
+      const values={ArrowUp:v+step,ArrowRight:v+step,ArrowDown:v-step,ArrowLeft:v-step,
+        PageUp:v+.1,PageDown:v-.1,Home:0,End:1};
+      if(!Object.hasOwn(values,e.key))return;
+      e.preventDefault();
+      render(values[e.key]);
+    });
+  }
   const ProphecyUI={
     createKnob(container,opts){
       const {size=36,label='',value=.5,resetValue=value,ledRing=false,bipolar=false,ticks=true,knurled=true,wedgePtr=false,onChange=null}=opts;
@@ -1779,6 +1797,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
       if(knurled){let lines='';for(let i=0;i<44;i++){let a=i*Math.PI/22;let p=r*.76,q=r*.84;lines+=`<line x1="${c+Math.cos(a)*p}" y1="${c+Math.sin(a)*p}" x2="${c+Math.cos(a)*q}" y2="${c+Math.sin(a)*q}" stroke="${i%2?'#07080a':'#9ba0ad'}" stroke-opacity=".65" stroke-width=".7"/>`;}knurlG.innerHTML=lines;}
       let v=clamp(value),raw=v;
       function render(n){raw=clamp(n);v=opts.detents?Math.round(raw*(opts.detents-1))/(opts.detents-1):raw;let angle=-135+v*270;let a=bipolar?0:-135,b=angle;
+        if(!opts.customKeys)svg.setAttribute('aria-valuenow',Math.round(v*1000)/10);
         ar.setAttribute('d',Math.abs(b-a)<.1?'':svgArc(c,c,r+2,Math.min(a,b),Math.max(a,b)));
         ar.setAttribute('stroke',bipolar&&v<.5?'#e85650':'var(--accent)');
         ar.style.filter=ledRing?'drop-shadow(0 0 3px var(--accent))':'none';
@@ -1786,6 +1805,7 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
         slot.querySelector('.pointer').innerHTML=wedgePtr?`<path d="M${c} ${c} L${px} ${py} l-3 -3 Z" fill="#ffb6b0"/>`:`<line x1="${c+Math.cos(rad)*r*.22}" y1="${c+Math.sin(rad)*r*.22}" x2="${px}" y2="${py}" stroke="#ff6a60" stroke-width="${ledRing?2.7:2}" stroke-linecap="round" style="filter:drop-shadow(0 0 2px #ff4238)"/>`;
         slot.querySelector('.knob-val').textContent=opts.formatValue ? opts.formatValue(v) : fmt(v,bipolar); if(onChange)onChange(v);
       }
+      if(!opts.customKeys)enableKeys(svg,label,()=>v,render);
       render(v);let drag=false,last=0;
       svg.addEventListener('pointerdown',e=>{drag=true;last=e.clientY;svg.setPointerCapture(e.pointerId);});
       svg.addEventListener('pointermove',e=>{if(!drag)return;render(raw+(last-e.clientY)/(e.shiftKey?520:145));last=e.clientY;});
@@ -1812,8 +1832,10 @@ ${opts.miniature ? `
       const svg=container.querySelector('svg'),cap=container.querySelector('.cap'),out=container.querySelector('.knob-val');let v=clamp(value);
       const led=cap.querySelector('.fader-led');
       function render(n){v=clamp(n);
+        svg.setAttribute('aria-valuenow',Math.round(v*1000)/10);
         if(led)led.setAttribute('opacity',String(.08+.92*v));
         cap.setAttribute('transform',`translate(0 ${9+(1-v)*length})`);out.textContent=Math.round(v*100)+'%';if(onChange)onChange(v);}
+      if(!opts.customKeys)enableKeys(svg,label,()=>v,render);
       render(v);let drag=false;
       function upd(e){const b=svg.getBoundingClientRect();render(1-((e.clientY-b.top)*h/b.height-9)/length);}
       svg.addEventListener('pointerdown',e=>{drag=true;svg.setPointerCapture(e.pointerId);upd(e)});
@@ -1932,6 +1954,7 @@ ${opts.miniature ? `
     document.getElementById('seq-state-btn').textContent=stateNames[d.state];
     document.getElementById('seq-note-value').textContent=noteName(d.note);
     document.getElementById('seq-vel-value').textContent=d.vel;
+    document.getElementById('seq-vel-track').setAttribute('aria-valuenow',d.vel);
     document.getElementById('seq-vel-fill').style.width=(d.vel/127*100)+'%';
     document.getElementById('seq-gate-value').textContent=d.gate+'%';
     document.getElementById('seq-gate-fill').style.width=d.gate+'%';
@@ -1987,6 +2010,12 @@ ${opts.miniature ? `
     for(let i=seqPage*16;i<(seqPage+1)*16;i++){
       const d=stepData[i],cell=document.createElement('div');
       cell.className='vel-cell'+(d.state===0?' rest':'')+(i===selectedStep?' selected':'');
+      cell.tabIndex=0;
+      cell.dataset.step=i;
+      cell.setAttribute('role','slider');
+      cell.setAttribute('aria-label','Step '+(i+1)+' velocity');
+      cell.setAttribute('aria-valuemax','127');
+      cell.setAttribute('aria-valuenow',d.vel);
       cell.title=`Step ${i+1} · Velocity ${d.vel}`;
       cell.innerHTML=`<div class="vel-fill" style="height:${Math.max(4,d.vel/127*92)}%"></div>`;
       let drag=false;
@@ -2686,6 +2715,20 @@ ${opts.miniature ? `
     seq.setNativeCell(step,boundedNote,boundedVelocity);
     emit('prophecySequenceEdit',{track,step,note:boundedNote,velocity:boundedVelocity});
   };
+  function velocityKey(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const bar=e.target.closest('.vel-cell');
+    const step=bar?Number(bar.dataset.step):seq.getSelectedStep();
+    const cell=seq.getNativeCell(step), v=cell.vel;
+    const values={ArrowUp:v+1,ArrowRight:v+1,ArrowDown:v-1,ArrowLeft:v-1,
+      PageUp:v+10,PageDown:v-10,Home:0,End:127};
+    if(!Object.hasOwn(values,e.key))return;
+    e.preventDefault();
+    sendCell(step,cell.note,values[e.key]);
+    if(bar)document.querySelector('.vel-cell[data-step="'+step+'"]')?.focus({preventScroll:true});
+  }
+  document.getElementById('seq-vel-track').addEventListener('keydown',velocityKey);
+  document.getElementById('seq-velocity-lane').addEventListener('keydown',velocityKey);
   // The grid survives drawSequencer(), which replaces every step button.
   const grid=document.getElementById('step-seq');
   const stepAt=e=>{
@@ -3966,7 +4009,7 @@ for(const [key,spec] of Object.entries(defs)){
   syncing=true;try{control.setValue(normalized());mount.querySelector('.knob-val').textContent=val.textContent+(i===1?'/8':i===0?'':'%');}finally{syncing=false;}
   if(i===0){const enabled=internal();bpmInput.disabled=!enabled;if(!enabled||document.activeElement!==bpmInput)bpmInput.value=enabled?val.textContent:'';bpmInput.placeholder=enabled?'':'—';slot.setAttribute('aria-disabled',String(!enabled));}
  }
- control=window.__prophecyHardwareUI.createKnob(mount,{label:spec.label,size:spec.size,value:normalized(),ledRing:true,ticks:true,knurled:true,detents:i===1?9:undefined,onChange:p=>{
+ control=window.__prophecyHardwareUI.createKnob(mount,{customKeys:true,label:spec.label,size:spec.size,value:normalized(),ledRing:true,ticks:true,knurled:true,detents:i===1?9:undefined,onChange:p=>{
   if(!control||syncing||(i===0&&!internal()))return;
   if(i!==1||Math.round(p*8)!==Number(val.textContent))track._applyPosition(i===1?Math.round(p*8)/8:p);
   mount.querySelector('.knob-val').textContent=val.textContent+(i===1?'/8':i===0?'':'%');
