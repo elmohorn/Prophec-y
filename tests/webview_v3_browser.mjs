@@ -403,29 +403,32 @@ try {
   assert.equal(await page.locator('#native-seq-length').inputValue(),'32');
   await page.locator('#arp-advanced-btn').click();
   const rhythmOn=page.locator('#arp-rhythm-enable');
-  const tracks=page.locator('#arp-sliders .bar-slider-track');
+  const dials=page.locator('#arp-sliders .arp-panel-dial svg');
+  assert.equal(await dials.count(),4);
   await page.evaluate(()=>{
     window.__nativeEvents.length=0;
-    window.__nativeListeners.prophecyHostState({arp_character_enabled:0,arp_character_motion:.3,arp_character_rhythm:.5});
+    window.__nativeListeners.prophecyHostState({arp_character_enabled:0,arp_character_motion:.3,arp_character_rhythm:.5,
+      arp_step_1:1,arp_step_2:1,arp_step_3:1,arp_step_4:1,arp_step_5:1,arp_step_6:1,arp_step_7:1,arp_step_8:1});
   });
   assert.equal(await rhythmOn.getAttribute('aria-pressed'),'false');
   assert.equal(await page.evaluate(()=>window.__nativeEvents.some(e=>e.name==='prophecyParameter')),false);
   for(const i of [1,2]){
-    await tracks.nth(i).click();
+    await dials.nth(i).dispatchEvent('wheel',{deltaY:-1});
+    if(i===1)assert.equal(await page.locator('.arp-panel-family.gate').count(),5);
     assert.equal(await rhythmOn.getAttribute('aria-pressed'),'true');
     await rhythmOn.click();
     assert.equal(await rhythmOn.getAttribute('aria-pressed'),'false');
   }
   assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecyParameter' &&
     e.payload.id==='arp_character_enabled').map(e=>e.payload.value)),[1,0,1,0]);
-  for(const [fraction,label] of [[0,'30 BPM'],[1,'250 BPM']]){
-    await tracks.first().evaluate((el,f)=>{
-      const box=el.getBoundingClientRect();
-      el.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,clientX:f?box.right+1:box.left-1}));
-      window.dispatchEvent(new MouseEvent('mouseup'));
-      window.dispatchEvent(new PointerEvent('pointerup'));
-    },fraction);
-    assert.equal(await page.locator('#tempo-display').textContent(),label);
+  const bpm=page.locator('#arp-panel-bpm-input');
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({wrapper_clock_source:.5}));
+  assert.ok(await bpm.isDisabled());
+  await page.evaluate(()=>window.__nativeListeners.prophecyHostState({wrapper_clock_source:0}));
+  for(const value of ['30','250']){
+    await bpm.fill(value);
+    await bpm.press('Enter');
+    assert.equal(await page.locator('#tempo-display').textContent(),value+' BPM');
   }
   const style=page.locator('#arp_phrase_style'),key=page.locator('#arp_phrase_key'),length=page.locator('#arp_phrase_length');
   assert.ok(await length.isDisabled());
@@ -442,10 +445,9 @@ try {
   const tension=page.locator('#arp-tension');
   await page.evaluate(()=>window.__nativeListeners.prophecyHostState({arp_tension:.625}));
   assert.equal(await tension.getAttribute('data-val'),'63');
-  const bounds=await tension.boundingBox();
-  await tension.click({position:{x:bounds.width/2,y:bounds.height/2}});
+  await dials.nth(3).dispatchEvent('wheel',{deltaY:-1});
   assert.ok(await page.evaluate(()=>window.__nativeEvents.some(e=>e.name==='prophecyParameter' &&
-    e.payload.id==='arp_tension' && Math.abs(e.payload.value-.5)<.03)));
+    e.payload.id==='arp_tension' && Math.abs(e.payload.value-.67)<.001)));
   assert.equal(await page.locator('.seq-arp-character-gates button[data-gate]').count(),8);
   await page.locator('.seq-arp-character-gates button[data-gate]').first().click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>

@@ -204,3 +204,9 @@ El acabado CSS de esta revisión histórica fue sustituido por el PNG descrito a
 | Play, reloj o sincronización | Ejecutar la regresión del procesador con host detenido y la del navegador. En DAW comprobar arranque, transición al transporte en marcha y cambio de preset. |
 
 Para la próxima pasada, registrar el SHA o el binario exacto, qué cambió, estímulo, tasa, sobremuestreo, Master, ruta, unidad y archivos de resultados. Distinguir pico de muestra y pico entre muestras, y señalar si la medición corresponde al insert o a la salida final. La comparación con un Prophet‑6 físico y la validación musical en DAW quedan abiertas.
+
+## 2026-12-12 · Advanced del arpegiador · Estudio 07 R5 aprobado
+
+La vista JUCE agrupa Clock, Rhythm y Phrase con dos separadores interiores. El tempo se edita con dial o teclado en modo Internal (30–250 BPM). Rhythm tiene nueve posiciones (0–8 pulsos), junto al interruptor y sobre los ocho pads. Los LED combinan el patrón euclidiano y las posiciones habilitadas. Dynamics conserva arp_character_motion y Tension conserva arp_tension. Se mantienen los parámetros, el DSP y los presets existentes.
+
+La prueba web cubre la rueda, los pads, la edición de tempo y la sincronización del host. Falta validar en DAW el redimensionamiento y la automatización.

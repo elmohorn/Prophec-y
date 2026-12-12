@@ -1777,8 +1777,8 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
       tr.setAttribute('d',svgArc(c,c,r+2,-135,135));
       if(ticks){let lines='';for(let i=0;i<=10;i++){let a=(-135+i*27-90)*Math.PI/180;let p=r+6,q=r+9;lines+=`<line x1="${c+Math.cos(a)*p}" y1="${c+Math.sin(a)*p}" x2="${c+Math.cos(a)*q}" y2="${c+Math.sin(a)*q}" stroke="${i%5===0?'#9297a0':'#4b505a'}" stroke-width="${i%5===0?1.1:.7}"/>`;}tickG.innerHTML=lines;}
       if(knurled){let lines='';for(let i=0;i<44;i++){let a=i*Math.PI/22;let p=r*.76,q=r*.84;lines+=`<line x1="${c+Math.cos(a)*p}" y1="${c+Math.sin(a)*p}" x2="${c+Math.cos(a)*q}" y2="${c+Math.sin(a)*q}" stroke="${i%2?'#07080a':'#9ba0ad'}" stroke-opacity=".65" stroke-width=".7"/>`;}knurlG.innerHTML=lines;}
-      let v=clamp(value);
-      function render(n){v=clamp(n);let angle=-135+v*270;let a=bipolar?0:-135,b=angle;
+      let v=clamp(value),raw=v;
+      function render(n){raw=clamp(n);v=opts.detents?Math.round(raw*(opts.detents-1))/(opts.detents-1):raw;let angle=-135+v*270;let a=bipolar?0:-135,b=angle;
         ar.setAttribute('d',Math.abs(b-a)<.1?'':svgArc(c,c,r+2,Math.min(a,b),Math.max(a,b)));
         ar.setAttribute('stroke',bipolar&&v<.5?'#e85650':'var(--accent)');
         ar.style.filter=ledRing?'drop-shadow(0 0 3px var(--accent))':'none';
@@ -1788,9 +1788,9 @@ customElements.define('prophecy-glass-panel',ProphecyGlassPanel);
       }
       render(v);let drag=false,last=0;
       svg.addEventListener('pointerdown',e=>{drag=true;last=e.clientY;svg.setPointerCapture(e.pointerId);});
-      svg.addEventListener('pointermove',e=>{if(!drag)return;render(v+(last-e.clientY)/(e.shiftKey?520:145));last=e.clientY;});
+      svg.addEventListener('pointermove',e=>{if(!drag)return;render(raw+(last-e.clientY)/(e.shiftKey?520:145));last=e.clientY;});
       svg.addEventListener('pointerup',()=>drag=false);svg.addEventListener('pointercancel',()=>drag=false);
-      svg.addEventListener('wheel',e=>{e.preventDefault();render(v+(e.deltaY<0?1:-1)*(e.shiftKey?.008:.04));},{passive:false});
+      svg.addEventListener('wheel',e=>{e.preventDefault();render(opts.detents?v+(e.deltaY<0?1:-1)/(opts.detents-1):v+(e.deltaY<0?1:-1)*(e.shiftKey?.008:.04));},{passive:false});
       svg.addEventListener('dblclick',()=>render(resetValue));
       container.innerHTML='';container.appendChild(slot);return {svg,setValue:render,getValue:()=>v};
     },
@@ -1868,9 +1868,8 @@ ${opts.miniature ? `
     const fill = wrap.querySelector(".bar-slider-fill");
     const valEl = wrap.querySelector(".val");
     let drag = false;
-    const upd = (clientX) => {
-      const r = track.getBoundingClientRect();
-      const p = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    const applyPosition = (p) => {
+      p = Math.max(0, Math.min(1, p));
       fill.style.width = (p * 100) + "%";
       valEl.textContent = Math.round(s.min + p * (s.max - s.min));
       track.dataset.val = String(Math.round(s.min + p * (s.max - s.min)));
@@ -1882,6 +1881,11 @@ ${opts.miniature ? `
         if(s.label==='RHYTHM'||s.label==='MOTION')window.ProphecYBridge.enableRhythm();
         window.ProphecYBridge.setNormalized(id,norm);
       }
+    };
+    track._applyPosition=applyPosition;
+    const upd = (clientX) => {
+      const r = track.getBoundingClientRect();
+      applyPosition((clientX-r.left)/r.width);
     };
     track.addEventListener("mousedown", e => { drag = true; upd(e.clientX); });
     window.addEventListener("mousemove", e => { if (drag) upd(e.clientX); });
@@ -2339,7 +2343,7 @@ ${opts.miniature ? `
   }));
   const arpSliderIds=['nrpn_0167','arp_character_rhythm','arp_character_motion','arp_tension'];
   document.querySelectorAll('#arp-sliders .bar-slider-track').forEach((track,i)=>{
-    track.addEventListener('mousedown',()=>begin(arpSliderIds[i]),true);
+    track.parentElement.addEventListener('pointerdown',e=>{if(e.target.closest('.arp-panel-dial svg'))begin(arpSliderIds[i]);},true);
   });
   // The native Character engine supports one device at a time, not parallel chains.
   const characterState={character_bypass:0,character_type:0,character_custom_type:0,character_rotary_enable:0};
@@ -3324,8 +3328,8 @@ body.juce-hosted .seq-page.playing-page{border-bottom-color:#ff4747;box-shadow:i
 body.juce-hosted #native-seq-play{min-width:66px;padding:5px 7px;font-size:10px;color:#f1f5f9}
 body.juce-hosted #native-seq-play:focus-visible{outline:2px solid #f1f5f9;outline-offset:2px}
 body.juce-hosted .seq-arp-character-gates{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:5px}
-body.juce-hosted .seq-arp-character-gates button{background:#15191e;color:#9ca9b7;border:1px solid #424956;border-radius:3px;cursor:pointer;font:700 9px monospace;padding:5px 8px}
-body.juce-hosted .seq-arp-character-gates button.on{background:#661d25;border-color:#e94b51;color:#fff}
+body.juce-hosted .seq-arp-character-gates button:not([data-gate]){background:#15191e;color:#9ca9b7;border:1px solid #424956;border-radius:3px;cursor:pointer;font:700 9px monospace;padding:5px 8px}
+body.juce-hosted .seq-arp-character-gates button.on:not([data-gate]){background:#661d25;border-color:#e94b51;color:#fff}
 body.juce-hosted .character-chain{display:none}
 body.juce-hosted .character-fx{display:none}
 body.juce-hosted .character-fx.char-active{display:flex}
@@ -3772,5 +3776,197 @@ body.juce-hosted .character-fx details.tube-advanced .character-advanced-control
 body.juce-hosted .character-fx details.tube-advanced .character-advanced-control .knob-val {font-size:9px}
 body.juce-hosted .character-fx details.tube-advanced > :is(.tube-trim-knobs,.character-extra-controls,.char-knobs) > [hidden] {display:none!important}
 </style>
+<style id="arp-advanced-panel">
+body.juce-hosted #seq-advanced.open{display:grid!important;grid-template-columns: minmax(0,230px) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.12fr));grid-template-rows:auto auto auto;align-items:start;column-gap:16px;row-gap:13px;padding:13px 14px 14px;margin-top:4px;min-height:138px;border:0;box-shadow:inset 0 1px #090909,inset 0 2px #ffffff24;position:relative;isolation:isolate}
+body.juce-hosted #seq-advanced>.mod-sub,body.juce-hosted #seq-advanced-caption,body.juce-hosted .seq-advanced-caption{display:none!important}
+body.juce-hosted #arp-sliders{display:contents}
+body.juce-hosted .arp-panel-heading{display:flex;align-items:center;gap:8px;min-height:17px;letter-spacing:.12em;font:11px Panel,Arial,sans-serif;color:#dedbd4;position:relative;z-index:1}
+body.juce-hosted .arp-panel-heading small{font:8px Arial,sans-serif;color:#a5a4a0;letter-spacing:.06em;white-space:nowrap}
+body.juce-hosted .arp-panel-heading i{height:4px;width:4px;border-radius:50%;background:#b7b1a8;display:inline-block}
+body.juce-hosted .arp-panel-clock-head{grid-area:1/1/2/2}
+body.juce-hosted .arp-panel-rhythm-head{grid-area:1/2/2/4}
+body.juce-hosted .arp-panel-phrase-head{grid-area:1/4/2/6}
+body.juce-hosted #arp-sliders>.bar-slider-wrap{width:auto;min-width:0;gap:7px;padding:0 3px;position:relative;z-index:1}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(1){grid-area:2/1}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(2){grid-area:2/2}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(3){grid-area:2/3}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(4){grid-area:2/4/3/6}
+body.juce-hosted .arp-panel-clock-note{grid-area:3/1;color:#9c9b95;font:10px Arial,sans-serif;line-height:1.45;align-self:center;padding:0 3px}
+body.juce-hosted .arp-panel-clock-note b{color:#a7d1df;font:11px 'JetBrains Mono',monospace;display:block;margin-bottom:3px}
+body.juce-hosted #seq-advanced .seq-arp-character-gates{grid-area:3/2/4/4;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:0;align-items:center;z-index:1}
+body.juce-hosted #seq-advanced #arp-rhythm-enable{grid-column:1/5;text-align:left;width:max-content;min-width:104px;padding:5px 9px;background:linear-gradient(#303133,#191a1b);border:1px solid #55504c;box-shadow:0 2px 3px #0008,inset 0 1px #ffffff22;font:9px Panel,sans-serif;color:#b6b5b0}
+body.juce-hosted #seq-advanced #arp-rhythm-enable:before{content:'';display:inline-block;width:5px;height:5px;margin-right:5px;background:#3b3634;border:1px solid #0f1010;border-radius:50%}
+body.juce-hosted #seq-advanced #arp-rhythm-enable.on:before{background:#ff5349;box-shadow:0 0 6px #ff4238}
+body.juce-hosted #seq-advanced #arp-rhythm-enable.on{color:#fff;border-color:#bd4b42}
+body.juce-hosted #seq-advanced .seq-arp-character-gates span{grid-column:5/9;text-align:right;font:8px Panel,sans-serif;letter-spacing:.11em;color:#a8a69f}
+body.juce-hosted #seq-advanced .arp-phrase{grid-area:3/4/4/6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-self:end;margin:0}
+body.juce-hosted #seq-advanced .arp-phrase label{display:flex;flex-direction:column;align-items:stretch;gap:6px;font:9px Panel,Arial,sans-serif;letter-spacing:.06em;color:#c7c4bd}
+body.juce-hosted #seq-advanced .arp-phrase select{height:27px;width:100%;min-width:0;padding:0 7px;font:11px 'JetBrains Mono',monospace;color:#a9d8e6;background:linear-gradient(#071016,#101b20);border:1px solid #08090a;border-bottom-color:#62605c;box-shadow:inset 0 2px 5px #000c,0 1px #ffffff1b;border-radius:3px;text-transform:uppercase}
+body.juce-hosted #seq-advanced .arp-phrase select:disabled{opacity:.45}
+body.juce-hosted .arp-panel-rule{grid-row:1/4;width:1px;background:#101010;box-shadow:1px 0 #ffffff24;height:100%;position:absolute;right:-8px;top:0;pointer-events:none}
+body.juce-hosted .arp-panel-rule.r1{grid-column:1}
+body.juce-hosted .arp-panel-rule.r2{grid-column:3}
+body.juce-hosted #arp-advanced-btn{font-family:Panel,Arial,sans-serif;letter-spacing:.09em}
+body.juce-hosted #arp-advanced-btn .advanced-caret-label{font-size:8px}
+body.juce-hosted #seq-advanced [title]:focus-visible,body.juce-hosted #seq-advanced button:focus-visible,body.juce-hosted #seq-advanced select:focus-visible{outline:2px solid #d3d3d0;outline-offset:2px}
+
+
+body.juce-hosted #seq-advanced.open{grid-template-columns:220px minmax(0,1.55fr) 102px 102px minmax(0,1fr);grid-template-rows:20px minmax(105px,auto);column-gap:16px;row-gap:8px;align-items:center;padding:12px 14px 15px}
+body.juce-hosted #arp-sliders>.bar-slider-wrap{display:flex;align-items:center;justify-content:center;gap:0}
+body.juce-hosted #arp-sliders>.bar-slider-wrap>.bar-slider-head,
+body.juce-hosted #arp-sliders>.bar-slider-wrap>.bar-slider-track,
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(2){display:none!important}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(1){grid-area:2/1}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(3){grid-area:2/3}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(4){grid-area:2/4}
+body.juce-hosted .arp-panel-dial{display:flex;align-items:center;justify-content:center;gap:9px}
+body.juce-hosted .arp-panel-dial .knob-wrap{min-width:65px}
+body.juce-hosted .arp-panel-dial .knob-label{order:2;font-size:9px}
+body.juce-hosted .arp-panel-dial .knob-val{order:3;font-size:10px;white-space:nowrap}
+body.juce-hosted .arp-panel-dial .p-knob{filter:none}
+body.juce-hosted .arp-panel-bpm .knob-val{visibility:hidden;height:0}
+body.juce-hosted .arp-panel-bpm .knob-label{visibility:hidden;height:0}
+body.juce-hosted .arp-panel-bpm[aria-disabled=true] .knob-wrap{opacity:.48;pointer-events:none}
+body.juce-hosted .arp-panel-tempo-display{width:85px;display:flex;flex-direction:column;gap:3px;padding:7px 8px;background:linear-gradient(#070e13,#101b20);border:1px solid #070809;border-bottom-color:#696560;border-radius:4px;box-shadow:inset 0 2px 5px #000c,0 1px #ffffff1b;box-sizing:border-box}
+body.juce-hosted .arp-panel-tempo-display label{font:8px Panel,Arial,sans-serif;color:#819ca7;letter-spacing:.1em}
+body.juce-hosted .arp-panel-tempo-display input{width:100%;height:29px;box-sizing:border-box;appearance:textfield;background:transparent;border:0;padding:0;color:#b3dce8;text-shadow:0 0 5px #5cc9ed55;font:22px 'JetBrains Mono',monospace;text-align:center}
+body.juce-hosted .arp-panel-tempo-display input::-webkit-inner-spin-button,body.juce-hosted .arp-panel-tempo-display input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+body.juce-hosted .arp-panel-tempo-display input:disabled{opacity:.65}
+body.juce-hosted .arp-panel-tempo-display input:focus-visible{outline:1px solid #9bcbd8}
+body.juce-hosted #seq-advanced .seq-arp-character-gates{grid-area:2/2;align-self:center;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+body.juce-hosted #seq-advanced .seq-arp-character-gates>span{grid-column:5/9;text-align:right}
+body.juce-hosted #seq-advanced .step-btn.arp-panel-family{height:39px;width:100%;min-width:0;gap:5px;padding:4px 0}
+body.juce-hosted #seq-advanced .step-btn.arp-panel-family .step-index{font-size:10px;text-align:center}
+body.juce-hosted #seq-advanced .step-btn.arp-panel-family .step-led{height:3px;width:55%}
+body.juce-hosted #seq-advanced .seq-arp-character-gates>.arp-panel-family.rest{color:#687487}
+body.juce-hosted #seq-advanced .arp-phrase{grid-area:2/5;display:grid;grid-template-columns:1fr 1fr;gap:7px;align-self:center}
+body.juce-hosted #seq-advanced .arp-phrase label:first-child{grid-column:1/-1}
+body.juce-hosted #seq-advanced .arp-phrase label{gap:3px}
+body.juce-hosted #seq-advanced .arp-phrase select{height:27px}
+body.juce-hosted .arp-panel-heading small:empty{display:none}
+body.juce-hosted .arp-panel-rule{grid-row:1/3}
+
+
+body.juce-hosted #seq-advanced.open{grid-template-columns:210px minmax(0,1.45fr) 82px 90px 105px minmax(0,1fr);column-gap:12px}
+body.juce-hosted .arp-panel-rhythm-head{grid-area:1/2/2/5}
+body.juce-hosted .arp-panel-phrase-head{grid-area:1/5/2/7}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(2){display:flex!important;grid-area:2/3}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(3){grid-area:2/4}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(4){grid-area:2/5}
+body.juce-hosted #seq-advanced .arp-phrase{grid-area:2/6}
+body.juce-hosted .arp-panel-rule.r2{grid-column:4}
+body.juce-hosted #seq-advanced .step-btn.arp-panel-excluded{opacity:.58}
+body.juce-hosted #seq-advanced .step-btn.arp-panel-muted .step-led{background:#8b3730;box-shadow:none}
+
+
+/* Two internal machined seams, exactly as on Studio Direct. No perimeter rule. */
+body.juce-hosted #seq-advanced.open{
+ grid-template-columns:210px minmax(0,1.55fr) 105px 105px minmax(0,1fr);
+ grid-template-rows:20px minmax(82px,auto) 40px;
+ column-gap:18px;row-gap:5px;align-items:center;
+}
+body.juce-hosted .arp-panel-clock-head{grid-area:1/1}
+body.juce-hosted .arp-panel-rhythm-head{grid-area:1/2/2/4}
+body.juce-hosted .arp-panel-phrase-head{grid-area:1/4/2/6}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(1){grid-area:2/1/4/2}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(2){grid-area:2/2;flex-direction:row;justify-content:center;gap:15px;padding:0}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(3){grid-area:2/3/4/4}
+body.juce-hosted #arp-sliders>.bar-slider-wrap:nth-child(4){grid-area:2/4/4/5}
+body.juce-hosted #seq-advanced .arp-phrase{grid-area:2/5/4/6}
+body.juce-hosted #seq-advanced .seq-arp-character-gates{
+ grid-area:3/2;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;
+ width:100%;max-width:340px;justify-self:center;align-self:center;margin:0;
+}
+body.juce-hosted #seq-advanced .seq-arp-character-gates>span{display:none}
+body.juce-hosted #seq-advanced #arp-rhythm-enable{
+ grid-column:auto;align-self:center;min-width:78px;height:25px;white-space:nowrap;
+ font:700 9px Panel,Arial,sans-serif;letter-spacing:.03em;
+}
+body.juce-hosted #seq-advanced .arp-panel-rule{
+ position:static;grid-row:1/4;align-self:stretch;justify-self:end;
+ transform:translateX(10px);width:2px;height:auto;right:auto;top:auto;margin:4px 0;
+ background:linear-gradient(90deg,#09090a 0 50%,#aaa9ab45 50% 100%);
+ box-shadow:-1px 0 1px #0003;z-index:2;pointer-events:none;
+}
+body.juce-hosted #seq-advanced .arp-panel-rule.r1{grid-column:1}
+body.juce-hosted #seq-advanced .arp-panel-rule.r2{grid-column:3}</style>
+<script>
+(()=>{
+if(!document.body.classList.contains("juce-hosted"))return;
+const adv=document.getElementById('seq-advanced');
+const labels=[['clock','CLOCK',''],['rhythm','RHYTHM',''],['phrase','PHRASE','']];
+for(const [id,title,sub] of labels){const h=document.createElement('div');h.className='arp-panel-only arp-panel-heading arp-panel-'+id+'-head';h.innerHTML='<i></i><span>'+title+'</span><small>'+sub+'</small>';adv.append(h)}
+
+for(const name of ['r1','r2']){const el=document.createElement('div');el.className='arp-panel-only arp-panel-rule '+name;adv.append(el)}
+const wraps=[...document.querySelectorAll('#arp-sliders>.bar-slider-wrap')];
+const vals=wraps.map(w=>w.querySelector('.bar-slider-head .val'));
+const tracks=wraps.map(w=>w.querySelector('.bar-slider-track'));
+const clock=document.getElementById('arp-clock');
+const internal=()=>clock.querySelector('.oled-sel-val').textContent.trim()==='INTERNAL';
+const defs={[0]:{label:'BPM',min:30,max:250,size:40},[1]:{label:'RHYTHM',min:0,max:8,size:36},[2]:{label:'DYNAMICS',min:0,max:100,size:36},[3]:{label:'TENSION',min:0,max:100,size:46}};
+let bpmInput;
+for(const [key,spec] of Object.entries(defs)){
+ const i=Number(key),wrap=wraps[i],val=vals[i],track=tracks[i];
+ const slot=document.createElement('div');slot.className='arp-panel-dial'+(i===0?' arp-panel-bpm':'');wrap.append(slot);
+ const mount=document.createElement('div');slot.append(mount);
+ let control,syncing=false;
+ if(i===0){
+   const display=document.createElement('div');display.className='arp-panel-tempo-display';
+   display.innerHTML='<label for="arp-panel-bpm-input">BPM</label><input id="arp-panel-bpm-input" type="number" min="30" max="250" step="1" aria-label="Internal tempo in beats per minute"/>';
+   slot.append(display);bpmInput=display.querySelector('input');
+   const commit=()=>{if(!internal())return;const v=Number(bpmInput.value);if(bpmInput.value.trim()===''||!Number.isFinite(v)){bpmInput.value=val.textContent;return;}const n=Math.max(30,Math.min(250,Math.round(v)));track._applyPosition((n-30)/220);bpmInput.value=String(n);};
+   bpmInput.addEventListener('change',commit);
+   bpmInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bpmInput.blur();}if(e.key==='Escape'){bpmInput.value=val.textContent;bpmInput.blur();}});
+ }
+ const normalized=()=>Math.max(0,Math.min(1,(Number(val.textContent)-spec.min)/(spec.max-spec.min)));
+ function refresh(){
+  syncing=true;try{control.setValue(normalized());mount.querySelector('.knob-val').textContent=val.textContent+(i===1?'/8':i===0?'':'%');}finally{syncing=false;}
+  if(i===0){const enabled=internal();bpmInput.disabled=!enabled;if(!enabled||document.activeElement!==bpmInput)bpmInput.value=enabled?val.textContent:'';bpmInput.placeholder=enabled?'':'—';slot.setAttribute('aria-disabled',String(!enabled));}
+ }
+ control=window.__prophecyHardwareUI.createKnob(mount,{label:spec.label,size:spec.size,value:normalized(),ledRing:true,ticks:true,knurled:true,detents:i===1?9:undefined,onChange:p=>{
+  if(!control||syncing||(i===0&&!internal()))return;
+  if(i!==1||Math.round(p*8)!==Number(val.textContent))track._applyPosition(i===1?Math.round(p*8)/8:p);
+  mount.querySelector('.knob-val').textContent=val.textContent+(i===1?'/8':i===0?'':'%');
+  if(i===0)bpmInput.value=val.textContent;
+ }});
+ if(i===1){
+ const svg=control.svg, center=Number(svg.getAttribute('width'))/2,r=spec.size/2;
+ const ticks=svg.querySelector('.ticks');ticks.innerHTML=Array.from({length:9},(_,j)=>{
+ const a=(-135+j*270/8-90)*Math.PI/180;
+ return '<line x1="'+(center+Math.cos(a)*(r+6))+'" y1="'+(center+Math.sin(a)*(r+6))+'" x2="'+(center+Math.cos(a)*(r+9))+'" y2="'+(center+Math.sin(a)*(r+9))+'" stroke="#9297a0" stroke-width="'+(j%4===0?1.1:.7)+'"/>';
+ }).join('');
+ svg.setAttribute('aria-label','Rhythm: 0 to 8 Euclidean pulses');
+ slot.title='Number of evenly spaced pulses in an eight-position cycle';
+}
+if(i===0){new MutationObserver(refresh).observe(clock,{childList:true,subtree:true,characterData:true});}
+ new MutationObserver(refresh).observe(val,{childList:true,subtree:true,characterData:true});refresh();
+}
+const gateGroup=document.querySelector('#seq-advanced .seq-arp-character-gates');
+const buttons=[...gateGroup.querySelectorAll('[data-gate]')];
+const pulses=()=>Math.max(0,Math.min(8,Number(vals[1].textContent)||0));
+const effective=(btn,i,n=pulses())=>btn.classList.contains('on')&&n>0&&(i*n)%8<n;
+function applyGate(btn,i){
+  if(!btn.classList.contains('arp-panel-family')){
+   btn.classList.add('arp-panel-family','step-btn');
+   btn.innerHTML='<span class="step-index">'+String(i+1).padStart(2,'0')+'</span><span class="step-led"></span>';
+  }
+  const on=effective(btn,i);
+  if(btn.classList.contains('gate')!==on)btn.classList.toggle('gate',on);
+  if(btn.classList.contains('rest')===on)btn.classList.toggle('rest',!on);
+  const generated=pulses()>0&&(i*pulses())%8<pulses(), manual=btn.classList.contains('on');
+  if(btn.classList.contains('arp-panel-excluded')===generated)btn.classList.toggle('arp-panel-excluded',!generated);
+  if(btn.classList.contains('arp-panel-muted')!== (generated&&!manual))btn.classList.toggle('arp-panel-muted',generated&&!manual);
+  btn.setAttribute('aria-pressed',String(manual));
+  btn.title='Position '+(i+1)+' · '+(generated?(manual?'Playing':'Muted manually'):'Outside generated pattern · gate '+(manual?'enabled':'muted'));
+
+}
+const refreshGates=()=>buttons.forEach(applyGate);
+for(const [i,btn] of buttons.entries())new MutationObserver(()=>applyGate(btn,i)).observe(btn,{attributes:true,attributeFilter:['class']});
+
+new MutationObserver(refreshGates).observe(vals[1],{childList:true,subtree:true,characterData:true});
+wraps[1].append(document.getElementById('arp-rhythm-enable'));
+refreshGates();
+})();
+</script>
 </body>
 </html>
