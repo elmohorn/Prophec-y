@@ -26,6 +26,19 @@ try {
   const glass = page.locator('prophecy-glass-panel');
   // Simulate a host that accepts the requested bounds, then one that refuses.
   await page.evaluate(() => document.fonts.ready);
+  // Compare computed layers so a later CSS override cannot silently undo graphite C.
+  const wrongFinish = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundImage = 'linear-gradient(167deg,#c4daff0b,#42639b10 46%,#09152629),var(--brushed-metal)';
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).backgroundImage;
+    probe.remove();
+    return ['.synth-chassis', '.right-synth', '.character-panel'].filter(selector => {
+      const panel = document.querySelector(selector);
+      return !panel || expected === 'none' || getComputedStyle(panel).backgroundImage !== expected;
+    });
+  });
+  assert.deepEqual(wrongFinish, [], 'Approved graphite C lighting and texture');
   const requested = () => page.evaluate(() => window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload);
   const assertFlushPanels = () => page.evaluate(() => {
     const host=document.querySelector('prophecy-glass-panel');
