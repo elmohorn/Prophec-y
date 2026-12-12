@@ -15,8 +15,8 @@ Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows Web
 
 ### Fase 2 · Rendimiento y estabilidad
 
-7. [Referencia de rendimiento](../calibration/v020/README.md) medida a 96 kHz, seis voces y bloques de 64. Priorizar el perfil de voces y sobremuestreo a 8×. Pendiente contrastar en Windows.
-8. Comparar 2×, 4× y 8× antes y después de optimizar. Verificar el audio contra la referencia y conservar el factor elegido.
+7. [Referencia de rendimiento](../calibration/v020/README.md) medida a 96 kHz, seis voces y bloques de 64. Perfil inicial completado sobre los 21 escenarios. Se redujo trabajo repetido en osciladores y filtro paso bajo. Pendiente contrastar en Windows.
+8. Comparación 2×, 4× y 8× completada en Linux contra 3645c90. Audio idéntico en los 21 escenarios y factor elegido intacto. En la prueba aislada a 8× bajó la mediana del tiempo de CPU de usuario un 8,6 %. El p99 sigue fuera de plazo. [Datos y metodología](../calibration/v020/README.md#repetición-aislada-a-8).
 9. Medir una y varias instancias con idéntico MIDI y presets. Registrar CPU, memoria y cortes.
 10. Medir CPU y GPU de Character FX en reposo y reproducción, con editor visible y cerrado.
 11. Ejecutar sesiones prolongadas con transporte, cambios de preset y automatización. Documentar fallos reproducibles y límites de carga.

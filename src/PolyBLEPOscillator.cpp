@@ -236,7 +236,9 @@ double PolyBLEPOscillator::process(std::optional<double> syncAt)
     }
     const auto& currentShape = cachedShape_;
     Correction correction{};
-    lastHardSyncTrace_ = {};
+    // The trace is already empty unless the preceding sample synced.
+    if (lastHardSyncTrace_.occurred)
+        lastHardSyncTrace_ = {};
 
     const double oldPhase = phase_;
     double endPhase = 0.0;
@@ -315,7 +317,10 @@ double PolyBLEPOscillator::process(std::optional<double> syncAt)
         lastHardSyncTrace_.endPhase = endPhase;
     } else {
         walk(currentShape, Stretch{phase_, dt, 0.0, 1.0}, dt, correction);
-        endPhase = wrapPhase(phase_ + dt);
+        const double next = phase_ + dt;
+        // A normal increment is <= 0.45. Re-preparing at a lower rate
+        // can leave a larger frequency until the next setFrequency().
+        endPhase = next < 1.0 ? next : wrapPhase(next);
     }
 
     const double out = held_ + correction.before;
@@ -323,7 +328,7 @@ double PolyBLEPOscillator::process(std::optional<double> syncAt)
     phase_ = endPhase;
 
     wrapped_ = (!syncAt && oldPhase + dt >= 1.0);
-    wrapOvershoot_ = wrapped_ ? wrapPhase(oldPhase + dt) : 0.0;
+    wrapOvershoot_ = wrapped_ ? endPhase : 0.0;
     return out;
 }
 

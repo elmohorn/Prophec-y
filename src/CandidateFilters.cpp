@@ -67,12 +67,6 @@ void CandidateLowPass4Pole::reset()
         s = 0.0;
 }
 
-double CandidateLowPass4Pole::tanhApprox(double x)
-{
-    const double x2 = x * x;
-    return x * (27.0 + x2) / (27.0 + 9.0 * x2);
-}
-
 double CandidateLowPass4Pole::softRail(double x)
 {
     const double m = std::abs(x);
@@ -130,17 +124,20 @@ double CandidateLowPass4Pole::process(double input,
         const double loopGain = k * g2 * g2;
 
         double normalizedOutput = openLoop / (1.0 + loopGain);
-        for (int iteration = 0; iteration < 3; ++iteration) {
+        // Reuse saturation at convergence. After three Newton updates,
+        // evaluate the final value once without taking another step.
+        for (int iteration = 0; iteration <= 3; ++iteration) {
             const double squared = normalizedOutput * normalizedOutput;
             const double denominator = 27.0 + 9.0 * squared;
             const double saturation = normalizedOutput * (27.0 + squared) / denominator;
             const double error = normalizedOutput + loopGain * saturation - openLoop;
-            if (std::abs(error) <= 1.0e-12)
+            if (iteration == 3 || std::abs(error) <= 1.0e-12) {
+                x -= k * headroom * saturation;
                 break;
+            }
             const double slopeTerm = 3.0 * (squared - 9.0) / denominator;
             normalizedOutput -= error / (1.0 + loopGain * slopeTerm * slopeTerm);
         }
-        x -= k * headroom * tanhApprox(normalizedOutput);
     }
 
     for (double& s : s_) {

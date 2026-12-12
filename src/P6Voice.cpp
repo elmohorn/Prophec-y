@@ -20,6 +20,8 @@ void P6Voice::prepare(double sampleRate, std::uint32_t seed, int oversampleFacto
     osc1_.prepare(sampleRate_);
     osc2_.prepare(sampleRate_);
     sub_.prepare(sampleRate_);
+    sub_.setShape(0.0);
+    sub_.setPulseWidth(0.5);
     slop1_.prepare(sampleRate_, rng_ ^ 0xa341316cu);
     slop2_.prepare(sampleRate_, rng_ ^ 0xc8013ea4u);
     ampEnv_.prepare(sampleRate_);
@@ -49,6 +51,8 @@ void P6Voice::setParams(const VoiceParams& params)
     filterEnv_.setTimes(params_.filterAttack, params_.filterDecay, params_.filterRelease);
     filterEnv_.setSustain(params_.filterSustain);
     osc1_.setSyncResetPhase(params_.syncResetPhase);
+    osc1_.setMeanNormalizationAmount(params_.osc1.meanNormalizationAmount);
+    osc2_.setMeanNormalizationAmount(params_.osc2.meanNormalizationAmount);
     osc1_.setHardSyncCorrectionMode(params_.syncCorrectionMode);
 }
 
@@ -362,7 +366,6 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
     highPassControl_ = smooth(highPassControl_, params_.highPass.cutoffControl);
     osc2_.setFrequency(f2);
     osc2_.setShape(osc2Shape_);
-    osc2_.setMeanNormalizationAmount(params_.osc2.meanNormalizationAmount);
     const double lfoPw = params_.lfo.pulseWidth ? lfoSignal * params_.lfo.pulseWidthRange : 0.0;
     osc2_.setPulseWidth(std::clamp(params_.osc2.pulseWidth + lfoPw, 0.04, 0.96));
     const bool syncEnabled = params_.sync || diagnostics_.forceSync;
@@ -386,15 +389,12 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
     osc1_.setFrequency(f1);
     out.osc1Shape = std::clamp(osc1Shape_ + polySource * params_.polyMod.osc1ShapeAmount, 0.0, 1.0);
     osc1_.setShape(out.osc1Shape);
-    osc1_.setMeanNormalizationAmount(params_.osc1.meanNormalizationAmount);
     out.osc1PulseWidth = std::clamp(params_.osc1.pulseWidth + lfoPw +
                                    polySource * params_.polyMod.osc1PulseWidthAmount, 0.04, 0.96);
     osc1_.setPulseWidth(out.osc1PulseWidth);
     const double a = osc1_.process(syncAt);
 
     sub_.setFrequency(std::max(0.01, f1 * 0.5));
-    sub_.setShape(0.0);
-    sub_.setPulseWidth(0.5);
     const double sub = sub_.process();
 
     const double noiseSample = noise();
