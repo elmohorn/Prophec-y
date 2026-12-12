@@ -1,5 +1,12 @@
 # Retomar la auditoría de sonido y Character FX
 
+## 12 de diciembre de 2026 — Grafito C aprobado
+
+El chasis, el sintetizador y Character comparten la iluminación fría de la opción C de Prophec-Y-Grafito-ABC. Se conserva el PNG de aluminio cepillado. Esta decisión sustituye la iluminación del estudio 06. El test de Chromium comprueba las capas de fondo calculadas en las tres superficies y la prueba de integridad conserva el control del PNG por SHA-256.
+
+La comparación local con C coincidió en todo el panel salvo un área de 14 × 14 px en la esquina superior izquierda del vidrio. Falta comprobar el resultado en WebView2 dentro del DAW. El flujo Windows WebView usa checkout y upload-artifact v6 para Node.js 24.
+
+
 ## Edición directa · 12 de diciembre de 2026
 
 Primeros dos puntos del [plan de cierre](PLAN_TRABAJO_ACTUAL.md). El secuenciador nativo permite arrastre vertical (8 px por semitono), rueda y Mayús + rueda (octava). La cuadrícula conserva la captura al regenerar botones. Se reutiliza prophecySequenceEdit con la velocidad actual, incluso en REST. Los siete OLED comparten el evento de cambio al avanzar o retroceder y conservan el mapeo nativo del reloj. Sin cambios de DSP ni de formato.
