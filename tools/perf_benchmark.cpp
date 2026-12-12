@@ -76,6 +76,7 @@ struct Scenario {
     bool effects;
     int blockSize;
     double panSpread{};
+    bool modulation{};
 };
 
 struct Result {
@@ -84,13 +85,22 @@ struct Result {
     double worstBlockUs{};
     double realtimeBudgetUs{};
     double checksum{};
+    double p99Us{};
+    int overdue{};
 };
 
 Result runScenario(const Scenario& scenario)
 {
     p6::P6Engine engine;
     engine.prepare(scenario.sampleRate, scenario.oversample);
-    engine.loadPatch(benchmarkPatch(scenario.effects));
+    auto patch = benchmarkPatch(scenario.effects);
+    if (scenario.modulation) {
+        setRaw(patch, 88, 110);
+        setRaw(patch, 89, 72);
+        setRaw(patch, 93, 1);
+        setRaw(patch, 97, 1);
+    }
+    engine.loadPatch(patch);
     engine.setPanSpread(scenario.panSpread);
     engine.setEffectsRuntimeBpm(120.0);
 
@@ -106,6 +116,7 @@ Result runScenario(const Scenario& scenario)
     }
 
     constexpr int blocks = 500;
+    std::array<double, blocks> timings{};
     double worstUs = 0.0;
     double totalBlockUs = 0.0;
     const auto totalStart = Clock::now();
@@ -117,6 +128,7 @@ Result runScenario(const Scenario& scenario)
         }
         const auto blockEnd = Clock::now();
         const double us = std::chrono::duration<double, std::micro>(blockEnd - blockStart).count();
+        timings[block] = us;
         worstUs = std::max(worstUs, us);
         totalBlockUs += us;
     }
@@ -127,12 +139,16 @@ Result runScenario(const Scenario& scenario)
     const double processingSeconds = std::chrono::duration<double>(totalEnd - totalStart).count();
     const double budgetUs = 1.0e6 * static_cast<double>(scenario.blockSize) / scenario.sampleRate;
 
+    std::sort(timings.begin(), timings.end());
+    const auto firstLate = std::upper_bound(timings.begin(), timings.end(), budgetUs);
     return {
         100.0 * processingSeconds / audioSeconds,
         totalBlockUs / static_cast<double>(blocks),
         worstUs,
         budgetUs,
         checksum,
+        timings[(blocks * 99 + 99) / 100 - 1],
+        static_cast<int>(timings.end() - firstLate),
     };
 }
 
@@ -140,7 +156,7 @@ Result runScenario(const Scenario& scenario)
 
 int main()
 {
-    constexpr std::array<Scenario, 11> scenarios{{
+    constexpr std::array<Scenario, 21> scenarios{{
         {"48k_1x_1voice_dry", 48000.0, 1, 1, false, 64},
         {"48k_2x_1voice_dry", 48000.0, 2, 1, false, 64},
         {"48k_2x_6voice_dry", 48000.0, 2, 6, false, 64},
@@ -152,9 +168,19 @@ int main()
         {"96k_1x_6voice_fx", 96000.0, 1, 6, true, 64},
         {"96k_2x_6voice_dry", 96000.0, 2, 6, false, 64},
         {"96k_2x_6voice_fx", 96000.0, 2, 6, true, 64},
+        {"96k_2x_6voice_mod", 96000.0, 2, 6, false, 64, 0.0, true},
+        {"96k_2x_6voice_mod_fx", 96000.0, 2, 6, true, 64, 0.0, true},
+        {"96k_4x_6voice_dry", 96000.0, 4, 6, false, 64, 0.0, false},
+        {"96k_4x_6voice_mod", 96000.0, 4, 6, false, 64, 0.0, true},
+        {"96k_4x_6voice_fx", 96000.0, 4, 6, true, 64, 0.0, false},
+        {"96k_4x_6voice_mod_fx", 96000.0, 4, 6, true, 64, 0.0, true},
+        {"96k_8x_6voice_dry", 96000.0, 8, 6, false, 64, 0.0, false},
+        {"96k_8x_6voice_mod", 96000.0, 8, 6, false, 64, 0.0, true},
+        {"96k_8x_6voice_fx", 96000.0, 8, 6, true, 64, 0.0, false},
+        {"96k_8x_6voice_mod_fx", 96000.0, 8, 6, true, 64, 0.0, true},
     }};
 
-    std::cout << "scenario,cpu_percent_one_core,avg_block_us,worst_block_us,budget_us,worst_budget_percent,checksum\n";
+    std::cout << "scenario,cpu_percent_one_core,avg_block_us,worst_block_us,budget_us,worst_budget_percent,checksum,p99_us,over_budget_blocks\n";
     std::cout << std::fixed << std::setprecision(3);
     for (const auto& scenario : scenarios) {
         const auto result = runScenario(scenario);
@@ -165,6 +191,7 @@ int main()
                   << result.realtimeBudgetUs << ','
                   << (100.0 * result.worstBlockUs / result.realtimeBudgetUs) << ','
                   << std::setprecision(9) << result.checksum << std::setprecision(3)
+                  << ',' << result.p99Us << ',' << result.overdue
                   << '\n';
     }
     return 0;

@@ -15,7 +15,7 @@ Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows Web
 
 ### Fase 2 · Rendimiento y estabilidad
 
-7. Perfilar motor, modulación y efectos a 96 kHz, seis voces y bloques de 64. Registrar p99, máximo y bloques que superen 667 µs.
+7. [Referencia de rendimiento](../calibration/v020/README.md) medida a 96 kHz, seis voces y bloques de 64. Priorizar el perfil de voces y sobremuestreo a 8×. Pendiente contrastar en Windows.
 8. Comparar 2×, 4× y 8× antes y después de optimizar. Verificar el audio contra la referencia y conservar el factor elegido.
 9. Medir una y varias instancias con idéntico MIDI y presets. Registrar CPU, memoria y cortes.
 10. Medir CPU y GPU de Character FX en reposo y reproducción, con editor visible y cerrado.
