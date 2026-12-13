@@ -1,6 +1,6 @@
-# Analog Behavior · alfa 2 para WebView
+# Analog Behavior · alfa 3 para WebView
 
-La rama alpha/analog-behavior parte de 3645c90. El módulo se abre en Character FX y actúa dentro de las seis voces antes de los efectos. Su encendido es independiente del selector de Tube, Spring, Rotary, Plasma, Ferro y Neon. El selector PRE/POST de esos efectos no mueve este módulo.
+La rama alpha/analog-behavior parte de 3645c90. El módulo se abre con ANALOG y actúa dentro de las seis voces antes de los efectos. Su encendido es independiente del selector de Tube, Spring, Rotary, Plasma, Ferro y Neon. El selector PRE/POST de esos efectos no mueve este módulo.
 
 | Control | Valor inicial | Respuesta |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ La rama alpha/analog-behavior parte de 3645c90. El módulo se abre en Character 
 
 ## Edición y medidor
 
-El módulo aparece sobre el selector de efectos. Drift, Sag y Warmth están siempre visibles. El dial de dos posiciones Advanced muestra Coupling y Recovery. Ambos siguen siendo editables con Sag en cero y sus indicadores se atenúan. El OLED muestra los cambios manuales en porcentaje o milisegundos. La restauración desde el host no dispara esa vista.
+ANALOG y CHARACTER FX alternan dos vistas del mismo lateral. Repetir el botón cierra el panel. El subrayado indica la vista y los LED indican los procesos activos. Los cinco controles de Analog están siempre visibles. Advanced queda en los efectos. Voice Drift indica las voces activas y la media de deriva de los dos osciladores de cada voz, descontando Sag. Las lecturas salen del motor al final de cada bloque. Ambas vistas comparten altura y solicitan 2040 px de ancho total. Ambos siguen siendo editables con Sag en cero y sus indicadores se atenúan. El OLED muestra los cambios manuales en porcentaje o milisegundos. La restauración desde el host no dispara esa vista.
 
 La aguja Supply muestra la alimentación disponible en la voz con mayor caída. El extremo derecho representa reposo. El izquierdo representa la caída máxima de 1,5 unidades internas. Cada bloque publica una lectura en el mismo mensaje que los efectos, incluso con el efecto seleccionado apagado. Es una escala relativa del modelo, sin equivalencia en voltios.
 

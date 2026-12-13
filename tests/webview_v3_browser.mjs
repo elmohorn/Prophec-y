@@ -128,9 +128,9 @@ try {
     e.name === 'prophecyParameter' && e.payload.id === 'nrpn_0160')), true);
 
   // Character is single-device: Spring selection changes the actual custom type.
-  await page.locator('#character-toggle').click();
+  await page.locator('#ana').click();
   const analog = page.locator('.analog-behavior');
-  assert.equal(await page.locator('.analog-behavior + .character-device-picker').count(), 1);
+  assert.equal(await page.locator('.analog-behavior + .fxTitle').count(), 1);
   assert.deepEqual(await analog.locator(':scope > .character-main-knobs [data-analog]').evaluateAll(
     nodes=>nodes.map(n=>n.dataset.analog)), ['analog_drift','analog_sag','analog_warmth']);
   const power = analog.locator('button');
@@ -138,11 +138,12 @@ try {
   await power.click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'analog_enabled' && e.payload.value === 1)), true);
-  await analog.locator('summary').click();
+  assert.equal(await analog.locator('details').evaluate(el=>el.open),true);
   const recovery = analog.locator('[data-analog="analog_recovery"]');
   const supply = analog.locator('.supply');
-  await page.evaluate(()=>window.__nativeListeners.prophecyTelemetry({analogDrop:.75,characterActive:false}));
+  await page.evaluate(()=>window.__nativeListeners.prophecyTelemetry({analogDrop:.75,analogActive:5,analogDrift:[1,0,-1],characterActive:false}));
   assert.equal(await supply.getAttribute('aria-valuenow'),'50');
+  assert.equal(await analog.locator('.voice.live').count(),2);
   const sag = analog.locator('[data-analog="analog_sag"]');
   await sag.press('Home');
   assert.equal(await analog.locator('.sag-note').isVisible(),true);
@@ -161,7 +162,8 @@ try {
   assert.equal(await glass.locator('#parameter-value').textContent(),'900ms');
   assert.equal(await power.textContent(), 'OFF');
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e=>e.name==='prophecyParameter')), false);
-  await analog.locator('summary').click();
+  await page.locator('#fx').click();
+  assert.equal(await analog.isVisible(),false);
   await page.locator('.character-device-picker [data-character-type="3"]').click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_custom_type'
@@ -634,7 +636,7 @@ try {
   // Closing the panel stops visual work, including any in-flight full packet.
   // Meter updates continue, and reopening must not send a bypass edit.
   await page.evaluate(()=>{ window.__nativeEvents.length=0; });
-  await page.locator('#character-close').click();
+  await page.locator('#fx').click();
   assert.equal((await requested()).character,false);
   const frozen=await pixels();
   const hiddenWrites=await page.evaluate(()=>{
@@ -652,7 +654,7 @@ try {
   assert.equal(await pixels(),frozen);
   assert.equal(await glass.locator('#db-l').textContent(),'-6.0');
   assert.equal(await glass.locator('#clip-reset').textContent(),'OUTPUT CLIP');
-  await page.locator('#character-toggle').click();
+  await page.locator('#fx').click();
   assert.equal((await requested()).character,true);
   await tick(true,.35);
   assert.notEqual(await pixels(),frozen);

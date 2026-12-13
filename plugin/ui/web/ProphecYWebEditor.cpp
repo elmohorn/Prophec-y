@@ -131,7 +131,7 @@ void ProphecYWebEditor::handleResize(const juce::var& payload)
     if(auto* object=payload.getDynamicObject()){
         const bool shown=static_cast<bool>(object->getProperty("character"));
         characterVisible_=shown;
-        const int desiredWidth=shown?1960:1670;
+        const int desiredWidth=shown?2040:1670;
         const int requested = static_cast<int>(object->getProperty("height"));
         const int desiredHeight = juce::jlimit(865, 1400, requested);
         if(getWidth()!=desiredWidth || getHeight()!=desiredHeight)
@@ -346,6 +346,10 @@ void ProphecYWebEditor::timerCallback()
     if(characterVisible_){
         const auto c=processor_.characterTelemetry();
         meter->setProperty("analogDrop",c.analogDrop);
+        meter->setProperty("analogActive",static_cast<int>(c.analogActive));
+        juce::Array<juce::var> drift;
+        for (const auto cents:c.analogDrift) drift.add(cents);
+        meter->setProperty("analogDrift",drift);
         meter->setProperty("characterInput",c.inputRms);
         meter->setProperty("characterChange",c.changeRms);
         meter->setProperty("characterActive",c.active);

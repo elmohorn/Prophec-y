@@ -85,6 +85,8 @@ struct CharacterTelemetry {
     int type{};
     DeviceTelemetry device{};
     float analogDrop{};
+    std::array<float,p6::P6Engine::kVoiceCount> analogDrift{};
+    unsigned analogActive{};
 };
 
 // Setup on the host prepare thread; all subsequent calls belong to the stream

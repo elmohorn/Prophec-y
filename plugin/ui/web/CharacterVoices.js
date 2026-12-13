@@ -63,7 +63,7 @@
     }
     power(false);
     backend.addEventListener('prophecyTelemetry', data => {
-      if (section.dataset.on === 'true' && Number.isFinite(data?.analogDrop)) supply(data.analogDrop);
+      if (panel.dataset.mode==='analog' && section.dataset.on === 'true' && Number.isFinite(data?.analogDrop)) supply(data.analogDrop);
     });
     toggle.addEventListener('click', () => {
       const on = toggle.getAttribute('aria-pressed') !== 'true';
@@ -110,7 +110,7 @@
       }
       const knob = window.__prophecyHardwareUI.createKnob(slot, {
         customKeys:true, formatValue:id === 'analog_recovery' ? v => Math.round(100+800*v)+' ms' : undefined,
-        size:index < 3 ? 40 : 36, label:label.toUpperCase(), value:initial,
+        size:index < 3 ? 66 : 54, label:label.toUpperCase(), value:initial,
         ticks:true, knurled:true, onChange:v => {
           if (updating || bridge.suppress) return;
           display(v);
@@ -150,6 +150,137 @@
     });
   }
   const devices = ['tube', 'plasma', 'spring', 'ferro', 'neon', 'rotary'];
+  function mountPanels(backend) {
+    const style=document.createElement("style");
+    style.textContent=`#reset-btn,#character-toggle,.character-top,.analog-behavior .supply,.analog-behavior summary{display:none!important}
+.editor-actions{display:flex;align-items:center;gap:10px}
+.studyBtn{height:35px;padding:0 14px;background:linear-gradient(#2a2b30,#16171b);color:#dedbd9;font:12px Panel,sans-serif;letter-spacing:1.4px;border:1px solid #424348;border-radius:5px;box-shadow:0 2px 3px #0008,inset 0 1px #ffffff12;cursor:pointer;white-space:nowrap}
+.studyBtn:hover{filter:brightness(1.2)}
+.studyBtn[aria-expanded=true]{background:#111215;box-shadow:inset 0 2px 6px black,inset 0 -2px #ddd6ca;color:white}
+.studyBtn b,.voice b{display:inline-block;width:7px;height:7px;background:#1a1010;border-radius:50%;box-shadow:0 1px 1px #ffffff42,inset 0 1px 2px black;margin-right:9px;vertical-align:2px}
+.studyBtn.live b,.voice.live b{background:#ff5240;box-shadow:0 0 4px #ff3925,0 0 10px #f2261aaa,inset 0 1px 1px #ffc5a7}
+#character-panel{width:360px;flex:0 0 360px;height:804px;min-height:0;padding:18px 19px;gap:12px;scrollbar-width:thin;scrollbar-color:#68676b #202024;overflow-x:hidden}
+#character-panel>*{flex-shrink:0}
+#character-panel[data-mode=analog]>:not(.analog-behavior),#character-panel[data-mode=fx] .analog-behavior{display:none!important}
+#character-panel .analog-behavior{height:100%;padding:0;border:none;box-shadow:none;display:flex;flex-direction:column;justify-content:space-between}
+#character-panel .char-head{font-size:15px;letter-spacing:.15em}
+#character-panel .char-head button{min-width:45px;height:31px}
+#character-panel .analog-behavior .char-head{font-size:17px;margin:0}
+#character-panel .analog-behavior .knob-label{font-size:12px;letter-spacing:.15em}
+#character-panel .knob-val{font:11px monospace;color:#b6c2c9;margin-top:1px}
+#character-panel .analog-behavior .character-main-knobs{gap:4px}
+.sectionTitle{display:flex;gap:10px;align-items:center;color:#c5c0bc;font:11px Panel,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.sectionTitle:before,.sectionTitle:after{content:'';flex:1;height:2px;background:#0e0f10;box-shadow:0 1px #ffffff20}
+.face{padding:6px;background:linear-gradient(160deg,#68696a,#222328 10%,#0a0a0b 65%,#414144);border-radius:15px;box-shadow:0 2px 3px #000,0 3px 1px #ffffff29,inset 0 1px 1px #ffffff54}
+.face svg{display:block;width:100%;border-radius:10px;background:#110f0e}
+.face .lamp{transition:opacity .35s}
+[data-on=false] .face .lamp{opacity:.36}
+#pointer{transform-origin:156px 163px;transition:transform 75ms linear}
+.voices{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;background:linear-gradient(#0c0d0f,#191a1d);border-radius:6px;box-shadow:inset 0 2px 6px black,0 1px 1px #ffffff38;padding:13px 9px}
+.voice{display:flex;flex-direction:column;gap:10px;align-items:center;color:#acaeaf;font:11px monospace}
+.voice b{margin:0 6px 0 0;vertical-align:1px}
+.voice i{width:37px;height:9px;position:relative;background:repeating-linear-gradient(90deg,#535455 0 1px,transparent 1px 4px)}
+.voice i:before{content:'';position:absolute;left:18px;width:1px;height:11px;background:#969590;top:-1px}
+.voice i:after{content:'';position:absolute;left:var(--pitch,50%);width:3px;top:-1px;height:11px;background:#ff9b69;box-shadow:0 0 6px #ff6c33;transition:left .14s}
+.voice:not(.live) i:after{opacity:.12}
+#character-panel .character-device-picker button{font-size:12px!important;height:34px}
+#character-panel .character-routing{grid-template-columns:1fr 1fr 80px}
+#character-panel .character-routing select{font-size:11px}
+#character-panel .character-fx.char-active{gap:10px;margin:0;padding:12px 0 0;flex:1 0 auto;justify-content:space-evenly}
+#character-panel .character-window{width:100%;height:auto;aspect-ratio:480/311;flex:none;margin:0 auto}
+#character-panel .character-main-knob .knob-label{font-size:11px}
+#character-panel .character-fx .tube-advanced summary{justify-content:center;min-height:40px}
+#character-panel .advanced-lever{display:none}
+#character-panel .character-signal-meter{margin-top:auto}
+#character-panel .tube-advanced[open] summary{margin-bottom:8px}
+#character-panel .tube-advanced .character-advanced-control{min-width:0}
+#character-panel .tube-advanced .knob-val{font-size:10px}
+#character-panel .analog-behavior .sag-note{font-size:10px;margin-top:3px}
+#character-panel .analog-behavior details{display:block}
+#character-panel [data-analog] svg{touch-action:none}
+@media(prefers-reduced-motion:no-preference){.reveal{animation:reveal .18s ease-out}@keyframes reveal{from{opacity:.4;transform:translateX(5px)}to{opacity:1;transform:none}}}
+#character-panel .character-main-knob svg,#character-panel .character-advanced-control svg{touch-action:none}
+#character-panel .fxTitle{margin:0}
+#character-panel .character-fx .character-main-knob .p-knob{width:70px;height:70px}
+body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!important}
+#character-panel .analog-behavior .supply{display:block!important;position:absolute;clip-path:inset(100%);width:1px;height:1px}
+`;
+    document.head.append(style);
+    const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+    const panel=$('#character-panel'), a=$('.analog-behavior');
+    $('.editor-actions').insertAdjacentHTML('beforeend','<button class="studyBtn" id="ana" aria-controls="character-panel"><b></b>ANALOG</button><button class="studyBtn" id="fx" aria-controls="character-panel"><b></b>CHARACTER FX</button>');
+    const analog=$('#ana'),fx=$('#fx');
+    let ticks='';
+    for(let i=0;i<=40;i++){
+     const ang=(i-20)*2.3, col=i<8?'#af3723':'#392c24';
+     ticks+='<g transform="rotate('+ang+' 156 163)"><path d="M156 25v'+(i%5?i%2?5:8:13)+'" stroke="'+col+'" stroke-width="'+(i%5?1:2)+'"/>'+(i%10?'':'<text x="156" y="52" text-anchor="middle" fill="'+col+'" font-size="12">'+i*2.5+'</text>')+'</g>'
+    }
+    const title=s=>'<div class="sectionTitle">'+s+'</div>';
+    a.querySelector('.char-head').insertAdjacentHTML('afterend',`
+    <div class="face"><svg viewBox="0 0 312 190" aria-hidden="true">
+    <defs>
+    <radialGradient id="paper" cx=".5" cy=".63" r=".7"><stop stop-color="#fff1cf"/><stop offset=".61" stop-color="#ebd3a1"/><stop offset=".86" stop-color="#b38e5c"/><stop offset="1" stop-color="#59432d"/></radialGradient>
+    <linearGradient id="glass" x2=".18" y2="1"><stop stop-color="white" stop-opacity=".36"/><stop offset=".36" stop-color="white" stop-opacity=".03"/><stop offset="1" stop-opacity=".28"/></linearGradient>
+    <linearGradient id="case" x2="0" y2="1"><stop stop-color="#46433d"/><stop offset=".08" stop-color="#2a2928"/><stop offset="1" stop-color="#0c0d0e"/></linearGradient>
+    <radialGradient id="pin"><stop stop-color="#bdb6a4"/><stop offset=".65" stop-color="#706c65"/><stop offset=".8" stop-color="#353333"/><stop offset="1" stop-color="#111"/></radialGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="1.6"/></filter>
+    </defs>
+    <g class="lamp" font-family="Panel,sans-serif" fill="#342b22">
+    <rect x="3" y="3" width="306" height="184" rx="8" fill="url(#paper)"/>
+    <path d="M53 64 A143 143 0 0 1 259 64" fill="none" stroke="#3b2c23" stroke-width="1.4"/>
+    <path d="M53 64 A143 143 0 0 1 90 36" fill="none" stroke="#b73520" stroke-width="5"/>${ticks}
+    <text x="156" y="88" text-anchor="middle" font-size="16" letter-spacing="3">SUPPLY</text>
+    <text x="156" y="104" text-anchor="middle" font-size="9" letter-spacing="2">RESERVE %</text>
+    <text x="28" y="121" font-size="10" letter-spacing="1.3">SAG</text><text x="242" y="121" font-size="10" letter-spacing="1.3">FULL</text>
+    </g>
+    <g id="pointer"><path d="M157 165 L159 22 L161 165Z" fill="#301400" opacity=".46" filter="url(#shadow)"/><path d="M153 163 L155.2 17 H156.8 L159 163Z" fill="#9a200e"/><path d="M155 163 L155.7 18" stroke="#ff4823"/></g>
+    <path d="M0 140 Q156 154 312 140 V190 H0Z" fill="url(#case)"/>
+    <path d="M108 181 A48 48 0 0 1 204 181" fill="url(#case)" stroke="#151516" stroke-width="2"/>
+    <circle cx="156" cy="163" r="12" fill="url(#pin)"/><path d="M150 166l12 -6" stroke="#1b1b1c" stroke-width="2"/>
+    <path d="M6 5H306V49L6 107Z" fill="url(#glass)" opacity=".6"/>
+    <rect x="2" y="2" width="308" height="186" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="5" rx="8"/>
+    </svg></div>${title('Voice character')}`);
+    const detail=a.querySelector('details');detail.open=true;
+    detail.insertAdjacentHTML('beforebegin',title('Power supply'));
+    a.insertAdjacentHTML('beforeend',title('Voice drift')+'<div class="voices">'+Array.from({length:6},(_,i)=>'<div class="voice"><span><b></b>0'+(i+1)+'</span><i></i></div>').join('')+'</div>');
+    panel.querySelector('.character-device-picker').insertAdjacentHTML('beforebegin','<div class="char-head fxTitle"><span>CHARACTER FX</span><small style="font:10px Panel;letter-spacing:2px;color:#bcb8b5">INSERT</small></div>');
+    all('.character-fx summary').forEach(el=>el.insertAdjacentHTML('afterbegin','<span class="analog-selector"></span>'));
+    const voices=all('.voice'), needle=$('#pointer');
+    function show(mode){
+      panel.dataset.mode=mode;
+      panel.classList.toggle('is-hidden',!mode);
+      panel.setAttribute('aria-label',mode==='analog'?'Analog Behavior':'Character FX');
+      analog.setAttribute('aria-expanded',mode==='analog');
+      fx.setAttribute('aria-expanded',mode==='fx');
+      panel.scrollTop=0;
+      panel.classList.remove('reveal');
+      if(mode){void panel.offsetWidth;panel.classList.add('reveal')}
+    }
+    analog.onclick=()=>show(panel.dataset.mode==='analog'?'':'analog');
+    fx.onclick=()=>show(panel.dataset.mode==='fx'?'':'fx');
+    show('');
+    function reflect(){
+      const on=a.dataset.on==='true';
+      analog.classList.toggle('live',on);
+      fx.classList.toggle('live',!!$('.char-active .char-head button.on'));
+      if(!on){
+        needle.style.transform='rotate(46deg)';
+        voices.forEach(v=>v.classList.remove('live'));
+      }
+    }
+    const observe=new MutationObserver(reflect);
+    observe.observe(a,{attributes:true,attributeFilter:['data-on']});
+    all('.character-fx .char-head button').forEach(b=>observe.observe(b,{attributes:true,attributeFilter:['class']}));
+    reflect();
+    backend.addEventListener('prophecyTelemetry',data=>{
+      if(panel.dataset.mode!=='analog'||a.dataset.on!=='true'||!Number.isFinite(data?.analogDrop))return;
+      needle.style.transform='rotate('+(46-92*data.analogDrop/1.5)+'deg)';
+      voices.forEach((v,i)=>{
+        v.classList.toggle('live',!!(data.analogActive & (1<<i)));
+        v.style.setProperty('--pitch',(50+11*(data.analogDrift?.[i]||0))+'%');
+      });
+    });
+  }
   function mount() {
     const bridge = window.ProphecYBridge;
     if (!bridge?.enabled) return;
@@ -222,6 +353,7 @@
     }
     const panel = document.getElementById('character-panel');
     mountAnalog(panel, bridge, backend);
+    mountPanels(backend);
     let previous = -1;
     backend.addEventListener('prophecyTelemetry', data => {
       if (document.hidden || panel.classList.contains('is-hidden') || data?.characterType == null) return;

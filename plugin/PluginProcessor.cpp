@@ -800,6 +800,10 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     characterExcitation_.store(character_.excitation(),std::memory_order_relaxed);
     auto visual=character_.telemetry();
     visual.analogDrop=static_cast<float>(engine_.analogSupplyDrop());
+    for (std::size_t i=0;i<visual.analogDrift.size();++i) {
+        visual.analogDrift[i]=static_cast<float>(engine_.analogVoiceDrift(i));
+        if(engine_.analogVoiceActive(i)) visual.analogActive |= 1u << i;
+    }
     // One complete telemetry frame per audio block. The producer never
     // waits for the UI and no MIDI/audio/preset state flows back this way.
     (void)characterTelemetryMailbox_.publish(visual);

@@ -21,6 +21,12 @@ class P6Engine {
 public:
     static constexpr std::size_t kVoiceCount = 6;
     using Behavior = AnalogBehavior<kVoiceCount>;
+    bool analogVoiceActive(std::size_t i) const noexcept { return voices_[i].voice.active(); }
+    double analogVoiceDrift(std::size_t i) const noexcept {
+        const auto offsets = behavior_.offsets(i);
+        // Remove shared pitch sag so the indicator isolates oscillator drift.
+        return .5*(offsets.centsA+offsets.centsB) - offsets.cutoffSemitones*(3./1.44);
+    }
     double analogSupplyDrop() const noexcept { return behavior_.supplyDrop(); }
     void setAnalogBehavior(Behavior::Settings settings) noexcept { behavior_.set(settings); }
 
