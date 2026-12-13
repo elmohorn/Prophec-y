@@ -61,11 +61,28 @@ int main()
 
     a.presetAttenuation=15;
     const auto bytes = p6plugin::encodeState(a);
-    P6_CHECK(bytes.size() == p6plugin::kEncodedStateBytes);
+    P6_CHECK(bytes.size() == p6plugin::kV12StateBytes);
 
     p6plugin::WrapperState b;
     P6_CHECK(p6plugin::decodeState(bytes, b));
     P6_CHECK(b.presetAttenuation==15);
+    P6_CHECK(b.analog==p6plugin::Behavior::defaults);
+    auto extended=b;
+    extended.analog={1,.2f,.3f,.4f,.5f,.6f};
+    auto v13=p6plugin::encodeState(extended);
+    P6_CHECK(v13.size()==p6plugin::kEncodedStateBytes && v13[4]==13);
+    auto restored=b;
+    P6_CHECK(p6plugin::decodeState(v13,restored) && restored.analog==extended.analog);
+    P6_CHECK(restored.presetAttenuation==15);
+    auto corrupt=v13;
+    corrupt.back()=255;
+    P6_CHECK(!p6plugin::decodeState(corrupt,restored));
+    corrupt.pop_back();
+    P6_CHECK(!p6plugin::decodeState(corrupt,restored));
+    p6plugin::appendSessionPreset(v13,{"alpha","Analog",bytes});
+    P6_CHECK(p6plugin::readSessionPreset(v13).has_value());
+    P6_CHECK(p6plugin::decodeState(bytes,restored) && restored.analog==b.analog);
+
     auto invalidTrim=bytes;
     invalidTrim.back()=255;
     P6_CHECK(!p6plugin::decodeState(invalidTrim,b) && b.presetAttenuation==15);

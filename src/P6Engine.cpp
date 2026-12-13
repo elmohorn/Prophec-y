@@ -9,9 +9,11 @@ namespace p6 {
 void P6Engine::prepare(double sampleRate, int oversampleFactor)
 {
     sampleRate_ = std::max(8000.0, sampleRate);
+    behavior_.prepare(sampleRate_);
     oversampleFactor_ = (oversampleFactor == 1 || oversampleFactor == 2 || oversampleFactor == 4 || oversampleFactor == 8) ? oversampleFactor : 2;
     for (std::size_t i = 0; i < voices_.size(); ++i) {
         voices_[i].voice.prepare(sampleRate_, static_cast<std::uint32_t>(0x9e3779b9u * (i + 1)), oversampleFactor_);
+        voices_[i].voice.setAnalogOffsets({});
         voices_[i].voice.setDiagnostics(diagnostics_);
         voices_[i].voice.setPitchBendSemitones(0.0);
         voices_[i].voice.setParams(paramsForVoice(i));
@@ -65,6 +67,8 @@ void P6Engine::setVoiceDiagnostics(const VoiceDiagnostics& diagnostics)
 
 void P6Engine::loadPatch(const P6PatchState& patch, const MapperCalibration& calibration)
 {
+    behavior_.reset();
+    for (auto& slot : voices_) slot.voice.setAnalogOffsets({});
     applyPatch(patch, calibration, true);
 }
 
@@ -596,6 +600,16 @@ StereoSample P6Engine::process()
     // The wheel adds modulation on top of Initial Amount, but its useful travel
     // is the remaining range so full wheel always reaches 100%.
     const double lfoSignal = lfo_.process() * effectiveLfoDepth();
+
+    if (behavior_.active()) {
+        // Sample the previous envelope frame before processing any voice.
+        std::array<double,kVoiceCount> levels;
+        for (std::size_t i=0; i<kVoiceCount; ++i)
+            levels[i] = voices_[i].voice.analogLoad();
+        behavior_.advance(levels);
+        for (std::size_t i=0; i<kVoiceCount; ++i)
+            voices_[i].voice.setAnalogOffsets(behavior_.offsets(i));
+    }
 
     for (std::size_t i = 0; i < voices_.size(); ++i) {
         auto& s = voices_[i];

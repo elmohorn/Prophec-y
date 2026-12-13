@@ -1,4 +1,5 @@
 #pragma once
+#include "p6/P6Engine.h"
 
 #include "p6/P6PatchState.h"
 #include "CharacterFx.h"
@@ -13,7 +14,13 @@
 
 namespace p6plugin {
 
+using Behavior = p6::P6Engine::Behavior;
+inline constexpr std::array<const char*, Behavior::Count> kAnalogIDs{
+    "analog_enabled", "analog_drift", "analog_coupling", "analog_sag", "analog_recovery", "analog_warmth"};
+
+
 struct WrapperState {
+    Behavior::Settings analog = Behavior::defaults;
     p6::P6PatchState patch;
     std::array<std::uint16_t, 4> sequenceControls{}; // NRPN 168..171
     std::array<std::uint8_t, 8> extras{};            // wrapper/runtime controls
@@ -32,7 +39,7 @@ struct WrapperState {
 };
 
 inline constexpr std::array<std::uint8_t, 4> kStateMagic { 'P', '6', 'V', '1' };
-inline constexpr std::uint16_t kStateVersion = 12;
+inline constexpr std::uint16_t kStateVersion = 13;
 inline constexpr std::size_t kV1StateBytes = 4 + 2 + 2 + 2 + 1024 + 8 + 8;
 inline constexpr std::size_t kV2StateBytes = kV1StateBytes + 3 + 14;
 inline constexpr std::size_t kV3StateBytes = kV2StateBytes + 2;
@@ -44,7 +51,8 @@ inline constexpr std::size_t kV8StateBytes = kV7StateBytes + 10;
 inline constexpr std::size_t kV9StateBytes = kV8StateBytes + 1;
 inline constexpr std::size_t kV10StateBytes = kV9StateBytes + 2;
 inline constexpr std::size_t kV11StateBytes = kV10StateBytes + 3;
-inline constexpr std::size_t kEncodedStateBytes = kV11StateBytes + 1; // maximum, v11 when untrimmed
+inline constexpr std::size_t kV12StateBytes = kV11StateBytes + 1;
+inline constexpr std::size_t kEncodedStateBytes = kV12StateBytes + 2*Behavior::Count;
 inline constexpr const char* kMidiInputChannelID = "wrapper_midi_input_channel";
 
 std::vector<std::uint8_t> encodeState(const WrapperState& state);

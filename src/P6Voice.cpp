@@ -340,6 +340,8 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
 
     out.slop1Cents = slop1_.process() * params_.slopDepthCents;
     out.slop2Cents = slop2_.process() * params_.slopDepthCents;
+    out.slop1Cents += analog_.centsA;
+    out.slop2Cents += analog_.centsB;
 
     const double osc2Reference = params_.osc2KeyTrack ? baseHz_ : fixedOsc2ReferenceHz_;
     const double pressure = std::clamp(pressure01, 0.0, 1.0) * params_.aftertouch.amount;
@@ -425,7 +427,7 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
     hp.cutoffControl = highPassControl_;
     lp.cutoffControl = lowPassControl_;
     const double hpHz = filterCutoffHz(hp, true, out.filterEnvelope, polySource, hpLfoSemi, hpAtSemi);
-    const double lpHz = filterCutoffHz(lp, false, out.filterEnvelope, polySource, lpLfoSemi, lpAtSemi);
+    const double lpHz = filterCutoffHz(lp, false, out.filterEnvelope, polySource, lpLfoSemi + analog_.cutoffSemitones, lpAtSemi);
     out.highPassCutoffHz = hpHz;
     out.lowPassCutoffHz = lpHz;
 
@@ -434,7 +436,7 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
         out.lowPass = out.preFilter;
     } else {
         out.highPass = highPass_.process(out.preFilter, hpHz, params_.highPass.resonance);
-        out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive);
+        out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive * analog_.drive);
     }
 
     // Use the existing 3 ms time constant at the internal sample rate.

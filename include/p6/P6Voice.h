@@ -1,4 +1,5 @@
 #pragma once
+#include "p6/AnalogBehavior.h"
 
 #include "p6/ADSREnvelope.h"
 #include "p6/AnalogSlop.h"
@@ -161,6 +162,10 @@ public:
     // stronger lifecycle operation and must not be used as a channel panic.
     void silence();
     void reset();
+    double analogLoad() const noexcept {
+        return active_ ? ampEnv_.value()*params_.ampEnvAmount*(params_.ampVelocity ? ampVelocityCurrent_ : 1.) : 0.;
+    }
+    void setAnalogOffsets(AnalogOffsets value) noexcept { analog_ = value; }
     VoiceSample process(double lfoSignal = 0.0, double pressure01 = 0.0);
 
     bool active() const noexcept { return active_; }
@@ -170,6 +175,7 @@ public:
     double effectiveBasePitchNote() const noexcept { return glideNote_ + pitchBendSemitones_; }
 
 private:
+    AnalogOffsets analog_{};
     VoiceSample processInternal(double lfoSignal, double pressure01);
     static double midiToHz(double note);
     static double phaseFromSeed(std::uint32_t seed);

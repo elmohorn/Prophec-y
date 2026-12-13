@@ -66,7 +66,7 @@ static bool checkWebParameters()
         }
     }
     std::cout << ids.size() << " WebView parameters checked at three positions" << std::endl;
-    return ids.size()==125;
+    return ids.size()==131;
 }
 
 static int checkSessionIdentity()

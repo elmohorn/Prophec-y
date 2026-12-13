@@ -106,6 +106,8 @@ P6AudioProcessor::P6AudioProcessor()
         tubeParameters_[i]=apvts_.getRawParameterValue(p6plugin::kTubeIDs[i]);
     masterDb_=apvts_.getRawParameterValue(p6plugin::kMasterOutputID);
     midiInputChannel_=apvts_.getRawParameterValue(p6plugin::kMidiInputChannelID);
+    for (std::size_t i=0; i<analogParameters_.size(); ++i)
+        analogParameters_[i]=apvts_.getRawParameterValue(p6plugin::kAnalogIDs[i]);
     plasmaMode_=apvts_.getRawParameterValue(p6plugin::kPlasmaModeID);
     arpCharacterEnabled_=apvts_.getRawParameterValue(p6plugin::kArpCharacterEnabledID);
     arpStyle_=apvts_.getRawParameterValue(p6plugin::kArpStyleID);
@@ -319,6 +321,13 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
         "Arp Key",keys,0));
     layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{p6plugin::kArpLengthID,1},
         "Arp Phrase Length",juce::StringArray{"2 bars","4 bars","8 bars"},1));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{p6plugin::kAnalogIDs[0],1},"Analog Behavior",false));
+    constexpr const char* names[]{"Enabled","Drift","Coupling","Sag","Recovery","Warmth"};
+    for (std::size_t i=1; i<p6plugin::kAnalogIDs.size(); ++i)
+        layout.add(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{p6plugin::kAnalogIDs[i],1},juce::String("Analog ")+names[i],
+            juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::Behavior::defaults[i]));
     return layout;
 }
 
@@ -736,6 +745,10 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             for(std::size_t i=0;i<tubeParameters_.size();++i)characterState.tube[i]=tubeParameters_[i]->load();
             for(std::size_t d=0;d<4;++d)for(std::size_t i=0;i<7;++i)characterState.custom[d][i]=customParameters_[d][i]->load();
             for(size_t i=0;i<5;++i)characterState.rotary[i]=rotaryParams_[i]->load();
+            p6plugin::Behavior::Settings analog{};
+            for (std::size_t i=0; i<analog.size(); ++i)
+                analog[i]=analogParameters_[i]->load(std::memory_order_relaxed);
+            engine_.setAnalogBehavior(analog);
             character_.setState(characterState);
             patchLock_.exit();
         }
@@ -871,6 +884,8 @@ std::vector<std::uint8_t> P6AudioProcessor::captureSound()
         }())
     };
 
+    for (std::size_t i=0; i<state.analog.size(); ++i)
+        state.analog[i]=analogParameters_[i]->load();
     state.character.type=selectedCharacterType();
     for(size_t i=0;i<5;++i)state.character.rotary[i]=rotaryParams_[i]->load();
     state.character.legacyType=static_cast<int>(characterParameters_[0]->load());
@@ -946,6 +961,9 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     setActual (kCalibrationID, std::clamp<int> (state.extras[6], 0, 1));
     setActual (kSequencePlayID, state.extras[7] != 0);
     setActual(p6plugin::kMidiInputChannelID,state.midiInputChannel);
+    for (std::size_t i=0; i<state.analog.size(); ++i)
+        if (auto* p=apvts_.getParameter(p6plugin::kAnalogIDs[i]))
+            p->setValueNotifyingHost(state.analog[i]);
     setActual(p6plugin::kPlasmaModeID,state.character.plasmaMode);
     setActual(p6plugin::kArpCharacterEnabledID,state.arpCharacterEnabled);
     arpRestoreSeed_.store(state.arpVariationSeed,std::memory_order_relaxed);
@@ -1063,6 +1081,7 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     current.patch=source.patch;current.sequenceControls=source.sequenceControls;
     current.presetAttenuation=source.presetAttenuation;
     current.character=source.character;
+    current.analog=source.analog;
     current.character.autoLevel=autoLevel;
     current.arpCharacterEnabled=source.arpCharacterEnabled;current.arpCharacterFreeze=source.arpCharacterFreeze;
     current.arpStyle=source.arpStyle;
@@ -1102,6 +1121,9 @@ bool P6AudioProcessor::loadSysex (std::span<const std::uint8_t> bytes, juce::Str
         hostSnapshot = patch_;
     }
     syncHostParametersFromPatch (hostSnapshot);
+    for (std::size_t i=0; i<p6plugin::kAnalogIDs.size(); ++i)
+        if (auto* p=apvts_.getParameter(p6plugin::kAnalogIDs[i]))
+            p->setValueNotifyingHost(p6plugin::Behavior::defaults[i]);
     // Prophet SysEx has no Prophec-Y arpeggiator extension. Imported programs
     // start in the compatible mode even if the previous program used it.
     if(auto* parameter=apvts_.getParameter(p6plugin::kArpCharacterEnabledID))

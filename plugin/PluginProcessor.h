@@ -157,6 +157,7 @@ private:
     p6plugin::OutputStage output_;
     std::atomic<float>* masterDb_{};
     std::atomic<float>* midiInputChannel_{};
+    std::array<std::atomic<float>*,p6::P6Engine::Behavior::Count> analogParameters_{};
     std::atomic<float>* plasmaMode_{};
     std::atomic<float>* arpCharacterEnabled_{};
     std::atomic<float> *arpStyle_{}, *arpKey_{}, *arpLength_{};

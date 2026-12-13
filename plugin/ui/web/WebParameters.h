@@ -42,6 +42,7 @@ void visitWebParameters(Visit append)
     for(const auto* id:p6plugin::kArpStepIDs)append(id);
     append(nrpnId(160));
     append("character_bypass");
+    for (const auto* id : kAnalogIDs) append(id);
     append(p6plugin::kCharacterAutoLevelID);
     append("character_type");
     append("character_custom_type");

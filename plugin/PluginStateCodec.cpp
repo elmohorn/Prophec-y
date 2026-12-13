@@ -43,9 +43,17 @@ std::vector<std::uint8_t> encodeState(const WrapperState& state)
     std::vector<std::uint8_t> out;
     out.reserve(kEncodedStateBytes);
     out.insert(out.end(), kStateMagic.begin(), kStateMagic.end());
-    // Preserve byte-compatible v11 saves for every untrimmed program.
+    // Quantize before checking defaults to tolerate host normalization.
+    std::array<std::uint16_t,Behavior::Count> analog{};
+    bool extended = false;
+    for (std::size_t i=0; i<analog.size(); ++i) {
+        float value = std::isfinite(state.analog[i]) ? state.analog[i] : Behavior::defaults[i];
+        if (i==Behavior::Enabled) value = value>=.5f ? 1.f : 0.f;
+        analog[i] = static_cast<std::uint16_t>(std::lround(1000.f*std::clamp(value,0.f,1.f)));
+        extended |= analog[i] != std::lround(1000.f*Behavior::defaults[i]);
+    }
     const bool needsTrim = state.presetAttenuation != 0;
-    putU16(out, needsTrim ? kStateVersion : 11);
+    putU16(out, extended ? kStateVersion : needsTrim ? 12 : 11);
     putU16(out, static_cast<std::uint16_t>(static_cast<std::int16_t>(state.patch.bank)));
     putU16(out, static_cast<std::uint16_t>(static_cast<std::int16_t>(state.patch.program)));
     out.insert(out.end(), state.patch.rawPayload.begin(), state.patch.rawPayload.end());
@@ -82,7 +90,8 @@ std::vector<std::uint8_t> encodeState(const WrapperState& state)
     out.push_back(std::min<std::uint8_t>(3,state.arpStyle));
     out.push_back(std::min<std::uint8_t>(24,state.arpKey));
     out.push_back(std::min<std::uint8_t>(2,state.arpLength));
-    if (needsTrim) out.push_back(std::min<std::uint8_t>(120, state.presetAttenuation));
+    if (needsTrim || extended) out.push_back(std::min<std::uint8_t>(120, state.presetAttenuation));
+    if (extended) for (auto v : analog) putU16(out,v);
     return out;
 }
 
@@ -97,7 +106,7 @@ bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state)
     constexpr std::array<std::size_t, kStateVersion> sizes{
         kV1StateBytes, kV2StateBytes, kV3StateBytes, kV4StateBytes,
         kV5StateBytes, kV6StateBytes, kV7StateBytes, kV8StateBytes,
-        kV9StateBytes, kV10StateBytes, kV11StateBytes, kEncodedStateBytes};
+        kV9StateBytes, kV10StateBytes, kV11StateBytes, kV12StateBytes, kEncodedStateBytes};
     if (version < 1 || version > kStateVersion || bytes.size() < sizes[version - 1])
         return false;
 
@@ -178,6 +187,15 @@ bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state)
         decoded.presetAttenuation = bytes[offset++];
         if (decoded.presetAttenuation > 120) return false;
     }
+    if (version >= 13) {
+        for (auto& value : decoded.analog) {
+            const auto raw = getU16(bytes,offset);
+            if (raw>1000) return false;
+            value = raw/1000.f;
+        }
+        const auto enabled = decoded.analog[Behavior::Enabled];
+        if (enabled!=0.f && enabled!=1.f) return false;
+    }
     state = std::move(decoded);
     return true;
 }
@@ -217,8 +235,8 @@ std::optional<SessionPreset> readSessionPreset(std::span<const std::uint8_t> ses
     if (session.size() < 6) return {};
     std::size_t pos = 4;
     const auto version = getU16(session, pos);
-    if (version != 11 && version != 12) return {};
-    pos = version == 11 ? kV11StateBytes : kEncodedStateBytes;
+    if (version < 11 || version > kStateVersion) return {};
+    pos = version == 11 ? kV11StateBytes : version == 12 ? kV12StateBytes : kEncodedStateBytes;
     if (session.size() < pos + presetTag.size() + 6 + 4 ||
         !std::equal(presetTag.begin(), presetTag.end(), session.begin() + pos)) return {};
     pos += presetTag.size();

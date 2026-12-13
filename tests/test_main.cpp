@@ -2624,8 +2624,51 @@ static void testGlobalDistortionAlias()
     assert(std::hypot(aliasSin, aliasCos) < 0.025 * tone);
 }
 
+static void testAnalogBehavior()
+{
+    using Model = p6::P6Engine::Behavior;
+    for (int rate : {44100,48000,96000}) {
+        Model model;
+        model.prepare(rate);
+        assert(!model.active());
+        Model::Settings settings{1,0,1,1,.5f,0};
+        model.set(settings);
+        std::array<double,6> load{};
+        for (int i=0;i<rate/2;++i) model.advance(load);
+        load.fill(1);
+        for (int i=0;i<rate*8/100;++i) model.advance(load);
+        const auto peak=model.offsets(0);
+        assert(std::abs(peak.centsA+3*(1-std::exp(-1.)))<.001);
+        assert(peak.centsA==peak.centsB && peak.cutoffSemitones<0 && peak.drive>1);
+        load.fill(0);
+        for (int i=0;i<rate/2;++i) model.advance(load);
+        assert(std::abs(model.offsets(0).centsA/peak.centsA-std::exp(-1.))<.001);
+
+        // An existing note reacts to new voices only when coupled.
+        for (float coupling : {0.f,1.f}) {
+            model.prepare(rate);
+            settings[Model::Coupling]=coupling;
+            model.set(settings);
+            load.fill(0);
+            load[0]=1;
+            for (int i=0;i<rate;++i) model.advance(load);
+            const auto solo=model.offsets(0);
+            load.fill(1);
+            for (int i=0;i<rate;++i) model.advance(load);
+            const double change=model.offsets(0).centsA-solo.centsA;
+            if (coupling==0) assert(std::abs(change)<.001);
+            else assert(change < -2.49);
+        }
+        settings[Model::Enabled]=0;
+        model.set(settings);
+        for (int i=0;i<rate/4 && model.active();++i) model.advance(load);
+        assert(!model.active() && model.offsets(0).drive==1.);
+    }
+}
+
 int main()
 {
+    testAnalogBehavior();
     testPackingRoundTrip();
     testProgramAndEditBufferAreDistinct();
     testOscillatorFinite();

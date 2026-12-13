@@ -129,6 +129,24 @@ try {
 
   // Character is single-device: Spring selection changes the actual custom type.
   await page.locator('#character-toggle').click();
+  const analog = page.locator('.analog-behavior');
+  const power = analog.locator('button');
+  assert.equal(await power.textContent(), 'OFF');
+  await power.click();
+  assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
+    e.name === 'prophecyParameter' && e.payload.id === 'analog_enabled' && e.payload.value === 1)), true);
+  await analog.locator('summary').click();
+  const recovery = analog.locator('[data-analog="analog_recovery"]');
+  await recovery.press('End');
+  assert.equal(await recovery.getAttribute('aria-valuetext'), '900 ms');
+  await page.evaluate(() => {
+    window.__nativeEvents.length=0;
+    window.__nativeListeners.prophecyHostState({analog_enabled:0,analog_recovery:.5});
+  });
+  assert.equal(await recovery.getAttribute('aria-valuetext'), '500 ms');
+  assert.equal(await power.textContent(), 'OFF');
+  assert.equal(await page.evaluate(() => window.__nativeEvents.some(e=>e.name==='prophecyParameter')), false);
+  await analog.locator('summary').click();
   await page.locator('.character-device-picker [data-character-type="3"]').click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_custom_type'
