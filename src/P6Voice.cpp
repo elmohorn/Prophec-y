@@ -435,7 +435,16 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
         out.highPass = out.preFilter;
         out.lowPass = out.preFilter;
     } else {
-        out.highPass = highPass_.process(out.preFilter, hpHz, params_.highPass.resonance);
+        // Asymmetric soft knee at the internal rate, before HPF to reject DC.
+        // Trim the small-signal lift against the loss around nominal peaks.
+        double input = out.preFilter;
+        if (analog_.warmth > 0.) {
+            const double x = input;
+            const double square = x*x;
+            const double shaped = (1.12*x + .095*square + .08*x*square)/(1.+.48*square);
+            input += analog_.warmth*(shaped-x);
+        }
+        out.highPass = highPass_.process(input, hpHz, params_.highPass.resonance);
         out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive * analog_.drive);
     }
 

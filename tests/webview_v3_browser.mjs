@@ -75,7 +75,7 @@ try {
   await glass.locator('[data-page="MIDI"]').click();
   await page.evaluate(() => { window.__nativeEvents.length = 0; });
   assert.equal(await page.locator('.knob-slot').count(), 39);
-  assert.equal(await page.locator('.tactile-btn').count(), 24);
+  assert.equal(await page.locator('.tactile-btn').count(), 25);
   assert.equal(await page.locator('body').evaluate(el => el.classList.contains('juce-hosted')), true);
   assert.equal(await page.evaluate(() => window.__nativeEvents.filter(e => e.name === 'prophecyParameter').length), 0,
     'Creating Character knobs must not write parameter defaults to the host');
@@ -130,6 +130,9 @@ try {
   // Character is single-device: Spring selection changes the actual custom type.
   await page.locator('#character-toggle').click();
   const analog = page.locator('.analog-behavior');
+  assert.equal(await page.locator('.analog-behavior + .character-device-picker').count(), 1);
+  assert.deepEqual(await analog.locator(':scope > .character-main-knobs [data-analog]').evaluateAll(
+    nodes=>nodes.map(n=>n.dataset.analog)), ['analog_drift','analog_sag','analog_warmth']);
   const power = analog.locator('button');
   assert.equal(await power.textContent(), 'OFF');
   await power.click();
@@ -137,13 +140,25 @@ try {
     e.name === 'prophecyParameter' && e.payload.id === 'analog_enabled' && e.payload.value === 1)), true);
   await analog.locator('summary').click();
   const recovery = analog.locator('[data-analog="analog_recovery"]');
+  const supply = analog.locator('.supply');
+  await page.evaluate(()=>window.__nativeListeners.prophecyTelemetry({analogDrop:.75,characterActive:false}));
+  assert.equal(await supply.getAttribute('aria-valuenow'),'50');
+  const sag = analog.locator('[data-analog="analog_sag"]');
+  await sag.press('Home');
+  assert.equal(await analog.locator('.sag-note').isVisible(),true);
+  await sag.press('End');
+  assert.equal(await analog.locator('.sag-note').isVisible(),false);
   await recovery.press('End');
+  assert.equal(await glass.locator('#parameter-value').textContent(),'900ms');
+  assert.equal(await glass.locator('#parameter-title').textContent(),'RECOVERY');
   assert.equal(await recovery.getAttribute('aria-valuetext'), '900 ms');
   await page.evaluate(() => {
     window.__nativeEvents.length=0;
     window.__nativeListeners.prophecyHostState({analog_enabled:0,analog_recovery:.5});
   });
   assert.equal(await recovery.getAttribute('aria-valuetext'), '500 ms');
+  assert.equal(await supply.getAttribute('aria-valuenow'),'100');
+  assert.equal(await glass.locator('#parameter-value').textContent(),'900ms');
   assert.equal(await power.textContent(), 'OFF');
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e=>e.name==='prophecyParameter')), false);
   await analog.locator('summary').click();

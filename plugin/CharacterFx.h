@@ -84,6 +84,7 @@ struct CharacterTelemetry {
     bool active{};
     int type{};
     DeviceTelemetry device{};
+    float analogDrop{};
 };
 
 // Setup on the host prepare thread; all subsequent calls belong to the stream

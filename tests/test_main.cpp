@@ -2638,7 +2638,8 @@ static void testAnalogBehavior()
         load.fill(1);
         for (int i=0;i<rate*8/100;++i) model.advance(load);
         const auto peak=model.offsets(0);
-        assert(std::abs(peak.centsA+3*(1-std::exp(-1.)))<.001);
+        assert(std::abs(peak.centsA + 3.*model.supplyDrop()) < 1.e-9);
+        assert(std::abs(peak.centsA+4.5*(1-std::exp(-1.)))<.001);
         assert(peak.centsA==peak.centsB && peak.cutoffSemitones<0 && peak.drive>1);
         load.fill(0);
         for (int i=0;i<rate/2;++i) model.advance(load);
@@ -2663,6 +2664,45 @@ static void testAnalogBehavior()
         model.set(settings);
         for (int i=0;i<rate/4 && model.active();++i) model.advance(load);
         assert(!model.active() && model.offsets(0).drive==1.);
+    }
+    // Thermal targets are tied to elapsed time, not to the host rate.
+    double reference = 0;
+    for (int rate : {44100,48000,96000}) {
+        Model drift;
+        drift.prepare(rate);
+        drift.set({1,1,0,0,.5f,0});
+        for (int n=0;n<5*rate;++n) drift.advance({});
+        const auto d = drift.offsets(0);
+        assert(std::abs(d.centsA) <= 4 && std::abs(d.centsA-d.centsB) > .01);
+        assert(drift.supplyDrop() == 0.);
+        if (rate == 44100) reference = d.centsA;
+        else assert(std::abs(d.centsA-reference) < .001);
+    }
+
+    // Isolate Warmth at zero resonance. A level change alone is insufficient.
+    for (int os : {1,2,4,8}) {
+        P6Voice dry, warm;
+        VoiceParams params;
+        params.lowPass.cutoffControl = 90;
+        params.lowPass.resonance = 0.;
+        for (auto* voice : {&dry,&warm}) {
+            voice->prepare(48000.,123u,os);
+            voice->setParams(params);
+            voice->noteOn(48,1.);
+        }
+        Model model;
+        model.prepare(48000.);
+        model.set({1,0,0,0,.5f,1});
+        double xx=0., yy=0., xy=0.;
+        for (int n=0;n<12000;++n) {
+            model.advance({});
+            warm.setAnalogOffsets(model.offsets(0));
+            const double x=dry.process().dry, y=warm.process().dry;
+            if (n<6000) continue;
+            xx+=x*x; yy+=y*y; xy+=x*y;
+        }
+        assert(xx>0. && yy>.7*xx && yy<1.3*xx);
+        assert(yy-xy*xy/xx > .0001*xx);
     }
 }
 

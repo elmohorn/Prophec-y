@@ -2,31 +2,69 @@
   function mountAnalog(panel, bridge, backend) {
     const section = document.createElement('section');
     section.className = 'analog-behavior';
+    const ticks = Array.from({length:21}, (_,i) => {
+      const x = 32 + i*8;
+      const y = 9 + (x-112)**2/650;
+      return `<path d="M${x} ${y} l${(112-x)/55} ${i%5 ? 3 : 6}" stroke="${i<5?'#ec6552':'#d8d2bf'}"/>`;
+    }).join('');
     section.innerHTML = `
       <style>
-        .analog-behavior{flex:none;padding:9px 0 6px;border-block:1px solid #090a0b;box-shadow:inset 0 1px #ffffff16,0 1px #ffffff16}
-        .analog-behavior header,.analog-behavior summary{display:flex;align-items:center;gap:6px;font:400 11px Panel,sans-serif;letter-spacing:.13em;color:#ddd9d6}
-        .analog-behavior header{justify-content:space-between;margin-bottom:8px}
-        .analog-behavior small{font-size:8px;color:#b0aeac}
-        .analog-behavior button{width:42px;font:11px Panel,sans-serif;color:#bbb;background:#17191b;border:1px solid #424348;border-radius:3px;padding:5px;cursor:pointer}
-        .analog-behavior button[aria-pressed=true]{border-color:#e44b48;color:#fff;box-shadow:inset 0 0 7px #ff423847}
-        .analog-behavior summary{justify-content:center;cursor:pointer;font-size:10px;padding:4px 0}
-        .analog-behavior .knob-label{font-size:9px!important}
+        .analog-behavior{flex:none;padding:5px 0 8px;border-block:1px solid #090a0b;box-shadow:inset 0 1px #ffffff16,0 1px #ffffff16}
+        .analog-behavior .char-head{margin-bottom:4px}
+        .analog-behavior .supply{display:block;width:100%;height:44px;border-radius:5px;background:linear-gradient(175deg,#181b20,#0b0c0e 60%,#19191a);box-shadow:inset 0 2px 5px #000,0 1px 1px #ffffff38;margin-bottom:10px}
+        .analog-behavior .supply text{font:9px Panel,sans-serif;letter-spacing:1.6px;fill:#dbd6c8}
+        .analog-behavior .needle{transform-origin:112px 333px;transform:rotate(14deg);transition:transform 48ms linear}
+        .analog-behavior[data-on=false] .supply g{opacity:.48}
+        .analog-behavior summary{display:flex;align-items:center;gap:10px;justify-content:center;cursor:pointer;font:11px Panel,sans-serif;letter-spacing:.16em;color:#c6c1bd;padding:5px}
+        .analog-behavior summary::-webkit-details-marker{display:none}
+        .analog-selector{width:24px;height:24px;border-radius:50%;background:conic-gradient(#686868,#eeeae3,#565453,#a4a09d,#454342,#e2e1df,#686868);box-shadow:inset 0 0 0 1px #ccc8,0 0 0 2px #181819,1px 3px 4px #000;position:relative}
+        .analog-selector:after{content:'';position:absolute;inset:1px 11px 13px;background:#201e1c;box-shadow:1px 0 #fff7;transform-origin:center 11px;transform:rotate(-42deg)}
+        details[open] .analog-selector:after{transform:rotate(42deg)}
         .analog-behavior .character-main-knob{display:flex;flex-direction:column;align-items:center;min-width:64px}
         .analog-behavior .character-main-knob:focus-visible{outline:1px solid #e7b487}
+        .analog-behavior details[open] summary{margin-bottom:7px}
+        .analog-behavior[data-no-sag=true] details .p-knob{opacity:.48}
+        .analog-behavior .sag-note{display:none;color:#d7c8b5;text-align:center;font:11px Panel,sans-serif}
+        .analog-behavior[data-no-sag=true] .sag-note{display:block}
+        @media(prefers-reduced-motion:reduce){.analog-behavior .needle{transition:none}}
       </style>
-      <header>ANALOG BEHAVIOR <small>PRE FX</small>
-        <button type="button" aria-label="Analog Behavior" class="analog-power" aria-pressed="false">OFF</button>
-      </header>
+      <div class="char-head"><span>ANALOG BEHAVIOR</span>
+        <button type="button" aria-label="Analog Behavior" class="tactile-btn analog-power" aria-pressed="false"><span class="tactile-led"></span>OFF</button>
+      </div>
+      <svg class="supply" viewBox="0 0 224 44" aria-label="Voice supply" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <g>
+          <path d="M32 16 Q112 -4 192 16" fill="none" stroke="#a8a292" stroke-width=".7"/>
+          <path d="M32 16 Q52 11 72 8.5" fill="none" stroke="#ce493a" stroke-width="2"/>
+          ${ticks}
+          <text x="10" y="25">−</text><text x="203" y="25">+</text>
+          <text x="112" y="36" text-anchor="middle">SUPPLY</text>
+          <path class="needle" d="M112 5 L110.5 26 H113.5 Z" fill="#ff5137" stroke="#ff8866" stroke-width=".45"/>
+        </g>
+      </svg>
       <div class="character-main-knobs"></div>
-      <details><summary><span class="advanced-lever" aria-hidden="true"></span>ADVANCED</summary>
-        <div class="character-main-knobs"></div></details>`;
-    panel.querySelector('.character-routing').after(section);
+      <details><summary><span class="analog-selector" aria-hidden="true"></span>ADVANCED</summary>
+        <div class="character-main-knobs"></div><small class="sag-note">Raise Sag to hear Coupling and Recovery</small></details>`;
+    panel.querySelector('.character-device-picker').before(section);
     const toggle = section.querySelector('button');
-    function power(on) {
-      toggle.setAttribute('aria-pressed', String(on));
-      toggle.textContent = on ? 'ON' : 'OFF';
+    const meter = section.querySelector('.supply');
+    const needle = meter.querySelector('.needle');
+    function supply(drop) {
+      // The highest per-voice drop is 1.5 at full demand and full Sag.
+      const level = 1-Math.min(1,Math.max(0,drop/1.5));
+      needle.style.transform = 'rotate(' + (28*level-14) + 'deg)';
+      meter.setAttribute('aria-valuenow', String(Math.round(100*level)));
     }
+    function power(on) {
+      section.dataset.on = String(on);
+      toggle.setAttribute('aria-pressed', String(on));
+      toggle.classList.toggle('on', on);
+      toggle.lastChild.nodeValue = on ? 'ON' : 'OFF';
+      if (!on) supply(0);
+    }
+    power(false);
+    backend.addEventListener('prophecyTelemetry', data => {
+      if (section.dataset.on === 'true' && Number.isFinite(data?.analogDrop)) supply(data.analogDrop);
+    });
     toggle.addEventListener('click', () => {
       const on = toggle.getAttribute('aria-pressed') !== 'true';
       power(on);
@@ -35,11 +73,11 @@
     const rows = section.querySelectorAll('.character-main-knobs');
     const sync = new Map();
     const knobs = [
-      ['Drift', .35, 'Independent tuning movement per oscillator'],
-      ['Coupling', .75, 'How strongly other voices affect this voice'],
+      ['Drift', .35, 'Slow shared and individual tuning movement'],
       ['Sag', .5, 'Load-dependent tuning, cutoff and saturation'],
-      ['Recovery', .5, 'Supply recovery from 100 to 900 ms'],
-      ['Warmth', .25, 'Additional filter drive']
+      ['Warmth', .25, 'Asymmetric input saturation and filter drive'],
+      ['Coupling', .75, 'How strongly other voices affect this voice'],
+      ['Recovery', .5, 'Supply recovery from 100 to 900 ms']
     ];
     knobs.forEach(([label, initial, hint], index) => {
       const id = 'analog_' + label.toLowerCase();
@@ -57,6 +95,7 @@
       let value = initial;
       function display(v) {
         value = v;
+        if (id === 'analog_sag') section.dataset.noSag = String(v <= 0);
         slot.setAttribute('aria-valuenow', String(Math.round(v*100)));
         if (id === 'analog_recovery') {
           const ms = Math.round(100+800*v) + ' ms';
@@ -64,12 +103,18 @@
           slot.title = 'Recovery · ' + ms;
         }
       }
+      function feedback(v) {
+        const ms = id === 'analog_recovery';
+        window.prophecyGlass?.showParameter(label.toUpperCase(), Math.round(ms ? 100+800*v : 100*v),
+          ms ? 'ms' : '%', 'ANALOG BEHAVIOR', Math.round(v*100));
+      }
       const knob = window.__prophecyHardwareUI.createKnob(slot, {
         customKeys:true, formatValue:id === 'analog_recovery' ? v => Math.round(100+800*v)+' ms' : undefined,
         size:index < 3 ? 40 : 36, label:label.toUpperCase(), value:initial,
         ticks:true, knurled:true, onChange:v => {
           if (updating || bridge.suppress) return;
           display(v);
+          feedback(v);
           bridge.setNormalized(id,v);
         }
       });
@@ -86,6 +131,7 @@
         if (next === undefined) return;
         e.preventDefault();
         apply(Math.max(0,Math.min(1,next)));
+        feedback(value);
         bridge.setNormalized(id,value);
       });
       slot.addEventListener('pointerdown', e => {

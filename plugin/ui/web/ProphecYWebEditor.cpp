@@ -345,6 +345,7 @@ void ProphecYWebEditor::timerCallback()
     // insert and the main meters keep running while the drawer is closed.
     if(characterVisible_){
         const auto c=processor_.characterTelemetry();
+        meter->setProperty("analogDrop",c.analogDrop);
         meter->setProperty("characterInput",c.inputRms);
         meter->setProperty("characterChange",c.changeRms);
         meter->setProperty("characterActive",c.active);

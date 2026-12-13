@@ -21,6 +21,7 @@ class P6Engine {
 public:
     static constexpr std::size_t kVoiceCount = 6;
     using Behavior = AnalogBehavior<kVoiceCount>;
+    double analogSupplyDrop() const noexcept { return behavior_.supplyDrop(); }
     void setAnalogBehavior(Behavior::Settings settings) noexcept { behavior_.set(settings); }
 
     void prepare(double sampleRate, int oversampleFactor = 2);
