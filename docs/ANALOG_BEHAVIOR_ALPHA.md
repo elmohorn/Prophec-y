@@ -24,3 +24,5 @@ Los ajustes por defecto conservan los bytes v11/v12. Las ediciones usan v13 y re
 En Linux se comparó el motor original y la alfa apagada con una nota sostenida, cinco notas superpuestas y sus liberaciones, durante medio segundo por combinación a 44,1, 48 y 96 kHz con 1x, 2x, 4x y 8x. Las 752 400 muestras individuales de ambos canales coincidieron bit a bit. La comparación parte de motores recién preparados. Tras activar y desactivar el módulo durante una nota, las fases ya han evolucionado de manera diferente.
 
 Para aislar la respuesta en el DAW, usar un sonido sostenido con LPF parcialmente cerrado. Poner Drift y Warmth en cero y Sag al máximo. Mantener una nota y añadir cinco. Comparar Coupling al mínimo y al máximo. Soltar las cinco notas y alternar Recovery entre sus extremos. Probar después con ajustes iniciales y guardar y reabrir la sesión. Quedan pendientes la escucha y la medición de CPU en el host de destino.
+
+La comparación se puede repetir con `python3 tools/compare_analog_bypass.py` en Linux con g++ y el commit de referencia disponible en el historial.
