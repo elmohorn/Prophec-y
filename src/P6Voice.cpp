@@ -194,23 +194,22 @@ double P6Voice::filterBaseHz(double rawControl, bool highPass) const
     return base;
 }
 
-double P6Voice::filterCutoffHz(const VoiceFilterParams& filter, bool highPass,
+inline double P6Voice::filterCutoffHz(const VoiceFilterParams& filter, double control, bool highPass,
                                double env, double polySource,
-                               double lfoSemitones,
-                               double pressureSemitones)
+                               double controlOctaves)
 {
     const double keyOct = filter.keyTrack * (static_cast<double>(midiNote_) - 60.0) / 12.0;
     const double velScale = filter.velocity ? velocity_ : 1.0;
     const double envOct = env * filter.envAmountOctaves * velScale;
     const double pmOct = polySource * filter.polyModAmountOctaves;
     auto& cache = highPass ? hpCache_ : lpCache_;
-    if (!cache.valid || cache.control != filter.cutoffControl) {
-        cache.control = filter.cutoffControl;
+    if (!cache.valid || cache.control != control) {
+        cache.control = control;
         cache.base = filterBaseHz(cache.control, highPass);
         cache.valid = true;
     }
     const double hz = cache.base * cache.modulation.get(keyOct + envOct + pmOct +
-                                                       (lfoSemitones + pressureSemitones) / 12.0);
+                                                       controlOctaves);
     return std::clamp(hz, 5.0, sampleRate_ * 0.45);
 }
 
@@ -280,12 +279,25 @@ void P6Voice::configureDecimator()
 
 VoiceSample P6Voice::process(double lfoSignal, double pressure01)
 {
-    if (oversampleFactor_ == 1)
-        return processInternal(lfoSignal, pressure01);
-
+    // LFO, pressure and shared supply are sampled at the host rate.
+    // Envelope, Poly Mod and cutoff smoothing still run at the internal rate.
+    const double pressure = std::clamp(pressure01, 0.0, 1.0) * params_.aftertouch.amount;
+    const double lfo = lfoSignal * params_.lfo.filterRangeSemitones;
+    const double at = pressure * params_.aftertouch.filterRangeSemitones;
+    const double hpOct = ((params_.lfo.highPass ? lfo : 0.) +
+                          (params_.aftertouch.highPass ? at : 0.)) / 12.;
+    const double lpOct = ((params_.lfo.lowPass ? lfo : 0.) + analog_.cutoffSemitones +
+                          (params_.aftertouch.lowPass ? at : 0.)) / 12.;
+    // Only the final sub-sample's diagnostics leave the voice. Reuse
+    // the output slot while advancing both filters at the full rate.
     VoiceSample last{};
+    if (oversampleFactor_ == 1) {
+        processInternal(lfoSignal, pressure, hpOct, lpOct, last);
+        return last;
+    }
+
     for (int os = 0; os < oversampleFactor_; ++os) {
-        last = processInternal(lfoSignal, pressure01);
+        processInternal(lfoSignal, pressure, hpOct, lpOct, last);
 
         const double outgoing = decimatorHistory_[decimatorWrite_];
         if (outgoing != 0.0)
@@ -319,9 +331,8 @@ VoiceSample P6Voice::process(double lfoSignal, double pressure01)
     return last;
 }
 
-VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
+void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, double lpOct, VoiceSample& out)
 {
-    VoiceSample out;
     out.filterEnvelope = filterEnv_.process();
     out.ampEnvelope = ampEnv_.process();
 
@@ -348,7 +359,6 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
     out.slop2Cents += analog_.centsB;
 
     const double osc2Reference = params_.osc2KeyTrack ? baseHz_ : fixedOsc2ReferenceHz_;
-    const double pressure = std::clamp(pressure01, 0.0, 1.0) * params_.aftertouch.amount;
     const double at2Semi = params_.aftertouch.osc2Freq ? pressure * params_.aftertouch.pitchRangeSemitones : 0.0;
     const double lfo2Semi = params_.lfo.osc2Freq ? lfoSignal * params_.lfo.pitchRangeSemitones : 0.0;
     double f2 = osc2Reference * osc2Ratio_.get(
@@ -418,16 +428,10 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
         break;
     }
 
-    const double hpLfoSemi = params_.lfo.highPass ? lfoSignal * params_.lfo.filterRangeSemitones : 0.0;
-    const double lpLfoSemi = params_.lfo.lowPass ? lfoSignal * params_.lfo.filterRangeSemitones : 0.0;
-    const double hpAtSemi = params_.aftertouch.highPass ? pressure * params_.aftertouch.filterRangeSemitones : 0.0;
-    const double lpAtSemi = params_.aftertouch.lowPass ? pressure * params_.aftertouch.filterRangeSemitones : 0.0;
-    auto hp = params_.highPass;
-    auto lp = params_.lowPass;
-    hp.cutoffControl = highPassControl_;
-    lp.cutoffControl = lowPassControl_;
-    const double hpHz = filterCutoffHz(hp, true, out.filterEnvelope, polySource, hpLfoSemi, hpAtSemi);
-    const double lpHz = filterCutoffHz(lp, false, out.filterEnvelope, polySource, lpLfoSemi + analog_.cutoffSemitones, lpAtSemi);
+    const double hpHz = filterCutoffHz(params_.highPass, highPassControl_, true,
+                                       out.filterEnvelope, polySource, hpOct);
+    const double lpHz = filterCutoffHz(params_.lowPass, lowPassControl_, false,
+                                       out.filterEnvelope, polySource, lpOct);
     out.highPassCutoffHz = hpHz;
     out.lowPassCutoffHz = lpHz;
 
@@ -463,7 +467,6 @@ VoiceSample P6Voice::processInternal(double lfoSignal, double pressure01)
 
     if (active_ && ampEnv_.isIdle())
         active_ = false;
-    return out;
 }
 
 } // namespace p6

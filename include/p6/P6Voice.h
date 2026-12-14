@@ -176,13 +176,12 @@ public:
 
 private:
     AnalogOffsets analog_{};
-    VoiceSample processInternal(double lfoSignal, double pressure01);
+    void processInternal(double lfoSignal, double pressure, double hpOct, double lpOct, VoiceSample& out);
     static double midiToHz(double note);
     static double phaseFromSeed(std::uint32_t seed);
-    double filterCutoffHz(const VoiceFilterParams& filter, bool highPass,
+    double filterCutoffHz(const VoiceFilterParams& filter, double control, bool highPass,
                           double env, double polySource,
-                          double lfoSemitones = 0.0,
-                          double pressureSemitones = 0.0);
+                          double controlOctaves);
     double filterBaseHz(double control, bool highPass) const;
 
     // Exact last-value reuse. A changed exponent always runs the original law.

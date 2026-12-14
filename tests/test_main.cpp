@@ -1186,6 +1186,48 @@ static void testOversamplingControlChanges()
     assert(after.lowPassCutoffHz == 2. * before.lowPassCutoffHz);
     assert(after.highPassCutoffHz == 2. * before.highPassCutoffHz);
 
+    // Match the last internal sample against a full-rate voice before
+    // decimation, including host-rate controls and audio-rate modulation.
+    for (int factor : {2, 4, 8}) {
+        P6Voice oversampled, reference;
+        oversampled.prepare(96000., 17, factor);
+        reference.prepare(96000. * factor, 17, 1);
+        VoiceParams mod;
+        mod.lfo.lowPass = mod.lfo.highPass = true;
+        mod.aftertouch.amount = -.65;
+        mod.aftertouch.lowPass = true;
+        mod.aftertouch.osc2Freq = true;
+        mod.lowPass = {81., .91, .5, true, 2., .45};
+        mod.highPass = {33., .2, .5, false, -.25, .1};
+        mod.polyMod.osc2Amount = .6;
+        for (auto* voice : {&oversampled, &reference}) {
+            voice->setParams(mod);
+            voice->noteOn(65, .8);
+        }
+        for (int i = 0; i < 1024; ++i) {
+            if (i == 512) {
+                mod.aftertouch.highPass = true;
+                mod.lfo.lowPass = false;
+                mod.lowPass.cutoffControl = 60.;
+                oversampled.setParams(mod);
+                reference.setParams(mod);
+            }
+            const double lfo = .3 * std::sin(i * .03);
+            const double pressure = i / 800.;
+            AnalogOffsets offsets;
+            offsets.cutoffSemitones = -.7 * pressure;
+            oversampled.setAnalogOffsets(offsets);
+            reference.setAnalogOffsets(offsets);
+            const auto actual = oversampled.process(lfo, pressure);
+            VoiceSample expected{};
+            for (int j = 0; j < factor; ++j) expected = reference.process(lfo, pressure);
+            assert(actual.highPassCutoffHz == expected.highPassCutoffHz);
+            assert(actual.lowPassCutoffHz == expected.lowPassCutoffHz);
+            assert(actual.highPass == expected.highPass);
+            assert(actual.lowPass == expected.lowPass);
+        }
+    }
+
     // Warm the geometry, then change just one input and compare against a
     // fresh oscillator through multiple wraps and fractional sync resets.
     for (int changed = 0; changed < 3; ++changed) {
