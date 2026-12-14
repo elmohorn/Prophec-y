@@ -3,6 +3,7 @@
 import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
+const combined = process.argv.includes('--combined');
 const legacy = process.argv.includes('--legacy');
 const executablePath = process.env.CHROME;
 const browser = await chromium.launch({
@@ -25,7 +26,7 @@ try {
         },
         emitEvent(name, payload) {
           if (name === 'prophecyReady') window.ready = true;
-          if (name === 'prophecyResize') window.panel = payload.character;
+          if (name === 'prophecyResize') { window.panel = payload.character; window.mode = payload.mode; };
         },
       },
     };
@@ -35,7 +36,7 @@ try {
   await page.waitForFunction(() => window.ready);
   await page.evaluate(() => document.fonts.ready);
   if (process.argv.includes('--pixels')) {
-    await page.locator('#character-toggle').click();
+    await page.locator('#fx').click();
     for (const type of [5, 6]) {
       await page.locator('.character-device-picker [data-character-type="' + type + '"]').click();
       await page.waitForTimeout(600);
@@ -77,20 +78,28 @@ try {
         (await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]),
       );
     console.log(
-      'pass,scene,ticks,bytes_per_tick,handler_us,task_pct,frame_p95_ms,panel_mutations,glass_mutations',
+      'pass,scene,ticks,bytes_per_tick,handler_us,task_pct,frame_p95_ms,panel_mutations,glass_mutations,thread_cpu_pct',
     );
-    const scenes = ['closed', 'tube', 'plasma', 'spring', 'ferro', 'neon', 'rotary', 'idle'];
+    const devices = ['closed', 'tube', 'plasma', 'spring', 'ferro', 'neon', 'rotary', 'analog'];
+    const scenes = devices.flatMap(device => [device, device + '_idle']);
     for (const pass of [1, 2]) {
       for (const scene of pass === 1 ? scenes : [...scenes].reverse()) {
-        const open = scene !== 'closed' && scene !== 'idle';
-        const type = open ? scenes.indexOf(scene) : 6;
-        if (!(await page.evaluate(() => window.panel)))
-          await page.locator('#character-toggle').click();
+        const device = scene.split('_')[0];
+        const mode = device === 'closed' ? '' : device === 'analog' ? 'analog' : 'fx';
+        const type = mode === 'fx' ? devices.indexOf(device) : 5;
+        if (await page.locator('#fx').getAttribute('aria-expanded') !== 'true')
+          await page.locator('#fx').click();
         await page.locator('.character-device-picker [data-character-type="' + type + '"]').click();
-        if (!open) await page.locator('#character-close').click();
-        await page.waitForFunction((want) => window.panel === want, open);
+        if (!mode) await page.locator('#fx').click();
+        if (mode === 'analog') {
+          await page.locator('#ana').click();
+          const power = page.locator('.analog-power');
+          if (await power.getAttribute('aria-pressed') !== 'true') await power.click();
+        }
+        await page.waitForFunction(({mode, combined}) =>
+          window.panel === !!mode && (combined || window.mode === mode), {mode, combined});
         await page.evaluate(
-          ({ type, legacy, idle }) => {
+          ({ type, legacy, idle, combined }) => {
             window.tick = (i) => {
               const t = idle ? 0 : i * 0.19,
                 v = idle ? 0 : 0.12 + 0.06 * Math.sin(t);
@@ -107,7 +116,12 @@ try {
                 playStep: -1,
                 sequenceStep: -1,
               };
-              if (legacy || window.panel) {
+              if (window.panel && (combined || window.mode === 'analog')) {
+                d.analogDrop = v;
+                d.analogActive = idle ? 0 : 63;
+                d.analogDrift = Array.from({ length: 6 }, (_, j) => v * Math.sin(t + j));
+              }
+              if (legacy || (window.panel && (combined || window.mode === 'fx'))) {
                 Object.assign(d, {
                   characterInput: v,
                   characterChange: v * 0.6,
@@ -118,7 +132,7 @@ try {
                 });
                 if (legacy || type === 6)
                   Object.assign(d, { rotaryHorn: (t * 0.31) % 1, rotaryDrum: (t * 0.13) % 1 });
-                if (legacy || type === 5)
+                if (legacy || (type === 5 && !idle))
                   d.characterWetTrace = Array.from(
                     { length: 32 },
                     (_, j) => v * Math.sin(t + j * 0.25),
@@ -131,7 +145,7 @@ try {
             };
             for (let i = 0; i < 5; i++) window.tick(i);
           },
-          { type, legacy, idle: scene === 'idle' },
+          { type, legacy, combined, idle: scene.endsWith('_idle') },
         );
         await page.waitForTimeout(350);
         const a = await metrics();
@@ -187,8 +201,9 @@ try {
         const b = await metrics();
         const task = (100 * (b.TaskDuration - a.TaskDuration)) / (b.Timestamp - a.Timestamp);
         const [n, bytes, us, p95, ...counts] = result;
+        const cpu = 100 * (b.ThreadTime - a.ThreadTime) / (b.Timestamp - a.Timestamp);
         console.log(
-          [pass, scene, n, bytes, us, task.toFixed(2), p95.toFixed(1), ...counts].join(','),
+          [pass, scene, n, bytes, us, task.toFixed(2), p95.toFixed(1), ...counts, Number.isFinite(cpu) ? cpu.toFixed(2) : 'NA'].join(','),
         );
       }
     }

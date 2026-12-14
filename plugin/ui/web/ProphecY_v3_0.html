@@ -3213,7 +3213,7 @@ function drawOrganicRotary(signal){
   document.getElementById('character-panel').append(characterMeter);
   let characterVisualLast=performance.now();
   function updateCharacterVisual(data) {
-    if(document.hidden||data?.characterType==null||document.getElementById('character-panel').classList.contains('is-hidden'))return;
+    if(document.hidden||data?.characterType==null||panel.dataset.mode==='analog'||panel.classList.contains('is-hidden'))return;
     const warning=Number(data.characterType)===6 && Number(data.characterSampleRate)>384000;
     if(rotaryWarning.hidden===warning)rotaryWarning.hidden=!warning;
     const card=document.querySelector('.character-fx.char-active'), win=card?.querySelector('.character-window');
@@ -3359,14 +3359,15 @@ function drawOrganicRotary(signal){
   const reportSize=()=>{
     const character=!panel.classList.contains('is-hidden');
     const height=Math.max(865,Math.ceil(document.body.getBoundingClientRect().height));
-    const size=character+'x'+height;
+    const mode=character?(panel.dataset.mode||'fx'):'';
+    const size=mode+'x'+height;
     if(size===lastSize)return;
     lastSize=size;
-    emit('prophecyResize',{character,height});
+    emit('prophecyResize',{character,height,mode});
   };
   // A host may keep the same bounds when the panel opens. Report the
   // subscription change even when neither observed box changes size.
-  new MutationObserver(reportSize).observe(panel,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(reportSize).observe(panel,{attributes:true,attributeFilter:['class','data-mode']});
   const layoutObserver=new ResizeObserver(reportSize);
   layoutObserver.observe(document.body);
   layoutObserver.observe(document.querySelector('.chassis-shell'));

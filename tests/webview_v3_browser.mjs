@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), headless: true, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 2100, height: 1000 } });
 await page.addInitScript({path:resolve('plugin/ui/web/CharacterVoices.js')});
 const errors = [];
@@ -36,6 +36,7 @@ try {
   assert.ok(await assertFlushPanels(),'Closed chassis panels must share top and bottom');
   const compact = await requested();
   assert.equal(compact.character,false);
+  assert.equal(compact.mode,'');
   await page.setViewportSize({width:1670,height:compact.height});
   await page.click('#arp-advanced-btn');
   await page.waitForFunction(h=>window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload.height>h,compact.height);
@@ -129,6 +130,14 @@ try {
 
   // Character is single-device: Spring selection changes the actual custom type.
   await page.locator('#ana').click();
+  assert.equal((await requested()).mode,'analog');
+  // A pending FX packet must never create a canvas in the hidden drawer.
+  const fxCanvases = page.locator('.character-window canvas.character-visual');
+  const initialCount = await fxCanvases.count();
+  await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
+    characterType:1, characterActive:true, characterInput:.2
+  }));
+  assert.equal(await fxCanvases.count(),initialCount);
   const analog = page.locator('.analog-behavior');
   assert.equal(await page.locator('.analog-behavior + .fxTitle').count(), 1);
   assert.deepEqual(await analog.locator(':scope > .character-main-knobs [data-analog]').evaluateAll(
@@ -164,6 +173,11 @@ try {
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e=>e.name==='prophecyParameter')), false);
   await page.locator('#fx').click();
   assert.equal(await analog.isVisible(),false);
+  assert.equal((await requested()).mode,'fx');
+  await page.locator('#fx').click();
+  assert.equal((await requested()).mode,'');
+  await page.locator('#fx').click();
+  assert.equal((await requested()).mode,'fx');
   await page.locator('.character-device-picker [data-character-type="3"]').click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_custom_type'

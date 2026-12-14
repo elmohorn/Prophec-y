@@ -130,7 +130,8 @@ void ProphecYWebEditor::handleResize(const juce::var& payload)
 {
     if(auto* object=payload.getDynamicObject()){
         const bool shown=static_cast<bool>(object->getProperty("character"));
-        characterVisible_=shown;
+        drawer_ = !shown ? Drawer::closed
+                         : (property(payload,"mode") == "analog" ? Drawer::analog : Drawer::fx);
         const int desiredWidth=shown?2040:1670;
         const int requested = static_cast<int>(object->getProperty("height"));
         const int desiredHeight = juce::jlimit(865, 1400, requested);
@@ -343,13 +344,15 @@ void ProphecYWebEditor::timerCallback()
     meter->setProperty("sequenceStep",processor_.sequencePlaybackStep());
     // Panel visibility only controls transport to the editor. The audio
     // insert and the main meters keep running while the drawer is closed.
-    if(characterVisible_){
+    if(drawer_ == Drawer::analog){
         const auto c=processor_.characterTelemetry();
         meter->setProperty("analogDrop",c.analogDrop);
         meter->setProperty("analogActive",static_cast<int>(c.analogActive));
         juce::Array<juce::var> drift;
         for (const auto cents:c.analogDrift) drift.add(cents);
         meter->setProperty("analogDrift",drift);
+    } else if(drawer_ == Drawer::fx){
+        const auto c=processor_.characterTelemetry();
         meter->setProperty("characterInput",c.inputRms);
         meter->setProperty("characterChange",c.changeRms);
         meter->setProperty("characterActive",c.active);

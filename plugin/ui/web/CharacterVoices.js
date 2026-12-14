@@ -52,7 +52,8 @@
       // The highest per-voice drop is 1.5 at full demand and full Sag.
       const level = 1-Math.min(1,Math.max(0,drop/1.5));
       needle.style.transform = 'rotate(' + (28*level-14) + 'deg)';
-      meter.setAttribute('aria-valuenow', String(Math.round(100*level)));
+      const percent = String(Math.round(100*level));
+      if (meter.getAttribute('aria-valuenow') !== percent) meter.setAttribute('aria-valuenow', percent);
     }
     function power(on) {
       section.dataset.on = String(on);
@@ -258,6 +259,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
     }
     analog.onclick=()=>show(panel.dataset.mode==='analog'?'':'analog');
     fx.onclick=()=>show(panel.dataset.mode==='fx'?'':'fx');
+    $('#character-close').addEventListener('click',()=>show(''));
     show('');
     function reflect(){
       const on=a.dataset.on==='true';
@@ -356,7 +358,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
     mountPanels(backend);
     let previous = -1;
     backend.addEventListener('prophecyTelemetry', data => {
-      if (document.hidden || panel.classList.contains('is-hidden') || data?.characterType == null) return;
+      if (document.hidden || panel.dataset.mode !== 'fx' || panel.classList.contains('is-hidden') || data?.characterType == null) return;
       const selected = data.characterActive ? data.characterType - 1 : -1;
       panels.forEach(({card,light,coil}, index) => {
         if (index !== selected && index !== previous) return;

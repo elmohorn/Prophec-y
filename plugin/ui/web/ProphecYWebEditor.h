@@ -41,7 +41,8 @@ private:
     bool ready_{false};
     bool forceFullState_{true};
     std::uint32_t lastSequenceRevision_{0};
-    bool characterVisible_{false};
+    enum class Drawer { closed, analog, fx };
+    Drawer drawer_{Drawer::closed};
     struct Binding {
         juce::Identifier id;
         juce::RangedAudioParameter* parameter;
