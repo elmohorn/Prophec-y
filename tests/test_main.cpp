@@ -284,6 +284,12 @@ static void testHardSyncTraceAndSlopeCandidate()
             if (std::abs(cb.slopeCorrectionBefore) + std::abs(cb.slopeCorrectionAfter) > 1.0e-12)
                 sawSlopeCorrection = true;
             sawTrace = true;
+            assert(!candidate.wrappedLastSample() && candidate.lastWrapOvershoot() == 0.);
+        } else {
+            const auto& trace = candidate.lastHardSyncTrace();
+            assert(!trace.occurred && trace.valueJump == 0. && trace.endPhase == 0.);
+            assert(trace.totalCorrectionBefore == 0. && trace.totalCorrectionAfter == 0.);
+            assert(candidate.lastWrapOvershoot() == (candidate.wrappedLastSample() ? candidate.phase() : 0.));
         }
         assert(std::isfinite(a) && std::isfinite(b));
     }

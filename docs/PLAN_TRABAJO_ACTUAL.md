@@ -16,7 +16,7 @@ Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows Web
 ### Fase 2 · Rendimiento y estabilidad
 
 7. [Referencia de rendimiento](../calibration/v020/README.md) medida a 96 kHz, seis voces y bloques de 64. Priorizar el perfil de voces y sobremuestreo a 8×. Pendiente contrastar en Windows.
-8. Medición y optimización inicial en `ef8a5c4`. Comparar 2×, 4× y 8× antes y después de optimizar. Verificar el audio contra la referencia y conservar el factor elegido.
+8. [Optimización de osciladores y paridad de audio](measurements/oscillator_cpu/README.md) verificada en Linux tras el trabajo inicial de `ef8a5c4`. Pendiente contrastar en Windows y medir el filtro de cuatro polos a 96 kHz y 8×.
 9. Referencia en serie en `8e52413`. Medir en DAW una y varias instancias con idéntico MIDI y presets. Registrar CPU, memoria y cortes.
 10. [Medición del editor y separación de telemetría](measurements/panel_cpu/README.md) sobre la alfa `7b01b26`. Probados los seis efectos y Analog en Chromium con señal simulada y en reposo. Pendiente medir CPU y GPU en WebView2 con editor abierto y cerrado en DAW.
 11. [Prueba prolongada del motor y regresión de transporte](measurements/session_soak/README.md) completadas a 48 kHz y 128 muestras. Pendiente validar en DAW la continuidad audible, la automatización del host y los picos de tiempo a 8×.
