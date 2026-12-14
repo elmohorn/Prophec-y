@@ -202,6 +202,10 @@ add_executable(p6_timing_probe tools/timing_probe.cpp)
 target_link_libraries(p6_timing_probe PRIVATE p6core)
 add_executable(p6_perf_benchmark tools/perf_benchmark.cpp)
 target_link_libraries(p6_perf_benchmark PRIVATE p6core)
+add_executable(p6_session_soak tools/session_soak.cpp)
+target_link_libraries(p6_session_soak PRIVATE p6core)
+add_test(NAME p6_session_transport COMMAND p6_session_soak
+    "${CMAKE_CURRENT_SOURCE_DIR}/plugin/assets/presets/sequential_factory.syx" 2 2 --live)
 add_executable(p6_dsp_fingerprint tools/dsp_fingerprint.cpp)
 target_link_libraries(p6_dsp_fingerprint PRIVATE p6core)
 

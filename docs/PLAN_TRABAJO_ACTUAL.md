@@ -19,7 +19,7 @@ Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows Web
 8. Medición y optimización inicial en `ef8a5c4`. Comparar 2×, 4× y 8× antes y después de optimizar. Verificar el audio contra la referencia y conservar el factor elegido.
 9. Referencia en serie en `8e52413`. Medir en DAW una y varias instancias con idéntico MIDI y presets. Registrar CPU, memoria y cortes.
 10. [Medición del editor y separación de telemetría](measurements/panel_cpu/README.md) sobre la alfa `7b01b26`. Probados los seis efectos y Analog en Chromium con señal simulada y en reposo. Pendiente medir CPU y GPU en WebView2 con editor abierto y cerrado en DAW.
-11. Ejecutar sesiones prolongadas con transporte, cambios de preset y automatización. Documentar fallos reproducibles y límites de carga.
+11. [Prueba prolongada del motor y regresión de transporte](measurements/session_soak/README.md) completadas a 48 kHz y 128 muestras. Pendiente validar en DAW la continuidad audible, la automatización del host y los picos de tiempo a 8×.
 
 ### Fase 3 · Candidato y publicación
 
