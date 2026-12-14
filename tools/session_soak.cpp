@@ -10,6 +10,18 @@
 #include <iterator>
 #include <memory>
 #include <vector>
+#include <ctime>
+#include <array>
+
+static double threadUs()
+{
+#ifdef CLOCK_THREAD_CPUTIME_ID
+    timespec ts{};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) == 0)
+        return ts.tv_sec * 1e6 + ts.tv_nsec / 1000.;
+#endif
+    return -1;
+}
 
 static int number(std::string_view arg)
 {
@@ -21,9 +33,14 @@ static int number(std::string_view arg)
 
 int main(int argc, char** argv)
 {
+    const bool profile = argc > 1 && std::string_view(argv[argc-1]) == "--profile";
+    if (profile) {
+        --argc;
+        if (threadUs() < 0) return 2;
+    }
     const bool live = argc == 5 && std::string_view(argv[4]) == "--live";
     if (argc != 4 && !live) {
-        std::cerr << "usage: p6_session_soak bank.syx cycles oversampling [--live]\n";
+        std::cerr << "usage: p6_session_soak bank.syx cycles oversampling [--live] [--profile]\n";
         return 2;
     }
     const int cycles = number(argv[2]), factor = number(argv[3]);
@@ -43,6 +60,9 @@ int main(int argc, char** argv)
     times.reserve(4 * blocks * cycles);
     using Clock = std::chrono::steady_clock;
     double peak = 0, energy = 0;
+    struct Sample { int cycle, block, program, voices; double wall, cpu; };
+    std::vector<Sample> samples;
+    if (profile) samples.reserve(times.capacity());
     int late = 0;
     for (int cycle = 0; cycle < cycles; ++cycle) {
         const auto index = (cycle * 37u) % bank.entries.size();
@@ -53,6 +73,7 @@ int main(int argc, char** argv)
         };
         int advances = 0;
         for (int b = 0; b < 4 * blocks; ++b) {
+            const double cpuStart = profile ? threadUs() : 0;
             const auto start = Clock::now();
             if (b == 0) {
                 player.loadPatch(patch);
@@ -101,6 +122,12 @@ int main(int argc, char** argv)
             }
             if (player.sequenceStep() != step && player.sequencePlaying()) ++advances;
             const double us = std::chrono::duration<double, std::micro>(Clock::now()-start).count();
+            if (profile) {
+                const double cpuEnd = threadUs();
+                if (cpuEnd < cpuStart) return fail("thread clock unavailable", b);
+                const auto current = (index + (live && b >= 2 * blocks + blocks / 2)) % bank.entries.size();
+                samples.push_back({cycle, b, int(current), int(engine->activeVoiceCount()), us, cpuEnd-cpuStart});
+            }
             times.push_back(us);
             late += us > 1e6 * block / rate;
         }
@@ -109,6 +136,17 @@ int main(int argc, char** argv)
             return fail("voice or transport after panic", 4*blocks);
     }
     if (!(energy > 0 && std::isfinite(energy))) return 1;
+    if (profile) {
+        // Emit only after rendering so CSV writes cannot stall a measured block.
+        std::cerr << "cycle,block,program,voices,phase,wall_us,cpu_us\n";
+        constexpr std::array phases{"direct","arp","seq","release"};
+        for (const auto& x : samples) {
+            const bool load = !x.block || (live && x.block == 2 * blocks + blocks / 2);
+            std::cerr << x.cycle << ',' << x.block << ',' << x.program << ',' << x.voices
+                      << ',' << (load ? "load" : phases[x.block / blocks])
+                      << ',' << x.wall << ',' << x.cpu << '\n';
+        }
+    }
     std::sort(times.begin(), times.end());
     std::cout << "factor,seconds,program_loads,blocks,p99_us,max_us,late,peak,rms\n"
               << factor << ',' << 4*cycles << ',' << cycles * (live ? 2 : 1) << ',' << times.size() << ','

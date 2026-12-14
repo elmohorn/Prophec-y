@@ -23,7 +23,7 @@ Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows Web
 
 ### Fase 3 · Candidato y publicación
 
-12. Adaptar el empaquetado a main. Exigir ambos flujos verdes para el mismo SHA.
+12. [Empaquetado manual para main](V0_20_CANDIDATE.md) preparado en la rama alfa. Pendiente integración y ejecución con ambos flujos verdes para el mismo SHA. [Perfil de picos a 8×](measurements/session_soak/profile.md) disponible.
 13. Actualizar documentación, referencias de descarga y compatibilidad de sesiones.
 14. Preparar candidato con artefactos validados, hashes, instrucciones y límites conocidos. Comprobar instalación limpia.
 15. Completar la planilla en DAW empezando en LUNA, 48 kHz, 128 muestras y 2×. Incluir escucha, latencia, swing, Play, reapertura y tamaño de ventana.

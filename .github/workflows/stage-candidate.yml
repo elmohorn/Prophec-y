@@ -1,0 +1,23 @@
+name: Stage Windows 0.20 candidate
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_candidate.py
+      - name: Check both main runs and package the verified WebView bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/package_candidate.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Prophec-Y-candidate-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error
