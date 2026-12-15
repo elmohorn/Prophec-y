@@ -16,7 +16,7 @@ jobs:
   windows-webview:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Verify approved HTML source
         shell: pwsh
         run: |
@@ -83,8 +83,40 @@ jobs:
           if (!$validator -or !$bundle) { throw 'Missing pluginval or VST3 bundle' }
           & $validator.FullName --strictness-level 10 --verbose --validate $bundle.FullName
       - name: Upload verified complete WebView VST3
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ProphecY-v3-WebView2-Windows-VST3
           path: build-web/**/P6 Core.vst3/**
           if-no-files-found: error
+
+  editor-load:
+    needs: windows-webview
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: ProphecY-v3-WebView2-Windows-VST3
+          path: tested
+      - name: Build independent VST3 host
+        run: |
+          cmake -S . -B host -DP6_BUILD_PLUGIN=ON -DP6_FETCH_JUCE=ON
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build host --config Release --target p6_vst3_load --parallel 2
+      - name: Compare closed and visible WebView2 with six Character inserts
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.55.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $bundles = @(Get-ChildItem tested -Directory -Recurse -Filter 'P6 Core.vst3')
+          if ($bundles.Count -ne 1) { throw "Expected a single tested bundle" }
+          node tools/editor_load.mjs "$PWD/host/Release/p6_vst3_load.exe" $bundles[0].FullName > editor-load.csv
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Windows-editor-load
+          path: editor-load.csv
+          if-no-files-found: warn

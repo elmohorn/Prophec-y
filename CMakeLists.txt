@@ -266,3 +266,15 @@ endif()
 add_executable(p6_parameter_domain_audit tests/parameter_domain_audit_test.cpp)
 target_link_libraries(p6_parameter_domain_audit PRIVATE p6core)
 add_test(NAME p6_parameter_domain_audit COMMAND p6_parameter_domain_audit)
+
+# Portable fallback exercises the real engine and insert. The separate
+# Windows host loads the exact VST3 artifact, without linking p6core.
+add_executable(p6_editor_load EXCLUDE_FROM_ALL tools/editor_load.cpp)
+target_link_libraries(p6_editor_load PRIVATE p6character Threads::Threads)
+if(WIN32 AND P6_BUILD_PLUGIN)
+  add_executable(p6_vst3_load EXCLUDE_FROM_ALL tools/editor_load.cpp)
+  target_compile_definitions(p6_vst3_load PRIVATE
+      P6_LOAD_VST3=1 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1
+      JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+  target_link_libraries(p6_vst3_load PRIVATE juce::juce_audio_processors winmm)
+endif()

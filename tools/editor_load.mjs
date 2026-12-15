@@ -1,0 +1,134 @@
+// Run from the repository root. With a bundle, use the Windows host and
+// WebView2. Otherwise feed real engine telemetry into standalone Chromium.
+import {chromium} from 'playwright-core';
+import {spawn} from 'node:child_process';
+import {createInterface} from 'node:readline';
+import {once} from 'node:events';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {setTimeout as pause} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+
+const [, , exe, bundle] = process.argv;
+const temp = mkdtempSync(join(tmpdir(),'p6-editor-'));
+const devices=['','Tube','Plasma','Spring','Ferrofluid','Neon','Rotary'];
+const port=19291;
+async function attach() {
+  for(let n=0;n<100;n++){
+    try {
+      const browser=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:1000});
+      const context=browser.contexts()[0];
+      return context.pages()[0] ?? await context.waitForEvent('page',{timeout:5000});
+    } catch { await pause(150); }
+  }
+  throw Error('WebView2 did not start');
+}
+async function standalone(type){
+  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
+  const page=await browser.newPage({viewport:{width:2100,height:1000}});
+  await page.addInitScript({path:resolve('plugin/ui/web/CharacterVoices.js')});
+  await page.addInitScript(t=>{
+    const listeners=[];
+    window.__JUCE__={backend:{
+      addEventListener(name,fn){if(name==='prophecyTelemetry') listeners.push(fn);},
+      emitEvent(){}
+    }};
+    window.feed=([peak,input,change,on,...values])=>{
+      const data={leftPeak:peak,rightPeak:peak,characterType:t,characterActive:!!on,
+        characterSampleRate:48000,characterInput:input,characterChange:change,
+        characterDevice:values.slice(0,8),rotaryHorn:values[0],rotaryDrum:values[1],
+        characterWetTrace:values.slice(8)};
+      for(const fn of listeners) fn(data);
+    };
+  },type);
+  await page.goto(pathToFileURL(resolve('plugin/ui/web/ProphecY_v3_0.html')).href);
+  return page;
+}
+async function measure(type,playing,open){
+  const audio=join(temp,'audio.raw');
+  const env={...process.env};
+  if(bundle && open){
+    env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port='+port;
+    env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+type+playing);
+  }
+  const child=spawn(exe,[type,+open,+playing,audio,bundle||'local'],{env,stdio:['pipe','pipe','inherit']});
+  const exit=once(child,'exit');
+  const timeout=setTimeout(()=>child.kill(),60000);
+  const lines=createInterface({input:child.stdout,crlfDelay:Infinity})[Symbol.asyncIterator]();
+  let page, result, cpu='NA', updates=0;
+  const errors=[];
+  try {
+    assert.equal((await lines.next()).value,'READY');
+    let metrics, before;
+    if(open){
+      page=bundle ? await attach() : await standalone(type);
+      page.on('pageerror',e=>errors.push(String(e)));
+      await page.locator('#fx').evaluate(el=>el.click());
+      const picker='.character-device-picker [data-character-type="'+type+'"]';
+      if(!bundle) await page.locator(picker).click();
+      await page.locator(picker+'.active').waitFor({state:'visible',timeout:10000});
+      await page.waitForFunction(()=>!document.hidden && document.querySelector('#character-panel').dataset.mode==='fx');
+      await page.evaluate(()=>document.fonts.ready);
+      await pause(400);
+      const cdp=await page.context().newCDPSession(page);
+      await cdp.send('Performance.enable');
+      metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
+      if(bundle) await page.evaluate(t=>{
+        window.measuredUpdates=0;
+        window.__JUCE__.backend.addEventListener('prophecyTelemetry',data=>{
+          if(data.characterType===t && data.characterActive && data.activeOversampling===2)
+            ++window.measuredUpdates;
+        });
+      },type);
+      before=await metrics();
+    }
+    child.stdin.write('GO\n');
+    for await(const line of lines){
+      if(line==='FINISHED'){
+        const after=await metrics();
+        cpu=(100*(after.ThreadTime-before.ThreadTime)/(after.Timestamp-before.Timestamp)).toFixed(2);
+        updates=await page.evaluate(()=>window.measuredUpdates);
+        assert.ok(updates>=10,'Too few native updates for active Character FX at 2x');
+        child.stdin.end('ACK\n');
+      }
+      if(line.startsWith('RESULT ')) result=line.slice(7);
+      if(line.startsWith('[') && !bundle){
+        const packet=JSON.parse(line);
+        assert.equal(packet[3],1);
+        await page.evaluate(x=>window.feed(x),packet);
+        ++updates;
+      }
+    }
+    assert.equal((await exit)[0],0);
+    assert.ok(result);
+    if(open && !bundle) assert.equal(updates,48);
+    if(open && !bundle){
+      const after=await metrics();
+      cpu=(100*(after.ThreadTime-before.ThreadTime)/(after.Timestamp-before.Timestamp)).toFixed(2);
+    }
+    if(open) assert.ok(Number.isFinite(Number(cpu)));
+    assert.deepEqual(errors,[]);
+    const hash=createHash('sha256').update(readFileSync(audio)).digest('hex');
+    if(playing) assert.ok(Number(result.split(',').at(-1))>0);
+    console.log([bundle?'vst3':'core',devices[type],+playing,+open,result,cpu,hash].join(','));
+    return hash;
+  } finally {
+    clearTimeout(timeout);
+    if(child.exitCode===null) child.kill();
+    if(page && !bundle) await page.context().browser().close();
+  }
+}
+try{
+  console.log('target,device,playing,editor,p50_us,p99_us,max_us,late,peak,renderer_thread_pct,sha256');
+  const mismatch=[];
+  for(let t=1;t<=6;t++) for(const playing of [false,true]){
+    const first=Boolean((t+Number(playing))%2);
+    const a=await measure(t,playing,first);
+    const b=await measure(t,playing,!first);
+    if(a!==b) mismatch.push([devices[t],playing]);
+  }
+  assert.deepEqual(mismatch,[],'Editor comparison differs: '+JSON.stringify(mismatch));
+}finally{rmSync(temp,{recursive:true,force:true,maxRetries:3});}
