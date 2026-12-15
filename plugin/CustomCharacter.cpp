@@ -109,7 +109,7 @@ struct CustomCharacter::Impl {
     float springDecay{},springDamping{},plasmaAttack{},ferroAttack{},hybridGateAttack{},hybridGateRelease{},hybridReferenceOutput{},hybridMakeup{1.f};
     float parameterAlpha{},meterAlpha{},drive{},threshold{},holdSamples{},toneAlpha{},output{},foldRate{},symmetry{},bias{},responseAlpha{};
     std::array<double,3> tapPower{};
-    float conductionMean{},foldMean{},scopeAlpha{};
+    float conductionMean{},foldMean{},scopeAlpha{},neonRest{};
     std::array<float,2> actualCutoff{},scopePower{};int scopeChannel{};
     std::array<float,32> input{},wet{};std::size_t scope{};
 };
@@ -147,6 +147,10 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
     auto& p=*p_;
     const bool highQuality = type == 5 || (type == 2 && plasmaMode == 1);
     if(p.first){
+        // Subtract the fixed initial rest voltage after folding. The tone
+        // and DC filters then start at equilibrium even with nonzero bias.
+        // Never track the input or chase subsequent bias automation.
+        if(type==5) p.neonRest=neonTransfer(0.f,values);
         p.current=values;p.first=false;p.highRate=p.rate*(highQuality?Impl::shaperFactor:2.);
         p.hybridGateAttack=-std::expm1(-1.f/(.002f*static_cast<float>(p.highRate)));
         p.plasmaAttack=1.f-std::exp(static_cast<float>(std::log(.96)*96000./p.highRate));
@@ -262,6 +266,7 @@ p6::StereoSample CustomCharacter::process(p6::StereoSample input,int type,const 
                 const float previous = neonVoltage(channel.neonPreviousInput, p.drive, p.symmetry, p.bias);
                 y = foldNeonAntialiased(channel.folder, voltage, previous, p.foldRate);
                 channel.neonPreviousInput = x;
+                y -= p.neonRest;
                 foldTarget = std::max(foldTarget, std::abs(voltage) > 1.f ? 1.f : 0.f);
                 channel.tone+=p.toneAlpha*(y-channel.tone);y=channel.dc.Process(channel.tone)*p.output;
             }

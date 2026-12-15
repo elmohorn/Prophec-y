@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Rotary, Tube y Neon · 14 de diciembre de 2026
+
+En la alfa se redujo el cálculo por píxel de Rotary, se suspendió Tube tras silencio sostenido y se corrigió la tensión inicial del wavefolder de Neon. Las [mediciones locales](measurements/editor_load/README.md#rotary-tube-y-neon) incluyen comparación con f76a18e. Falta confirmar estos cambios en Windows y en LUNA.
+
 ## Windows · alfa 1914cb0
 
 El [ensayo completo](measurements/editor_load/README.md) reemplaza los resultados parciales de 4cf25c9. Se aislaron las conexiones de WebView2 y pasaron las 12 comparaciones de audio. El [plan](PLAN_TRABAJO_ACTUAL.md) distingue los próximos diagnósticos de la aceptación en DAW.

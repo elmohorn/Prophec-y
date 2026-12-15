@@ -8,6 +8,7 @@
 namespace p6plugin {
 struct CharacterFx::Impl {
     dspark::TubePreamp<float> tube;
+    int tubeQuiet{}, tubeSleepAfter{};
     CustomCharacter custom;
     RotarySetBfree rotary; bool rotaryReady{}; float wheel{},rotaryGain{1.f}; int rotarySpeedMode{-1};
     double rotaryGainCurrent{1.}, rotaryGainAlpha{};
@@ -63,6 +64,8 @@ CharacterFx::~CharacterFx() = default;
 void CharacterFx::prepare(double sr)
 {
     auto& p=*impl_;
+    p.tubeQuiet=0;
+    p.tubeSleepAfter=std::max(1,static_cast<int>(sr*.2));
     p.tube.setStages(1);
     p.tube.setOversampling(2);
     p.tube.prepare({sr, 1, 2});
@@ -134,7 +137,7 @@ bool CharacterFx::advanceRoute() noexcept
             const bool keepSpring = p.active.type == 3 && p.requested.type == 3 &&
                                     !p.requested.bypass && selected[5] > 0.f && p.blend > 0.f;
             p.active.position=desired;p.active.type=p.requested.type;p.active.plasmaMode=p.requested.plasmaMode;
-            p.tube.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0;
+            p.tubeQuiet=0; p.tube.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0;
             if (!keepSpring) {
                 p.custom.reset();
                 p.blend=0;
@@ -159,7 +162,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     const float target=enabled?(p.active.type==6?p.requested.rotary[3]:selected[5]):0.f;
     // 10 ms linear crossfade, aligned to the wet latency. Finish the fade
     // before suspending the tube; reset on the stream thread before reuse.
-    if(enabled && p.blend==0.f && target>0.f){p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
+    if(enabled && p.blend==0.f && target>0.f){p.tubeQuiet=0;p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
     p.blend+=std::clamp(target-p.blend,-p.step,p.step);
     p6::StereoSample wet=dry;
     if(enabled || p.blend>0.f) {
@@ -191,10 +194,24 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
         }
         else if(p.active.type>=2)wet=p.custom.process(x,p.active.type,selected,p.active.plasmaMode);
         else {
-        float l=static_cast<float>(x.left),r=static_cast<float>(x.right);
-        float* channels[]{&l,&r};
-        p.tube.processBlock(dspark::AudioBufferView<float>(channels,2,1));
-        wet={l,r};
+            // Sleep only after exact input silence and a settled stereo tail.
+            // Keep the dry delay, bypass fade and metering running throughout.
+            const bool silent=x.left==0. && x.right==0.;
+            const bool asleep=p.tubeQuiet>=p.tubeSleepAfter;
+            if (asleep && silent) {
+                wet={};
+            } else {
+                // Seed the current controls, including automation during sleep.
+                if (asleep) p.tube.reset();
+                float l=static_cast<float>(x.left),r=static_cast<float>(x.right);
+                float* channels[]{&l,&r};
+                p.tube.processBlock(dspark::AudioBufferView<float>(channels,2,1));
+                wet={l,r};
+                if (silent && std::abs(l)<1.e-9f && std::abs(r)<1.e-9f)
+                    ++p.tubeQuiet;
+                else
+                    p.tubeQuiet=0;
+            }
         }
     }
     p.meter=std::max(static_cast<float>(std::max(std::abs(x.left),std::abs(x.right))), p.meter*.9995f);

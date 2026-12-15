@@ -128,7 +128,10 @@ async function runCase(type,playing,open,attempt){
     if(open) assert.ok(Number.isFinite(Number(cpu)));
     assert.deepEqual(errors,[]);
     const hash=createHash('sha256').update(readFileSync(audio)).digest('hex');
-    if(playing) assert.ok(Number(result.split(',').at(-1))>0);
+    const [startup,peak]=result.split(',').slice(-2).map(Number);
+    if(playing) assert.ok(peak>0);
+    if(type===5 && !playing)
+      assert.ok(Math.max(startup,peak)<1e-6, 'Neon idle transient: '+result);
     console.log([bundle?'vst3':'core',devices[type],+playing,+open,result,cpu,hash].join(','));
     return hash;
   } finally {
@@ -138,7 +141,7 @@ async function runCase(type,playing,open,attempt){
   }
 }
 try{
-  console.log('target,device,playing,editor,p50_us,p99_us,max_us,late,peak,renderer_thread_pct,sha256');
+  console.log('target,device,playing,editor,p50_us,p99_us,max_us,late,startup_peak,peak,renderer_thread_pct,sha256');
   const mismatch=[];
   for(const t of [6,1,2,3,4,5]) for(const playing of [true,false]){
     const first=Boolean((t+Number(playing))%2);

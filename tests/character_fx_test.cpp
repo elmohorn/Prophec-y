@@ -23,6 +23,57 @@ static p6::StereoSample scale(void*,p6::StereoSample x) noexcept {return {x.left
 
 int main()
 {
+    for (double rate : {44100.,48000.,96000.}) {
+        for (float bias : {0.f,p6plugin::kFactoryCustom[3][3],1.f}) {
+            p6plugin::CharacterFx fx;
+            fx.prepare(rate);
+            p6plugin::CharacterState state;
+            state.type=5;
+            p6plugin::applyFactoryCharacterVoicings(state);
+            state.custom[3][3]=bias;
+            fx.setState(state);
+            counting=true;
+            for (int n=0;n<rate*.15;++n) {
+                fx.advanceRoute();
+                auto y=fx.process({});
+                CHECK(y.left==0. && y.right==0.);
+            }
+            counting=false;
+            CHECK(allocations==0);
+        }
+    }
+    {
+        p6plugin::CharacterFx fx;
+        fx.prepare(48000.);
+        p6plugin::CharacterState state;
+        state.type=1;
+        p6plugin::applyFactoryCharacterVoicings(state);
+        state.tube[5]=1.f;
+        fx.setState(state);
+        counting=true;
+        for (bool left : {true,false}) {
+            for (int n=0;n<96000;++n) {
+                fx.advanceRoute();
+                auto y=fx.process({});
+                if (n>=95000) CHECK(y.left==0. && y.right==0.);
+            }
+            state.tube[0]=left?.4f:.7f;
+            fx.setState(state);
+            double peak=0.,tail=0.;
+            for (int n=0;n<1024;++n) {
+                fx.advanceRoute();
+                const double impulse=n==0?.1:0.;
+                auto y=fx.process({left?impulse:0.,left?0.:impulse});
+                const double out=std::abs(left?y.left:y.right);
+                CHECK(std::isfinite(out));
+                peak=std::max(peak,out);
+                if (n>fx.latency()+12) tail=std::max(tail,out);
+            }
+            CHECK(peak>1.e-4 && tail>1.e-7);
+        }
+        counting=false;
+        CHECK(allocations==0);
+    }
     {
         constexpr double rate = 48000.;
         p6plugin::CharacterState state;

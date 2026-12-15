@@ -35,7 +35,30 @@ try {
   await page.goto(pathToFileURL(resolve('plugin/ui/web/ProphecY_v3_0.html')).href);
   await page.waitForFunction(() => window.ready);
   await page.evaluate(() => document.fonts.ready);
-  if (process.argv.includes('--pixels')) {
+  if (process.argv.includes('--rotary')) {
+    await page.locator('#fx').click();
+    await page.locator('.character-device-picker [data-character-type="6"]').click();
+    await page.waitForTimeout(600);
+    const batches = await page.evaluate(()=>{
+      const data={characterType:6,characterActive:true,characterSampleRate:48000,
+        characterChange:.1,characterDevice:Array(8).fill(.1)};
+      const times=[];
+      for(let i=0;i<35;i++){
+        const start=performance.now();
+        for(let j=0;j<32;j++){
+          const n=i*32+j;
+          data.rotaryHorn=(n%113)/113;
+          data.rotaryDrum=(n%163)/163;
+          data.characterInput=(n%73)/300;
+          window.send(data);
+        }
+        if(i>=5)times.push(1000*(performance.now()-start)/32);
+      }
+      if(!document.querySelector('.rotary canvas[data-has-rotor]'))throw Error('No rotor');
+      return times.sort((a,b)=>a-b);
+    });
+    console.log([batches[14],batches[28]].join(','));
+  } else if (process.argv.includes('--pixels')) {
     await page.locator('#fx').click();
     for (const type of [5, 6]) {
       await page.locator('.character-device-picker [data-character-type="' + type + '"]').click();

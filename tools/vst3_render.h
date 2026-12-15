@@ -6,6 +6,7 @@ struct Render {
     std::unique_ptr<juce::AudioProcessorEditor> editor;
     juce::AudioBuffer<float> buffer{2,block};
     juce::MidiBuffer midi;
+    Audio firstBlock{};
 
     void set(const char* name,float value) {
         for (auto* p : plugin->getParameters()) {
@@ -41,8 +42,7 @@ struct Render {
         midi.ensureSize(2048);
         // Flush pending parameter changes through the VST3 process queue
         // before the WebView subscribes. Identical pre-roll for both runs.
-        Audio warm{};
-        process(warm,false);
+        process(firstBlock,false);
         if (visible) {
             editor.reset(plugin->createEditorAndMakeActive());
             if (!editor) throw std::runtime_error("No WebView editor");

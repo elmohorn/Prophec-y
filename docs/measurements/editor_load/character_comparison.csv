@@ -1,0 +1,10 @@
+metric,run,before_us,after_us
+rotary_update_p50,1,365.625,240.625
+rotary_update_p50,2,346.875,240.625
+rotary_update_p50,3,378.125,253.125
+rotary_update_p95,1,490.625,259.375
+rotary_update_p95,2,450.000,262.500
+rotary_update_p95,3,481.250,296.875
+tube_idle_block_p50,1,240.337,88.913
+tube_idle_block_p50,2,233.337,90.354
+tube_idle_block_p50,3,224.233,88.622

@@ -73,7 +73,17 @@ struct Measurement {
     std::array<double,blocks> us{};
     std::vector<Audio> frames{blocks};
     int late{};
+    float startupPeak{};
+    void observeStartup(const Audio& audio) {
+        for (float v:audio) {
+            if (!std::isfinite(v)) throw std::runtime_error("Nonfinite startup sample");
+            startupPeak=std::max(startupPeak,std::abs(v));
+        }
+    }
     void run(Render& render, bool playing, bool visible) {
+#ifdef P6_LOAD_VST3
+        observeStartup(render.firstBlock); // Includes the host parameter flush.
+#endif
         const auto origin=Clock::now();
         Audio warm{};
         int tick=0;
@@ -82,7 +92,8 @@ struct Measurement {
             const auto start=Clock::now();
             render.process(audio, playing && n==-150);
             const auto end=Clock::now();
-            if (n>=0) {
+            if (n<0) observeStartup(audio);
+            else {
                 us[n]=std::chrono::duration<double,std::micro>(end-start).count();
                 late+=us[n]>budget;
             }
@@ -109,7 +120,7 @@ struct Measurement {
         }
         out.close();
         std::cout << "RESULT " << us[374] << "," << us[742] << "," << us.back()
-                  << "," << late << "," << peak << std::endl;
+                  << "," << late << "," << startupPeak << "," << peak << std::endl;
     }
 };
 

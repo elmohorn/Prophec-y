@@ -1,5 +1,15 @@
 # Carga de Character FX con el editor abierto y cerrado
 
+## Rotary, Tube y Neon
+
+Comparación local en Linux frente a f76a18e. Las cifras resumen la mediana de tres [pares de ejecuciones](character_comparison.csv). Son tiempos del entorno de prueba y pueden variar con la carga.
+
+- **Rotary**. En Chromium 140, el p50 de la actualización síncrona bajó de 365,6 a 240,6 µs (34 %). Se calculan los colores para 256 direcciones y se omiten píxeles opacos del mapa óptico. El DSP estéreo permanece intacto. Con `node tools/audit_webview.mjs --rotary` se miden 30 lotes de 32 eventos tras descartar cinco lotes iniciales. Incluye la telemetría y el dibujo en canvas. No mide la composición ni la GPU. Con `--pixels` coincidieron las 12 capturas de Rotary y las 12 de Neon.
+- **Tube**. A 48 kHz, 2×, bloques de 128 y editor cerrado, el p50 del motor en reposo bajó de 233,3 a 88,9 µs (62 %). La entrada debe ser exactamente cero en ambos canales y la salida procesada inferior a 1e-9 durante 200 ms consecutivos. Cualquier entrada reactiva el previo en esa misma muestra. Se mantienen el retardo de la señal directa y la medición de nivel. El audio con seis notas coincidió byte a byte durante los dos segundos comparados. Hubo un bloque tardío por versión en las tres pasadas en reposo, con máximos de 2,73 y 15,47 ms respectivamente. Faltan pruebas prolongadas.
+- **Neon**. Se resta el valor de reposo calculado al activar el dispositivo, antes del filtro de tono. El valor queda fijo para conservar la respuesta a cambios de Bias. En la prueba con entrada nula, el pico inicial a 48 kHz pasó de 0,04327 a cero. Los tres segundos fueron silenciosos a 44,1, 48 y 96 kHz. Comparar [antes](idle.csv) y [después](idle_after.csv). El ensayo de carga registra ahora `startup_peak` durante los 400 ms iniciales e incluye el primer bloque de sincronización del VST3. Con Neon sin notas, exige un pico inferior a 1e-6 durante toda la prueba.
+
+En el [ensayo local de carga](core_after.csv) coincidieron las 12 parejas de audio con el editor abierto y cerrado. Siete de los 18.000 bloques excedieron el plazo de 2,67 ms. La causa queda sin determinar. La prueba de navegador local usó asignación directa para dos controles numéricos por una limitación de Chromium al rellenarlos. La prueba de CI se conserva sin esa adaptación.
+
 ## Validación completa en Windows · alfa 1914cb0
 
 El [flujo de Windows](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555) completó ambos trabajos. El [VST3 probado](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555/artifacts/16832580268) corresponde a la rama `alpha/analog-behavior`. La compilación y pluginval pasaron. El host JUCE independiente cargó el VST3 y realizó 24 mediciones con WebView2, en reposo y con seis notas. [CSV original](windows_final.csv).
@@ -36,7 +46,7 @@ Resultados de [pasada 1](linux1.csv) y [pasada 2](linux2.csv) con GCC 14.2, -O3 
 
 Coincidieron los hashes de las 24 parejas de audio estéreo float32. Hubo 4 bloques tardíos de 18000 con editor cerrado y 7 de 18000 con editor abierto. Esta muestra no permite atribuir esos picos al editor. Tube ocupa más tiempo de audio incluso sin notas. El [ensayo sin interfaz](standalone.csv) usa otra configuración de controles y otros tamaños de bloque, y también sitúa a Tube por encima de los demás a 96 kHz y 128 muestras.
 
-## Arranque de Neon
+## Arranque de Neon antes de la corrección
 
 La [entrada nula](idle.csv) permite distinguir un transitorio de una salida sostenida. Las columnas son picos de ventanas consecutivas entre 0, 100, 400, 1000, 2000 y 3000 ms. Los tipos 1 a 6 corresponden al orden de la tabla. A 48 kHz, Neon arranca con un pico interno de 0,04327 (−27,3 dBFS) en los primeros 100 ms. Entre el primer y segundo segundo el pico cae a 0,00000207 (−113,7 dBFS). Se reproduce con el efecto solo, antes del Master, sin editor y sin MIDI. Conviene comprobar el inicio del circuito de bias y el bloqueo de continua antes de cambiar el DSP.
 
