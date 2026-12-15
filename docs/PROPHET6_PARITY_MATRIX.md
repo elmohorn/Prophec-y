@@ -1,10 +1,10 @@
-# Prophet-6 parity matrix and master development plan
+# Prophet-6 parity matrix
 
 See the [WebView control audit](AUDITORIA_CONTROLES_WEBVIEW.md) for current bindings, verified destinations and remaining limitations.
 
 The tables retain historical snapshots. See the [0.20 readiness review](V0_20_CLOSEOUT.md) for current implementation evidence and outstanding checks.
 
-This is the **master scope document** for Prophec-y. The project goal is a stable Windows/Linux VST3 whose musical behavior and sound approach the Sequential Prophet-6 as closely as clean-room evidence allows, while preserving the hardware program/state contract and refusing to invent unknown firmware semantics.
+This matrix records technical scope and historical checkpoints. The [master plan](PLAN_TRABAJO_ACTUAL.md) tracks current priorities, decisions and release criteria. The project goal is a stable Windows/Linux VST3 whose musical behavior and sound approach the Sequential Prophet-6 as closely as clean-room evidence allows, while preserving the hardware program/state contract and refusing to invent unknown firmware semantics.
 
 ## Status legend
 
@@ -262,7 +262,7 @@ The WebView editor, browser, sequence editor and reactive Character visuals are 
 
 **Exit criterion:** every visible user control maps to a functional/explicitly documented matrix row; no decorative dead controls and no UI work on the realtime audio thread.
 
-## v0.21 — Public beta hardening
+## Historical proposal for v0.21 — Public beta hardening
 
 - Windows/Linux DAW matrix.
 - Project save/reload and automation regression in real hosts.
@@ -272,7 +272,7 @@ The WebView editor, browser, sequence editor and reactive Character visuals are 
 
 ---
 
-# Active milestone discipline
+## Historical milestone policy
 
 There is one active milestone at a time. Work only enters it when it closes an assigned matrix row or fixes a release-blocking regression. Everything else remains backlog.
 

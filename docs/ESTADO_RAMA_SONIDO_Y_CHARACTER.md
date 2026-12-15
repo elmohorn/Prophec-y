@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## 15 de diciembre de 2026 · Consolidación y validación en Windows
+
+El [plan maestro](PLAN_TRABAJO_ACTUAL.md) concentra el seguimiento. Los pendientes de entradas anteriores corresponden a la fecha de cada revisión. El [ensayo de b7a1ae2](measurements/editor_load/README.md) confirmó el arranque de Neon en silencio y el menor coste de Tube en reposo. La aceptación en LUNA continúa pendiente.
+
 ## Rotary, Tube y Neon · 14 de diciembre de 2026
 
 En la alfa se redujo el cálculo por píxel de Rotary, se suspendió Tube tras silencio sostenido y se corrigió la tensión inicial del wavefolder de Neon. Las [mediciones locales](measurements/editor_load/README.md#rotary-tube-y-neon) incluyen comparación con f76a18e. Falta confirmar estos cambios en Windows y en LUNA.

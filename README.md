@@ -1,12 +1,10 @@
 # Prophec-Y
 
-**Alfa de Windows validada · 1914cb0.** [Resultados de Character FX con WebView2](docs/measurements/editor_load/README.md) y [descarga del VST3](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555/artifacts/16832580268). Pendiente la prueba de aceptación en LUNA.
+**[Plan maestro de desarrollo](docs/PLAN_TRABAJO_ACTUAL.md)** · Prioridades, estado de cada tarea, decisiones abiertas y criterios de publicación.
 
-[Qué falta para cerrar 0.20](docs/V0_20_CLOSEOUT.md). Incluye el VST3 de referencia, las mediciones y la planilla de pruebas en DAW.
+**Alfa de Windows b7a1ae2.** [Resultados de Character FX con WebView2](docs/measurements/editor_load/README.md) y [descarga del VST3](https://github.com/elmohorn/Prophec-y/actions/runs/49439865013/artifacts/16833845400). Pendiente la [aceptación en LUNA](docs/V0_20_CLOSEOUT.md#planilla-de-aceptación-en-daw).
 
-## Desarrollo en main · 12 de diciembre de 2026
-
-[Plan de trabajo y prioridades](docs/PLAN_TRABAJO_ACTUAL.md)
+## Desarrollo de 0.20
 
 En el VST3, haz clic en un paso para seleccionarlo o usa el botón derecho para alternar NOTE/REST. Arrastra verticalmente o gira la rueda para cambiar la nota por semitonos. Mayús + rueda cambia octavas. Editar el tono de un silencio lo mantiene en silencio. En los selectores OLED, el clic izquierdo avanza y el derecho retrocede.
 
@@ -191,7 +189,7 @@ ctest --test-dir build-plugin -C Release --output-on-failure
 
 The release CI builds Windows and Linux VST3 targets, runs core/state/control/realtime/v0.18 FX tests, emits DSP fingerprints and a Linux performance snapshot, runs Linux ASan+UBSan, validates the plug-in with `pluginval --strictness-level 10`, and uploads validated artifacts.
 
-## Priorities after v0.18
+## Historical priorities after v0.18
 
 1. **v0.19 sound matching:** obtain controlled Prophet-6 hardware captures and use them as primary calibration evidence.
 2. Calibrate oscillators/PW/mixer, hard sync, HPF/LPF, ADSRs, glide, Slop/Vintage, distortion, modulation depths and the v0.18 FX candidates.

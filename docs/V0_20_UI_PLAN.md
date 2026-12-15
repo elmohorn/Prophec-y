@@ -1,8 +1,6 @@
 # v0.20 — Interfaz y flujo de presets
 
-> **Plan activo (11 noviembre 2026):** consultar [Plan de trabajo actual](PLAN_TRABAJO_ACTUAL.md).
-> Las secciones siguientes conservan decisiones y planificación históricas;
-> algunas describen versiones anteriores y no representan el estado de `main`.
+Documento de diseño e historial de propuestas. Consultar el [Plan maestro](PLAN_TRABAJO_ACTUAL.md) para identificar qué está implementado, qué falta validar y qué queda por decidir.
 
 ## Actualización de prioridades — 5 de noviembre de 2026 (planificación, no implementación)
 

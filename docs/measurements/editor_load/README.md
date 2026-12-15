@@ -1,5 +1,15 @@
 # Carga de Character FX con el editor abierto y cerrado
 
+## Windows · alfa b7a1ae2 · 15 de diciembre de 2026
+
+[Flujo de Windows](https://github.com/elmohorn/Prophec-y/actions/runs/49439865013) · [CSV de esta ejecución](windows_b7a1ae2.csv) · [Plan maestro](../../PLAN_TRABAJO_ACTUAL.md)
+
+El host de prueba cargó el VST3 a 48 kHz, 128 muestras y 2×. Se probaron seis efectos, con y sin notas y con el editor abierto y cerrado. Las doce parejas produjeron audio idéntico entre estados del editor. Ninguno de los 18.000 bloques medidos excedió 2666,7 µs. El máximo fue 2013,6 µs.
+
+- Tube en reposo con editor cerrado pasó de 446,5 µs en [1914cb0](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555/artifacts/16832845538) a 210,3 µs de mediana por bloque, un descenso del 52,9 % entre ejecuciones. Con el editor abierto pasó de 458,9 a 216,3 µs.
+- Neon sin notas tuvo pico cero tanto al arranque como después, con el editor abierto y cerrado. La columna `startup_peak` incluye el primer bloque de sincronización.
+- Rotary con notas registró 28,24 % de un núcleo en el hilo del navegador frente a 30,76 % en la ejecución anterior. Una pasada por condición no aísla el efecto de la optimización. Quedan pendientes GPU y sesión en LUNA.
+
 ## Rotary, Tube y Neon
 
 Comparación local en Linux frente a f76a18e. Las cifras resumen la mediana de tres [pares de ejecuciones](character_comparison.csv). Son tiempos del entorno de prueba y pueden variar con la carga.

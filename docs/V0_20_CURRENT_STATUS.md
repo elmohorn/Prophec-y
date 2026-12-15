@@ -1,6 +1,6 @@
 # v0.20 — Current implementation status
 
-Historical snapshot. See the [0.20 readiness review](V0_20_CLOSEOUT.md) for current main, builds and remaining checks.
+Historical snapshot. See the [master plan](PLAN_TRABAJO_ACTUAL.md) for current work and the [acceptance checklist](V0_20_CLOSEOUT.md) for DAW testing.
 
 ## Custom Character priority — four native prototypes implemented
 

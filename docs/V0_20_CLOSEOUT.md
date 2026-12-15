@@ -1,18 +1,20 @@
-# Qué falta para cerrar Prophec-Y 0.20
+# Aceptación de Prophec-Y 0.20
 
-**Actualización de la rama alfa.** La [validación de 1914cb0](measurements/editor_load/README.md) completó 24 casos en Windows con el VST3 real. Sigue pendiente la aceptación en LUNA. Las referencias de main de la revisión histórica se conservan abajo.
+El [plan maestro](PLAN_TRABAJO_ACTUAL.md) define las prioridades vigentes. La [alfa b7a1ae2](measurements/editor_load/README.md) pasó las pruebas automáticas en Windows. Usar la [planilla](#planilla-de-aceptación-en-daw) para registrar el binario probado en LUNA. Las referencias y propuestas del 8 de diciembre son históricas.
+
+## Revisión histórica de main
 
 Revisión del 8 de diciembre de 2026 sobre [main en 527790c](https://github.com/elmohorn/Prophec-y/commit/527790cce8f5a85a58a265d094f23cd904a9ef1f). **Apto para probar en el DAW. Sigue en desarrollo.** Esta revisión ordena la evidencia existente y propone cómo cerrar el hito. No se repitieron las mediciones ni se publicó una versión estable.
 
 **Actualización posterior a la revisión.** Se implementó el punto 1 de restauración para las sesiones nuevas. Ver [compatibilidad y pruebas](ESTADO_RAMA_SONIDO_Y_CHARACTER.md). El binario de referencia de abajo es anterior al cambio. Para validar la restauración usa una compilación posterior que lo incluya. La [auditoría de controles](AUDITORIA_CONTROLES_WEBVIEW.md) cubre el punto 2 de WebView. El [Swing ternario](measurements/swing/README.md) también está implementado.
 
-## Qué probar
+### Binario histórico
 
 El [VST3 Windows con WebView2](https://github.com/elmohorn/Prophec-y/actions/runs/47987207124/artifacts/16135688905) corresponde a esa revisión. Para instalarlo, sigue el [README](../README.md). Actions informa el SHA-256 del ZIP `a69af239f00c78501ec93b645ebb4a765311073764d509d7b985998698d5fb95` y vencimiento el 8 de marzo de 2027. Si caduca, registra el nuevo paquete y su hash.
 
 Pasaron [WebView Windows](https://github.com/elmohorn/Prophec-y/actions/runs/47987207124) y [plugin-ci](https://github.com/elmohorn/Prophec-y/actions/runs/47987207188). Entre ambos cubren regresiones del navegador, restauración del procesador, pruebas nativas Windows/Linux, sanitizadores en Linux y pluginval en nivel 10. La búsqueda en GitHub no devolvió issues ni PR abiertos. La [bitácora](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) conserva pendientes que no figuran allí.
 
-## Trabajo que se puede hacer sin escuchar el plugin
+### Propuestas del 8 de diciembre
 
 Orden recomendado antes de congelar el binario de prueba.
 
@@ -21,7 +23,7 @@ Orden recomendado antes de congelar el binario de prueba.
 3. **Medir dónde se consume el tiempo a 96 kHz.** Repetir la carga modulada con seis voces y bloques de 64. Separar motor, modulación y efectos. Registrar percentil 99, máximo y bloques tardíos frente al plazo de 667 µs. Comparar audio y coste con la referencia antes de integrar optimizaciones. Recomendar 2× para esa carga mientras se verifica el plugin completo. Evitar cambios silenciosos del factor elegido.
 4. **Preparar un candidato reproducible desde main.** La etapa de publicación de [plugin-ci](../.github/workflows/plugin-ci.yml) sigue condicionada a `v0.20-ui` y empaqueta variantes nativas. El [flujo histórico](../.github/workflows/publish-validated-checkpoints.yml) usa revisiones prefijadas. Preparar un borrador manual que exija ambas CI verdes para el mismo commit, descargue los artefactos ya probados, compruebe hashes y falle si falta alguno. Identificar Windows WebView2 como descarga principal y las variantes nativas por separado. Incluir versión visible, commit, hashes, instalación, compatibilidad v12 y límites conocidos. Probar instalación limpia. Publicar solo tras validar ese paquete.
 
-## Qué respaldan las mediciones
+### Mediciones de esa revisión
 
 | Área | Resultado y límite |
 |---|---|
@@ -33,7 +35,7 @@ Orden recomendado antes de congelar el binario de prueba.
 
 ## Planilla de aceptación en DAW
 
-Todas las filas quedan pendientes para este binario. Copiar la tabla por sesión. Anotar commit, hash, DAW y versión, sistema, CPU/GPU, interfaz, controlador, frecuencia, bloque, sobremuestreo e instancias. Empezar en Windows con LUNA a 48 kHz, 128 muestras y 2×. Para cada fallo adjuntar preset, MIDI o proyecto mínimo, instante y resultado observado.
+Registrar el SHA y el hash del binario que se evalúa en cada sesión. Copiar la tabla por sesión. Anotar commit, hash, DAW y versión, sistema, CPU/GPU, interfaz, controlador, frecuencia, bloque, sobremuestreo e instancias. Empezar en Windows con LUNA a 48 kHz, 128 muestras y 2×. Para cada fallo adjuntar preset, MIDI o proyecto mínimo, instante y resultado observado.
 
 | Prueba | Criterio para aprobar | Resultado y evidencia |
 |---|---|---|
@@ -44,7 +46,7 @@ Todas las filas quedan pendientes para este binario. Copiar la tabla por sesión
 | Editor y efectos | Abrir, cerrar, reabrir y desplegar Advanced. Verificar tamaño, automatización, Auto Level, cola de Spring al cambiar ruta, reacción de Neon y Spring, y Rotary estéreo visible y detenido con Mix en cero. | Pendiente |
 | Carga | Repetir con una y cuatro instancias, editor cerrado y abierto en Neon y Rotary. Medir CPU, GPU y cortes. Añadir 96 kHz/64 a 2× y registrar 4×/8× por separado como estrés. Documentar qué configuraciones funcionan sin cortes. | Pendiente |
 
-## Decisión de cierre propuesta
+## Propuesta histórica de cierre
 
 Cerrar 0.20 cuando haya trazabilidad de los controles, pruebas de restauración, paquete identificable y resultados de DAW sin pérdidas de estado, bloqueos, notas colgadas ni cortes reproducibles en la configuración recomendada. Si cambia el binario, repetir las pruebas afectadas y registrar el nuevo hash. Mantener la matriz amplia de hosts Windows/Linux, sesiones prolongadas y revisión de distribución para la beta 0.21.
 

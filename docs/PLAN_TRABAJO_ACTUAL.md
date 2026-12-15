@@ -1,124 +1,98 @@
-# Plan de trabajo de Prophec-Y
+# Plan maestro de Prophec-Y
 
-## Hoja de ruta del 12 de diciembre de 2026
+**15 de diciembre de 2026 · 0.20 en desarrollo · rama `alpha/analog-behavior`**
 
-Base revisada en main, `3b02956`. La meta es cerrar 0.20 con un VST3 Windows WebView2 reproducible y probado en el DAW. El orden refleja prioridades, sin fechas comprometidas. La [bitácora](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) registra la evidencia y la [planilla de aceptación](V0_20_CLOSEOUT.md) define las pruebas. El binario de esa planilla es histórico.
+Este archivo reúne las prioridades y el estado vigente. La [bitácora](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) conserva las decisiones, la [matriz de paridad](PROPHET6_PARITY_MATRIX.md) describe el instrumento y la [planilla de aceptación](V0_20_CLOSEOUT.md#planilla-de-aceptación-en-daw) recoge resultados por binario. Las listas anteriores se conservan en el [historial de noviembre y diciembre](https://github.com/elmohorn/Prophec-y/blob/b7a1ae266c893e8ac88a843370c6e9c8bca2a139/docs/PLAN_TRABAJO_ACTUAL.md).
 
-### Fase 1 · Interfaz
+**Siguiente trabajo propuesto — UI-01.** Comparar los controles del motor con los del WebView. Empezar por afinación fina, sincronía de osciladores, resonancia del filtro pasaaltos y presión. Registrar qué falta y cómo probarlo antes de modificar el panel.
 
-1. **Implementado en WebView, pendiente de validar en DAW.** Arrastre vertical y rueda por semitonos en los pasos. Mayús + rueda cambia octavas. Conservar pista, velocidad, silencio y límites MIDI 12–108.
-2. **Implementado en WebView, pendiente de validar en DAW.** Clic derecho para retroceder en los siete OLED. Verificar el salto entre extremos y un solo gesto de automatización por cambio.
-3. **R5 aprobado e integrado** en `006c39c`. Advanced del arpegiador agrupa Rhythm, activación y ocho pads.
-4. **PR #19 integrada** en `2b008c0`. Las pruebas de navegador cubren selección, transporte, páginas y pistas. Falta confirmar la combinación en WebView2.
-5. **Auditoría de interacción en curso.** Los cuatro diales R5 admitían rueda y arrastre. Se añadió foco visible, flechas por unidad, Inicio/Fin y Re Pág/Av Pág por diez unidades (un pulso para Rhythm). BPM sólo en Internal. La escritura usa el mismo puente que la rueda. Pruebas de lógica en aislamiento y regresión de navegador añadida. Pendientes de validación en DAW. Se extendió el foco visible y la edición por teclado a diales, faders y Velocity. Flechas ajustan 1 % (Shift para 0,1 %) o una unidad MIDI. Inicio y Fin llevan a los extremos. Velocity 0 silencia el paso.
-6. Se inició la carga de Panel en la cabecera para evitar un fallo en Chromium. Confirmar legibilidad y expansión de Advanced en WebView2. Escalado aplazado.
+**Estado de la alfa.** El [VST3 b7a1ae2](https://github.com/elmohorn/Prophec-y/actions/runs/49439865013/artifacts/16833845400) pasó [24 casos en Windows](measurements/editor_load/README.md) a 48 kHz, 128 muestras y 2×. Los 18.000 bloques cumplieron el plazo. Coincidieron las 12 comparaciones de audio con editor abierto y cerrado. Falta aceptación en LUNA. La publicación de 0.20 sigue abierta.
 
-### Fase 2 · Rendimiento y estabilidad
+## Cómo mantener este plan
 
-7. [Referencia de rendimiento](../calibration/v020/README.md) medida a 96 kHz, seis voces y bloques de 64. Priorizar el perfil de voces y sobremuestreo a 8×. Pendiente contrastar en Windows.
-8. [Optimización de osciladores y paridad de audio](measurements/oscillator_cpu/README.md) verificada en Linux tras el trabajo inicial de `ef8a5c4`. [Control de corte y filtro de cuatro polos](measurements/ladder_cpu/README.md) medidos a 96 kHz y 8×. Pendiente contrastar en Windows y revisar los bloques tardíos con modulación.
-9. Referencia en serie en `8e52413`. Medir en DAW una y varias instancias con idéntico MIDI y presets. Registrar CPU, memoria y cortes.
-10. [Telemetría del editor](measurements/panel_cpu/README.md) y [validación de Windows en 1914cb0](measurements/editor_load/README.md) completadas en la alfa. Pasaron los 24 casos a 48 kHz, 128 muestras y 2×. [Cambios posteriores y mediciones locales](measurements/editor_load/README.md#rotary-tube-y-neon).
-    - Rotary optimizado con paridad de imagen. Falta separar GPU y CPU en Windows.
-    - Tube suspende el procesamiento tras silencio sostenido. Confirmar ahorro con el VST3.
-    - Neon arranca en silencio en el motor. El ensayo de Windows ahora incluye el primer bloque.
-    - Repetir en LUNA con dispositivo físico.
-11. [Prueba prolongada del motor y regresión de transporte](measurements/session_soak/README.md) completadas a 48 kHz y 128 muestras. Pendiente validar en DAW la continuidad audible, la automatización del host y los picos de tiempo a 8×.
+- Mantener el identificador de cada tarea. Al avanzar, actualizar aquí el estado, el siguiente paso y el enlace a la prueba o decisión. Registrar los resultados extensos en el documento técnico correspondiente.
+- **Pendiente** indica trabajo por hacer. **Parcial** indica qué existe y qué falta. **Validar** significa que existe una implementación o prueba previa y falta la comprobación indicada. **Decidir** identifica una propuesta sin alcance aprobado. **Aplazado** conserva una decisión de posponer. **Hecho** se limita al alcance probado.
+- El orden de desarrollo es una recomendación. Las condiciones de publicación se detallan en la sección de cierre. Las propuestas sin versión asignada no se convierten automáticamente en requisitos de 0.20.
 
-### Fase 3 · Candidato y publicación
+## Desarrollo priorizado
 
-12. [Empaquetado manual para main](V0_20_CANDIDATE.md) preparado en la rama alfa. Pendiente integración y ejecución con ambos flujos verdes para el mismo SHA. [Perfil de picos a 8×](measurements/session_soak/profile.md) disponible.
-13. Actualizar documentación, referencias de descarga y compatibilidad de sesiones.
-14. Preparar candidato con artefactos validados, hashes, instrucciones y límites conocidos. Comprobar instalación limpia.
-15. Completar la planilla en DAW empezando en LUNA, 48 kHz, 128 muestras y 2×. Incluir escucha, latencia, swing, Play, reapertura y tamaño de ventana.
-16. Corregir regresiones y repetir las pruebas afectadas sobre el candidato definitivo.
-17. Publicar 0.20 tras aceptar ese binario e identificar la descarga principal de Windows.
+| Orden | ID | Estado | Trabajo y criterio de cierre |
+|---|---|---|---|
+| 1 | UI-01 | Parcial | Completar el [inventario de controles](AUDITORIA_CONTROLES_WEBVIEW.md). Por control, documentar parámetro o acción, unidades y rango reales, efecto audible, automatización y persistencia. Resolver los cuatro faltantes indicados arriba o documentar la decisión de diseño. |
+| 2 | FX-01 | Parcial | Los FX convencionales A y B ya tienen selección, mezcla y encendido común. Exponer los parámetros internos por algoritmo, verificar orden con Character al inicio y al final, automatizar y reabrir sin perder ajustes. |
+| 3 | SEQ-01 | Pendiente | Diseñar y revisar Advanced del **secuenciador** para seis pistas de 64 pasos. Preservar páginas, nota, velocidad, silencios, LEN, FIT y posición de reproducción. El R5 aprobado corresponde al **arpegiador**. |
+| 4 | CH-01 a CH-07 | Validar | Revisar las seis voces de Character a volumen igualado. Documentar por separado sonido, aspecto y coste. Ver tabla siguiente. |
+| 5 | CPU-01 | Parcial | Perfilar seis voces moduladas a 96 kHz y 64 muestras en Windows, con 2× como referencia y 4×/8× como estrés. Separar voces, osciladores, filtro, modulación y FX. Comparar p50, p99, máximo, bloques tardíos y paridad estéreo antes y después. |
+| 6 | PRE-01 | Decidir | Definir Init, Compare y A/B de presets, incluido el tratamiento de Character y parámetros globales. Demostrar edición, comparación y retorno sin pérdida o registrar el aplazamiento antes de cerrar 0.20. Definir por separado Undo/Redo, su historial y los límites al cambiar de preset. |
+| 7 | SON-01 | Pendiente | Comparar con grabaciones del Prophet-6 físico a nivel igualado. Medir osciladores, sincronía, filtros, resonancia, envolventes, saturación, variación entre voces, deriva y división del LFO sincronizado. Registrar preset, MIDI y evidencia antes de recalibrar. |
+| 8 | REL-01 a REL-04 | Parcial | Preparar, aceptar y publicar un candidato reproducible. Ver condiciones de cierre. |
 
-### Propuestas posteriores sujetas a revisión
+## Character FX y Analog Behavior
 
-- **0.21 · Musicalidad.** Reconocimiento y matriz LED de acordes, arpegios armónicos, tensión y resolución, círculo de quintas, variaciones y humanización.
-- **0.22 · Sonido.** Comparación con grabaciones del Prophet-6, variabilidad por voz, deriva, saturación, evolución de Character FX y banco propio.
-- **0.23 · Interpretación.** Vista Play, macros, controladores MIDI, transiciones y directo.
+Usar los [renders por voz](measurements/character_voices/README.md), la [comparación de FX](V0_20_FX_COMPARISON.md) y la [investigación de algoritmos](V0_20_CHARACTER_FX_RESEARCH.md). Las mejoras de rendimiento de diciembre no implican aprobación estética ni sonora.
 
-## Plan histórico del 11 de noviembre de 2026
+| ID | Dispositivo y estado | Siguiente comprobación |
+|---|---|---|
+| CH-01 | Tube · Validar | Comparar con Juice a nivel igualado, escuchar saturación y medir armónicos. Probar automatización en reposo, cola y primera nota al despertar. Ahorro en Windows documentado abajo. |
+| CH-02 | Rotary · Validar | Revisar profundidad, óvalo, luz y sombras. Confirmar estéreo y suma mono, velocidad y mod wheel. Mix cero detiene la imagen y la mantiene visible. Separar CPU del editor y GPU en Windows. |
+| CH-03 | Optical Spring · Validar | Revisar realismo de resortes y reacción a la energía real. Escuchar captación, decaimiento y continuidad de cola al cambiar de ruta. Comparar con Spring de FX B. |
+| CH-04 | Plasma · Validar | Comparar Hybrid y Legacy en ataques, acordes y silencio. Revisar intermodulación, respuesta de encendido, aspecto y compatibilidad de sesiones. |
+| CH-05 | Neon · Validar | El arranque silencioso pasó en Windows. Escuchar plegado y automatización de Drive y Bias. Contrastar terminales, brillo y osciloscopio con la señal. |
+| CH-06 | Ferrofluid · Validar | Contrastar sensibilidad, barrido, resonancia, respuesta a la dinámica y animación con bajo y lead. |
+| CH-07 | Conjunto · Validar | Probar Auto Level, bypass único, posición, cambios de preset y transiciones sin clics. Revisar distribución de diales y mini-faders en Advanced y persistencia de los seis dispositivos. |
+| CH-08 | Investigación · Decidir | Retomar respuestas impulsionales y modelos físicos. Revisar licencias, referencias, latencia y coste antes de elegir prototipo. Conservar la [propuesta de Optical Tremolo](V0_20_TUBE_OPTICAL_TREMOLO_TECH_REVIEW.md), con prueba de Depth cero y comparación DSPark/Patina. Varios Character simultáneos requieren otra decisión de arquitectura. |
+| ANA-01 | Analog Behavior · Validar | Ya existen paneles separados y cambios de Warmth y Drift. Diferenciar Slop y Drift por escucha, aislar Warmth con y sin resonancia, probar Sag, Coupling y Recovery al pasar de una a seis notas. Medir CPU, margen, medidor Supply, bypass, convivencia con Character y restauración en el host. [Protocolo de la alfa](ANALOG_BEHAVIOR_ALPHA.md). |
 
-## En curso, sin necesitar el equipo del usuario
+## Interfaz, presets e interpretación
 
-1. **Trazabilidad:** distinguir claramente código de `main`, artefactos de
-   Actions y releases históricas. La publicación automática actual está ligada
-   a `v0.20-ui`: migrarla a un flujo explícito de `main` con CI y checksums,
-   sin publicar builds no verificados.
-2. **Clics y niveles:** reproducir cambios de CC7, Program Volume, robado de
-   voz, envolventes, sustain, cambios de preset/FX y arpegiador. Medir por
-   etapas y bajo distintas frecuencias/buffers; distinguir discontinuidades
-   reales de ataques y transitorios deliberados. El suavizado de CC7 de 5 ms
-   aborda sólo el cambio de ese controlador; no acredita el cierre de los
-   clics reportados. Preservar timbre y comportamiento en reposo.
-3. **Presets:** ampliar la matriz de 1–6 notas, velocidad, mod wheel y
-   sustain; estudiar silencio, picos, DC y estados no finitos. Verificar el
-   flujo de carga y mantener los SysEx originales.
-4. **Rendimiento:** medir motor + wrapper + Character + UI, con p99/picos,
-   44,1/48/96 kHz, buffers 32–512 y casos musicales. Las mediciones históricas
-   en máquinas compartidas no sustituyen una línea base estable. Optimizar
-   solamente puntos medidos con pruebas de sonido, tiempo real y estado.
-5. **Latencia:** medir end-to-end el retardo de las voces y Character a cada
-   factor de oversampling antes de decidir cualquier cambio en PDC.
-6. **UI:** caracteres del display, tooltip del medidor, prueba de escalado y
-   tamaño para pantallas pequeñas, alineación y legibilidad. Mantener el logo,
-   vidrio, Master físico y diales aprobados; FX estándar sigue en el sinte.
-7. **Biblioteca:** mantener categorías automáticas marcadas como inferidas;
-   planificar A/B, undo y persistencia de la identidad del preset con migración
-   y fallback cuando la entrada ya no exista.
-8. **Arpegiador:** validar transporte, loops y cambios de reloj; Swing aún usa
-   timing recto, y su paridad con hardware no está demostrada. Aclarar estados
-   visuales de nota/silencio y reproducción antes de añadir nuevos patrones.
-9. **Pitch bend:** el manual oficial documenta 0–12 semitonos por dirección.
-   El DSP limita a 12; conservar el dominio bruto 0–24 para compatibilidad y
-   aclarar la presentación, sin afirmar que 24 semitonos sea rango confirmado.
-   [Manual Sequential, p. 57](https://www.sequential.com/wp-content/uploads/2021/02/Prophet-6-Operation-Manual-2.1.pdf).
-10. **Gates:** la tabla de headroom tiene ahora referencia de 12 casos del
-    `main` anterior y comprobación en CI. Añadir más casos pertinentes de
-    transitorios y conexiones UI; los fingerprints no prueban por sí solos
-    ausencia de clics ni equivalencia sonora con hardware.
+| ID | Estado | Alcance pendiente |
+|---|---|---|
+| UI-02 | Parcial | PEAK y VU reciben datos reales. El LFO está deshabilitado en el VST. Conectar telemetría real, comprobar frecuencia y forma, y conservar el retorno tras editar. Verificar Master en dB, ajuste fino, clipping antes y después del Master y reinicio. |
+| UI-03 | Validar | Revisar grafito C bajo distintas condiciones de pantalla, alineación de la barra izquierda, surco, LED sobre aluminio, legibilidad de Panel, OLED y tamaño al abrir Advanced. Comprobar foco, teclado, ayudas, contraste y reducción de movimiento. |
+| UI-04 | Decidir | Revisar botones capacitivos inferiores, Studio/Inspector, foco por sección, curvas nominales de filtro y visualización contextual de FX. Compartir unidades y fórmulas con el motor. Evaluar reutilización de componentes sin sustituir el diseño aprobado. |
+| UI-05 | Aplazado | Escalado configurable y adaptación a pantallas pequeñas. Conservar las verificaciones de tamaño y DPI de la ventana actual. |
+| PRE-02 | Parcial | Revisar biblioteca, banco, programa, nombre, procedencia, orden, categorías, etiquetas y favoritos. Distinguir metadatos inferidos. Verificar búsqueda sin resultados, carga, guardado y Guardar como. Conservar originales oficiales. |
+| PRE-03 | Validar | La restauración de identidad y asterisco existe. Probar sesiones antiguas genuinas, versiones v11/v12, copias calibradas, catálogo ausente o cambiado, nombres UTF-8, ediciones revertidas y automatización. Comparar audio al reabrir. |
+| PRE-04 | Validar | Importar y exportar programas y bancos SysEx. Comprobar ida y vuelta de los 1024 bytes del programa, incluidos campos desconocidos, y manejo de datos malformados. |
+| SEQ-02 | Validar | Arrastre y rueda por semitono, Mayús por octava, límites MIDI 12–108, nota en REST, Velocity cero y cambio de página. Probar retroceso circular en siete OLED y un gesto de automatización por edición. |
+| SEQ-03 | Validar | Revisar visibilidad de Play, cambio de preset en marcha y conmutación ARP/SEQ con sustain. Distinguir pausas del patrón de una parada real con FIT y NEXT. Probar Host, Internal y reloj MIDI, transporte detenido, saltos, bucles, tempo y liberación de notas. |
+| ARP-01 | Validar | R5, Swing ternario y fraseo ya existen. Probar BPM editable solo en Internal, Rhythm de nueve posiciones, ocho pads, Dynamics, Tension, longitud, estilos y resolución al saltar. Contrastar proporción de Swing con hardware cuando haya referencia. |
+| MIDI-01 | Validar | Con FA-08 o MIDI reproducible probar Omni y canales, pitch bend en ambos sentidos y centro, mod wheel, presión, volumen, sustain, Hold y CC 121/123. Revisar indicación del rango por dirección y conservar datos originales. |
+| MIDI-02 | Parcial | Documentar cobertura CC/NRPN y ampliar solo con evidencia. Revisar diagnóstico de canal y eventos filtrados. Separar [SysEx en vivo](SYSEX_DAW_WORK_IN_PROGRESS.md) de archivos SysEx. El decodificador existe y falta conectar la recepción segura desde el host. |
+| MIDI-03 | Decidir | Salida MIDI de notas generadas, combinación bidireccional SEQ/ARP, biblioteca bidireccional con hardware y sincronización en la nube. Evaluar cada función por separado. |
 
-En este avance se añadió una prueba de CC7 a 44,1/48/96 kHz, se completaron
-signos de presets oficiales y se habilitó el hover del medidor. La validación
-automática y la escucha del usuario son etapas distintas.
+## Sonido, rendimiento y aceptación
 
-### Hallazgos exploratorios de niveles — 11 noviembre 2026
+| ID | Estado | Prueba o acción que falta |
+|---|---|---|
+| SON-02 | Validar | Reproducir Church Organ AB con tres notas y MW HP Trip CM con y sin modulación. Probar séptima nota fuerte y suave, pedal, reasignación, CC7, Program Volume, Master alto y cambios de preset/FX. Registrar audio, clics, silencios, picos por etapa y dBTP antes de modificar ganancias. |
+| SON-03 | Parcial | Ampliar el barrido de 770 presets con 1–6 notas, velocidades, rueda, sustain, ataques lentos y liberaciones. Medir DC, valores no finitos, estéreo y mono. Repetir Brainscanners y Bat Cavern SH durante 60 s con y sin [calibración](measurements/factory_headroom/README.md). |
+| CPU-02 | Validar | Usar el mismo MIDI y preset con una y cuatro instancias, editor cerrado y abierto, especialmente Neon y Rotary. Medir CPU, GPU, memoria, tiempos y cortes. Investigar los 7 bloques tardíos de 18.000 en Linux por separado del ensayo de Windows. |
+| CPU-03 | Validar | Medir latencia de extremo a extremo a 1×, 2×, 4× y 8×, incluyendo bypass y rutas de Character. Comparar con y sin compensación del host. Separar ataque, retardo declarado y dispositivo físico. Las 71 muestras medidas en Character son una referencia parcial. |
+| DAW-01 | Pendiente | Empezar en LUNA con interfaz física a 48 kHz, 128 muestras y 2×. Completar las seis filas de la planilla con versión, hash, equipo, preset y evidencia. Grabar y reproducir automatización, mantener una sesión prolongada y repetir las pruebas afectadas tras cualquier corrección. |
 
-Se renderizaron 770 presets oficiales en el motor/scheduler a 48 kHz/2×,
-0,4 s por caso, una nota o acorde de tres notas y mod wheel en 0/1: 3.080
-casos, todos con muestras finitas. Sin wrapper, Character ni Master; los
-valores flotantes superiores a 1 no prueban recorte dentro del motor.
-Ocho casos de energía casi nula en la ventana corta sí generaron audio en
-repeticiones de 3 s. Se requieren pasajes más largos para sonidos lentos.
+Referencias para repetir las mediciones de [osciladores](measurements/oscillator_cpu/README.md), [filtro](measurements/ladder_cpu/README.md), [sobremuestreo](measurements/oversampling/README.md), [procesador](measurements/processor_8e20e10/README.md), [sesión prolongada](measurements/session_soak/README.md) y [picos a 8×](measurements/session_soak/profile.md).
 
-Los presets OMOM Sweet 16 Arp SH, Deep 16 Arp SH y Steam Engine Arp SH
-presentaron picos de aproximadamente 10,95, 11,13 y 15,18 respectivamente,
-con una nota y mod wheel al máximo, antes de distorsión y FX, en 3 s.
-En Bat Cavern SH la misma prueba produjo pico 3,39 antes de distorsión/FX
-y 20,13 después de la cadena; en 10 s el máximo fue 27,18. Desactivar FX
-redujo el pico a 3,07 en 10 s; desactivar la distorsión con FX activos lo
-redujo a 6,57. Son escenarios específicos, no mediciones de hardware ni
-justificación para cambiar la ganancia de todos los presets. Prioridad:
-reproducir en el wrapper completo, localizar el aporte de cada etapa y probar
-soluciones con señales/presets comparables antes de alterar su sonido.
+## Cierre de 0.20
 
-El benchmark preliminar de motor + Character (6 voces, 48/96 kHz, buffers de
-32/64/128, 250 bloques por caso) pasó el presupuesto en p99 en los 36 casos
-de esta máquina; el máximo individual lo superó en 2. No incluye el wrapper,
-editor ni DAW y corre en un entorno compartido: no establece rendimiento en
-el PC del usuario ni sustituye una prueba de larga duración.
+1. **REL-01 · Pendiente.** Revisar diferencias de la alfa con `main` y los PR abiertos [#17](https://github.com/elmohorn/Prophec-y/pull/17) y [#18](https://github.com/elmohorn/Prophec-y/pull/18) de componentes, [#20](https://github.com/elmohorn/Prophec-y/pull/20) de grafito y [#21](https://github.com/elmohorn/Prophec-y/pull/21) de voces. Identificar cambios ya incorporados antes de integrar o archivar. Documentar el alcance final, especialmente PRE-01 y UI-04.
+2. **REL-02 · Parcial.** El [empaquetado manual](V0_20_CANDIDATE.md) está preparado en la alfa. Tras integrar, exigir `plugin-ci` y `WebView v3 integration` correctos para el mismo SHA de `main`. Generar ZIP, manifiesto y SHA-256. Verificar licencias, identidad del plugin, instalación limpia y compatibilidad.
+3. **REL-03 · Pendiente.** Ejecutar DAW-01 sobre el candidato identificado. Documentar limitaciones y corregir pérdidas de estado, bloqueos, notas colgadas o cortes reproducibles en la configuración recomendada. Si cambia el binario, renovar hash y repetir los casos afectados.
+4. **REL-04 · Pendiente.** Tras aceptar ese binario, actualizar instrucciones, notas de versión, compatibilidad y descarga principal de Windows. Publicar la versión aceptada.
 
-## Pendiente de validación con el usuario
+## Evidencia ya disponible
 
-- En DAW: abrir/guardar/cerrar/reabrir, automatización, tempo y loops, distintos
-  buffers y sample rates; registrar versión exacta, preset y ajustes.
-- Con Roland FA-08: entrada, canales, pitch bend, mod wheel, sustain y reloj.
-- Escucha de clics, niveles, Character y presets en una versión identificada.
-- Revisión visual del plugin real en el tamaño y DPI de su pantalla.
+| Estado | Resultado y límite |
+|---|---|
+| Hecho · Windows b7a1ae2 | Tube en reposo con editor cerrado pasó de 446,5 a 210,3 µs de mediana por bloque frente a 1914cb0. Neon dio cero desde el primer bloque sin notas. Se midió el hilo de WebView2, no la GPU. [Datos y método](measurements/editor_load/README.md). |
+| Hecho · WebView | [Edición de pasos y OLED](ESTADO_RAMA_SONIDO_Y_CHARACTER.md), [R5 del arpegiador](ESTADO_RAMA_SONIDO_Y_CHARACTER.md#2026-12-12--advanced-del-arpegiador--estudio-07-r5-aprobado) y selector de dispositivos integrados. La revisión manual sigue en UI-03, SEQ-02 y ARP-01. |
+| Hecho · Motor | [Swing real](measurements/swing/README.md), [transiciones](ARP_TRANSICIONES.md), [FIT y NEXT](measurements/sequence_bank/README.md) y [fraseo](measurements/arp_phrase/README.md) disponen de pruebas. El núcleo reconoce 14 tipos de acorde. Falta decidir su presentación. |
 
-Los resultados automáticos no sustituyen estas pruebas. No se darán por
-cerrados los clics, la fidelidad al Prophet-6 ni la aceptación visual hasta
-tener evidencia correspondiente.
+## Propuestas posteriores sin versión comprometida
+
+| ID | Estado | Opciones |
+|---|---|---|
+| FUT-01 | Decidir | Estabilización de beta en hosts Windows y Linux, sesiones prolongadas, MIDI y reloj, 44,1/48/96 kHz, bloques de 32 a 512, distribución y licencias. La matriz histórica proponía 0.21 para esta fase. |
+| FUT-02 | Decidir | Musicalidad. Matriz LED de acordes, arpegios armónicos, círculo de quintas, variaciones, humanización y evolución de tensión y resolución. La hoja de diciembre también proponía 0.21 para este trabajo. Resolver el orden junto con FUT-01. |
+| FUT-03 | Decidir | Sonido. Convertir las comparaciones de SON-01 en mejoras de calibración, explorar nuevos Character y preparar un banco propio. Referencia tentativa 0.22. |
+| FUT-04 | Aplazado | Vista PLAY. Macros, controladores, transiciones y uso en directo siguen como propuestas de interpretación para una posible 0.23. |
