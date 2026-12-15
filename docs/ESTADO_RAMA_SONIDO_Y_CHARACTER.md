@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## Windows · alfa 1914cb0
+
+El [ensayo completo](measurements/editor_load/README.md) reemplaza los resultados parciales de 4cf25c9. Se aislaron las conexiones de WebView2 y pasaron las 12 comparaciones de audio. El [plan](PLAN_TRABAJO_ACTUAL.md) distingue los próximos diagnósticos de la aceptación en DAW.
+
 ## Edición directa · 12 de diciembre de 2026
 
 Primeros dos puntos del [plan de cierre](PLAN_TRABAJO_ACTUAL.md). El secuenciador nativo permite arrastre vertical (8 px por semitono), rueda y Mayús + rueda (octava). La cuadrícula conserva la captura al regenerar botones. Se reutiliza prophecySequenceEdit con la velocidad actual, incluso en REST. Los siete OLED comparten el evento de cambio al avanzar o retroceder y conservan el mapeo nativo del reloj. Sin cambios de DSP ni de formato.

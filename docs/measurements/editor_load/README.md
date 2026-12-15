@@ -1,5 +1,22 @@
 # Carga de Character FX con el editor abierto y cerrado
 
+## Validación completa en Windows · alfa 1914cb0
+
+El [flujo de Windows](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555) completó ambos trabajos. El [VST3 probado](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555/artifacts/16832580268) corresponde a la rama `alpha/analog-behavior`. La compilación y pluginval pasaron. El host JUCE independiente cargó el VST3 y realizó 24 mediciones con WebView2, en reposo y con seis notas. [CSV original](windows_final.csv).
+
+En las 12 parejas el audio coincidió bit a bit con el editor abierto y cerrado. Ninguno de los 18.000 bloques medidos superó los 2666,7 µs disponibles. El máximo fue de 1599.6 µs. Los resultados siguientes corresponden al acorde a 48 kHz, 128 muestras y 2×.
+
+| Efecto | p50 cerrado (µs) | p50 abierto (µs) | p99 abierto (µs) | Hilo principal de WebView2 (% de un núcleo) |
+|---|---:|---:|---:|---:|
+| Tube | 492.1 | 507.5 | 1063.9 | 25.20 |
+| Plasma | 345.3 | 347.3 | 928.9 | 25.46 |
+| Spring | 314.5 | 327.8 | 684.2 | 23.12 |
+| Ferrofluid | 290.4 | 293.5 | 602.5 | 27.31 |
+| Neon | 368.2 | 384.3 | 847 | 25.06 |
+| Rotary | 305.5 | 387.2 | 727.5 | 30.76 |
+
+Tube registró el mayor p50 de audio y Rotary la mayor ocupación del hilo del navegador. Una pasada breve por condición no basta para atribuir causalidad. No se midió la GPU. Quedan pendientes una sesión prolongada en LUNA con dispositivo físico y la comprobación del transitorio de Neon desde el primer bloque, excluido por el calentamiento.
+
 Se comparan seis efectos, con y sin un acorde de seis notas (48, 52, 55, 60, 64 y 67), a 48 kHz, 128 muestras y 2×. Cada caso arranca en un proceso nuevo y alterna qué estado del editor se mide primero. Hay 150 bloques de calentamiento y 750 medidos. El plazo es de 2666,67 µs. Los tiempos miden la ejecución de cada bloque, sin incluir la espera hasta el siguiente. Los retrasos del sistema al despertar el hilo quedan fuera de esta métrica.
 
 ## Prueba local

@@ -1,5 +1,7 @@
 # Prophec-Y
 
+**Alfa de Windows validada · 1914cb0.** [Resultados de Character FX con WebView2](docs/measurements/editor_load/README.md) y [descarga del VST3](https://github.com/elmohorn/Prophec-y/actions/runs/49436037555/artifacts/16832580268). Pendiente la prueba de aceptación en LUNA.
+
 [Qué falta para cerrar 0.20](docs/V0_20_CLOSEOUT.md). Incluye el VST3 de referencia, las mediciones y la planilla de pruebas en DAW.
 
 ## Desarrollo en main · 12 de diciembre de 2026

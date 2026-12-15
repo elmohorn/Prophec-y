@@ -1,5 +1,7 @@
 # Qué falta para cerrar Prophec-Y 0.20
 
+**Actualización de la rama alfa.** La [validación de 1914cb0](measurements/editor_load/README.md) completó 24 casos en Windows con el VST3 real. Sigue pendiente la aceptación en LUNA. Las referencias de main de la revisión histórica se conservan abajo.
+
 Revisión del 8 de diciembre de 2026 sobre [main en 527790c](https://github.com/elmohorn/Prophec-y/commit/527790cce8f5a85a58a265d094f23cd904a9ef1f). **Apto para probar en el DAW. Sigue en desarrollo.** Esta revisión ordena la evidencia existente y propone cómo cerrar el hito. No se repitieron las mediciones ni se publicó una versión estable.
 
 **Actualización posterior a la revisión.** Se implementó el punto 1 de restauración para las sesiones nuevas. Ver [compatibilidad y pruebas](ESTADO_RAMA_SONIDO_Y_CHARACTER.md). El binario de referencia de abajo es anterior al cambio. Para validar la restauración usa una compilación posterior que lo incluya. La [auditoría de controles](AUDITORIA_CONTROLES_WEBVIEW.md) cubre el punto 2 de WebView. El [Swing ternario](measurements/swing/README.md) también está implementado.
