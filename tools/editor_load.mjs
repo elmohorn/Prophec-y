@@ -15,16 +15,18 @@ import assert from 'node:assert/strict';
 const [, , exe, bundle] = process.argv;
 const temp = mkdtempSync(join(tmpdir(),'p6-editor-'));
 const devices=['','Tube','Plasma','Spring','Ferrofluid','Neon','Rotary'];
-const port=19291;
-async function attach() {
-  for(let n=0;n<100;n++){
+class AttachmentError extends Error {}
+async function attach(port,child) {
+  let lastError;
+  const end=Date.now()+30000;
+  while(Date.now()<end && child.exitCode===null){
     try {
       const browser=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:1000});
       const context=browser.contexts()[0];
       return context.pages()[0] ?? await context.waitForEvent('page',{timeout:5000});
-    } catch { await pause(150); }
+    } catch (error) { lastError=error; await pause(150); }
   }
-  throw Error('WebView2 did not start');
+  throw new AttachmentError('WebView2 connection failed on port '+port,{cause:lastError});
 }
 async function standalone(type){
   const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
@@ -48,11 +50,25 @@ async function standalone(type){
   return page;
 }
 async function measure(type,playing,open){
+  for(let attempt=0;;++attempt){
+    try { return await runCase(type,playing,open,attempt); }
+    catch(error){
+      // Retry attachment only, before GO. Never discard a measured result.
+      if(!(error instanceof AttachmentError) || attempt>=2) throw error;
+      console.error(devices[type],playing,error);
+      await pause(1500);
+    }
+  }
+}
+async function runCase(type,playing,open,attempt){
   const audio=join(temp,'audio.raw');
   const env={...process.env};
+  // A previous WebView process can outlive its host on Windows.
+  // Use a different endpoint for every visible editor in this run.
+  const port=19291+12*attempt+2*(type-1)+Number(playing);
   if(bundle && open){
     env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port='+port;
-    env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+type+playing);
+    env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+port);
   }
   const child=spawn(exe,[type,+open,+playing,audio,bundle||'local'],{env,stdio:['pipe','pipe','inherit']});
   const exit=once(child,'exit');
@@ -64,7 +80,7 @@ async function measure(type,playing,open){
     assert.equal((await lines.next()).value,'READY');
     let metrics, before;
     if(open){
-      page=bundle ? await attach() : await standalone(type);
+      page=bundle ? await attach(port,child) : await standalone(type);
       page.on('pageerror',e=>errors.push(String(e)));
       await page.locator('#fx').evaluate(el=>el.click());
       const picker='.character-device-picker [data-character-type="'+type+'"]';
@@ -124,7 +140,7 @@ async function measure(type,playing,open){
 try{
   console.log('target,device,playing,editor,p50_us,p99_us,max_us,late,peak,renderer_thread_pct,sha256');
   const mismatch=[];
-  for(let t=1;t<=6;t++) for(const playing of [false,true]){
+  for(const t of [6,1,2,3,4,5]) for(const playing of [true,false]){
     const first=Boolean((t+Number(playing))%2);
     const a=await measure(t,playing,first);
     const b=await measure(t,playing,!first);
