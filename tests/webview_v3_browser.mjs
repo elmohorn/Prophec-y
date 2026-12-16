@@ -75,8 +75,8 @@ try {
     e.name === 'prophecyParameter' && e.payload.id === 'wrapper_midi_input_channel' && e.payload.value === 5/16)), true);
   await glass.locator('[data-page="MIDI"]').click();
   await page.evaluate(() => { window.__nativeEvents.length = 0; });
-  assert.equal(await page.locator('.knob-slot').count(), 39);
-  assert.equal(await page.locator('.tactile-btn').count(), 25);
+  assert.equal(await page.locator('.program-panel .knob-slot').count(), 35);
+  assert.equal(await page.locator('.program-panel .tactile-btn').count(), 30);
   assert.equal(await page.locator('body').evaluate(el => el.classList.contains('juce-hosted')), true);
   assert.equal(await page.evaluate(() => window.__nativeEvents.filter(e => e.name === 'prophecyParameter').length), 0,
     'Creating Character knobs must not write parameter defaults to the host');
@@ -99,8 +99,8 @@ try {
       character_bypass: 0, character_type: 0, character_custom_type: 0
     });
     return {
-      knob: document.querySelectorAll('.knob-slot')[0].dataset.val,
-      character: document.querySelectorAll('.knob-slot')[30].dataset.val,
+      knob: document.querySelector('.program-panel [data-param-id=nrpn_0000]').dataset.val,
+      character: document.querySelector('.knob-slot[data-param-id=character_tube_drive]').dataset.val,
       echoed: window.__nativeEvents.filter(e => e.name === 'prophecyParameter').length
     };
   });
@@ -124,7 +124,7 @@ try {
     glassModeBeforePreset, 'Preset state hydration must not trigger parameter feedback');
 
   // Real arpeggiator button dispatches a host parameter, not a demo-only state.
-  await page.locator('.tactile-btn').nth(14).click();
+  await page.locator('#arp-on-btn').click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'nrpn_0160')), true);
 
@@ -372,29 +372,80 @@ try {
   await page.locator('#g-close').click();
   assert.equal(await page.locator('#v3-preset-drawer').getAttribute('aria-hidden'), 'true');
 
-  // FX and LFO selectors must use verified algorithm/waveform indices.
-  await page.locator('.fx-pair .oled-selector').first().click();
-  assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
-    e.name === 'prophecyParameter' && e.payload.id === 'nrpn_0119' && Math.abs(e.payload.value - 0.8) < 1e-6)), true);
-  await page.evaluate(() => window.__nativeListeners.prophecyHostState({
-    nrpn_0119: 0.6, nrpn_0127: 6/9, nrpn_0090: 1
-  }));
-  assert.equal(await page.locator('.fx-pair .oled-selector').first().locator('.oled-sel-val').textContent(), 'CHORUS');
-  assert.equal(await page.locator('.fx-pair .oled-selector').nth(1).locator('.oled-sel-val').textContent(), 'HALL');
-  assert.equal(await page.locator('.mod-row .oled-selector').first().locator('.oled-sel-val').textContent(), 'S&H');
-
+  // The two FX banks share controls but retain independent automation.
+  const panelControl=n=>page.locator('.program-panel [data-param-id=nrpn_'+String(n).padStart(4,'0')+']');
+  const host=values=>page.evaluate(v=>window.__nativeListeners.prophecyHostState(v),values);
+  const clear=()=>page.evaluate(()=>window.__nativeEvents.length=0);
+  const writes=()=>page.evaluate(()=>window.__nativeEvents.filter(e=>e.name==='prophecyParameter').map(e=>e.payload));
+  const fxBank=letter=>page.locator('.program-fx').getByText('FX '+letter,{exact:true}).click();
+  const linked=new Set();
+  async function collectPanel(){
+    const ids=await page.locator('.program-panel [data-param-id]').evaluateAll(nodes=>
+      nodes.flatMap(e=>[e.dataset.paramId,e.dataset.modeId].filter(Boolean)));
+    for(const id of ids)linked.add(Number(id.slice(5)));
+  }
+  await collectPanel();
+  await clear();
+  await host({nrpn_0119:.6,nrpn_0127:6/9,nrpn_0090:1,nrpn_0120:.32,nrpn_0128:.74,
+              nrpn_0121:.26,nrpn_0124:.8,nrpn_0132:.1,nrpn_0047:.5,nrpn_0051:1});
+  assert.equal(await panelControl(119).innerText(),'CHORUS');
+  assert.equal(await panelControl(120).getAttribute('data-val'),'32.00');
+  assert.equal(await panelControl(90).locator('[aria-pressed=true]').getAttribute('title'),'Sample & hold');
+  await fxBank('B');
+  assert.equal(await panelControl(127).innerText(),'HALL');
+  assert.equal(await panelControl(128).getAttribute('data-val'),'74.00');
+  await collectPanel();
+  assert.equal(await panelControl(130).locator('.knob-label').textContent(),'EARLY');
+  await host({nrpn_0127:1/9,nrpn_0131:1});
+  await collectPanel();
+  assert.equal(await panelControl(132).getAttribute('data-val'),'10.00');
+  await fxBank('A');
+  assert.deepEqual(await writes(),[]);
+  await panelControl(119).click();
+  assert.deepEqual(await writes(),[{id:'nrpn_0119',value:.8}]);
+  await host({nrpn_0119:.2,nrpn_0123:1});
+  await collectPanel();
+  assert.deepEqual([...linked].sort((a,b)=>a-b),[
+    0,1,2,3,4,5,6,7,8,9,10,11,27,28,29,30,31,32,33,45,46,47,48,49,50,51,52,
+    62,63,64,66,67,68,69,70,71,77,78,79,80,81,82,88,89,90,91,93,94,95,96,97,98,
+    109,110,111,112,113,114,115,119,120,121,122,123,124,127,128,129,130,131,132,
+    135,143,144,145,146,147,148,149,156,157,158]);
+  await clear();
+  await panelControl(124).locator('svg').press('ArrowRight');
+  await panelControl(123).click();
+  assert.equal(await panelControl(121).getAttribute('data-val'),'26.00');
+  assert.deepEqual(await writes(),[{id:'nrpn_0124',value:.9},{id:'nrpn_0123',value:0}]);
+  await host({nrpn_0119:.6});
+  await clear();
+  for(let i=0;i<5;i++)await panelControl(90).locator('button').nth(i).click();
+  assert.deepEqual(await writes(),Array.from({length:5},(_,i)=>({id:'nrpn_0090',value:i/4})));
+  await host({nrpn_0028:0,nrpn_0157:0,nrpn_0031:1,nrpn_0052:0,nrpn_0048:1});
+  await clear();
+  await panelControl(29).click({button:'right'});
+  await panelControl(156).click({delay:550});
+  await panelControl(31).click({button:'right'});
+  await panelControl(52).click();
+  assert.deepEqual(await writes(),[{id:'nrpn_0028',value:1/3},{id:'nrpn_0157',value:1/6},
+      {id:'nrpn_0031',value:11/24},{id:'nrpn_0052',value:1}]);
+  assert.equal(await panelControl(48).getAttribute('aria-pressed'),'true');
+  const faders=page.locator('.program-panel .rails svg');
+  for(const fader of await faders.all())await fader.press('End');
+  assert.ok(await page.evaluate(()=>document.querySelector('.rails').getBoundingClientRect().right <
+    document.querySelector('.drive .knob-label').getBoundingClientRect().left));
+  assert.equal(await page.locator('.program-panel .module').evaluateAll(nodes=>
+    nodes.every(e=>e.scrollWidth<=e.clientWidth+3&&e.scrollHeight<=e.clientHeight+3)),true);
   // Arp selector and key tracking must drive native parameter IDs.
   await page.locator('.arp-oled-row .oled-selector').first().click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'nrpn_0161' && e.payload.value === 0.25)), true);
-  await page.locator('[data-seg="keytrack"] .seg-opt').nth(2).click();
+  await panelControl(47).click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'nrpn_0047' && e.payload.value === 1)), true);
   await page.evaluate(() => window.__nativeListeners.prophecyHostState({
     nrpn_0161: 0.75, nrpn_0162: 1, wrapper_clock_source: 0, nrpn_0047: 0.5
   }));
   assert.equal(await page.locator('.arp-oled-row .oled-selector').first().locator('.oled-sel-val').textContent(), 'RANDOM');
-  assert.equal(await page.locator('[data-seg="keytrack"] .seg-opt').nth(1).getAttribute('class').then(s => s.includes('active')), true);
+  assert.equal(await panelControl(47).locator('.oled-sel-val').textContent(),'HALF');
 
   // All ten raw divisions must survive automation and be reachable by cycling.
   const division=page.locator('#arp-division');
@@ -417,7 +468,7 @@ try {
 
   // Reverse cycle must issue just one complete host gesture, even at wraparound.
   for(const [selector,id,value] of [['#arp-division','nrpn_0163',1],
-      ['#arp-clock','wrapper_clock_source',.5],['.fx-pair .oled-selector','nrpn_0119',.4]]) {
+      ['#arp-clock','wrapper_clock_source',.5],['.program-fx .oled-selector','nrpn_0119',.4]]) {
     await page.evaluate(()=>window.__nativeEvents.length=0);
     await page.locator(selector).first().click({button:'right'});
     assert.deepEqual(await page.evaluate(()=>window.__nativeEvents.filter(e=>
@@ -554,8 +605,8 @@ try {
   // Every main dial and mixer fader must delimit both wheel and double-click writes.
   const badGestures=await page.evaluate(()=>{
     const failures=[];
-    const controls=[...document.querySelectorAll('.knob-slot[data-param-id] svg.p-knob, #mixer-faders svg.p-fader')];
-    if(controls.length!==40)failures.push('control count '+controls.length);
+    const controls=[...document.querySelectorAll('.program-panel svg.p-knob, .program-panel svg.p-fader, .character-fx .knob-slot[data-param-id] svg.p-knob')];
+    if(controls.length!==45)failures.push('control count '+controls.length);
     for(const el of controls)for(const event of [new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}),new WheelEvent('wheel',{bubbles:true,deltaY:-1}),new MouseEvent('dblclick',{bubbles:true})]){
       window.__nativeEvents.length=0;
       el.dispatchEvent(event);

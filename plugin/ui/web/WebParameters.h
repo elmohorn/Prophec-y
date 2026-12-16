@@ -22,6 +22,10 @@ void visitWebParameters(Visit append)
     for(int nrpn:kKnobNrpn)append(nrpnId(nrpn));
     for(int nrpn:kFaderNrpn)append(nrpnId(nrpn));
     for(int nrpn:kSwitchNrpn)append(nrpnId(nrpn));
+    // Panel 02 uses existing program parameters, including both FX banks.
+    for(const int nrpn : {1,6,10,11,28,31,48,50,51,52,64,66,82,96,98,109,
+                          110,111,112,113,114,115,121,122,123,124,129,130,131,132,157,158})
+        append(nrpnId(nrpn));
     append("wrapper_master_output_db");
     append("wrapper_oversampling");
     append(p6plugin::kMidiInputChannelID);

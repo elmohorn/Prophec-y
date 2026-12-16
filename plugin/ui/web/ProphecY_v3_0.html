@@ -1156,6 +1156,90 @@ body .mod-sub{color:#a09a94}
 .p-knob:focus-visible{border-radius:50%}
 </style>
 <script>document.fonts.load("12px Panel").catch(()=>{});</script>
+<style id="panel-02">
+body.juce-hosted .right-synth .program-panel{display:grid;gap:3px;width:1124px;grid-template-columns:150px 170px 232px 322px 238px;height:248px}
+body.juce-hosted .right-synth .program-panel.lower{height:238px;grid-template-columns:150px 184px 148px 192px 208px 227px}
+.program-panel[hidden],body.juce-hosted .right-synth .audio-row[hidden],body.juce-hosted .right-synth .mod-row[hidden]{display:none!important}
+body.juce-hosted .program-panel .module{min-width:0;padding:5px 9px 7px!important;display:flex;flex-direction:column;justify-content:space-between;gap:0!important;height:100%;box-sizing:border-box;position:relative}
+.program-panel .module:not(:last-child):after{content:"";position:absolute;right:-2px;width:1px;background:#0b0b0c;box-shadow:1px 0 #ffffff30;top:2px;bottom:2px}
+.program-panel .mod-head{height:24px;min-height:24px;flex:none;margin:0!important;padding:0 0 3px!important;justify-content:space-between}
+.program-panel .mod-title{font-size:13px!important;white-space:nowrap}
+.program-panel .line{display:flex;align-items:center;justify-content:space-evenly;gap:4px;width:100%}
+.program-panel .pair{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%;justify-items:stretch}
+.program-panel .tactile-btn{flex:1;min-width:0;padding:3px 2px!important;font-size:10.5px!important;letter-spacing:.25px;white-space:nowrap;height:31px!important}
+.program-panel .knob-label{font-size:10.5px!important;white-space:nowrap;line-height:11px}
+.program-panel .knob-slot{min-width:0;display:flex;justify-content:center;position:relative}
+.program-panel .oled-selector{flex:1;display:flex;justify-content:space-between;align-items:center;gap:5px;height:30px;min-width:0;padding:4px 7px!important;white-space:nowrap}
+.program-panel .oled-sel-val{color:#c2f4ff!important;font:12px Panel!important}
+.program-panel .oled-sel-lbl{font-size:10px}
+.program-panel .line.filters{display:grid;grid-template-columns:76px 69px 69px 1fr;height:100px;gap:4px}
+.program-panel .filters+.filters{border-top:1px solid #121214;box-shadow:inset 0 1px #ffffff25}
+.program-panel .col{display:grid;gap:7px}
+.program-panel .dest{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 4px;width:100%}
+.program-panel .scope{width:100%;height:43px;display:block;border-radius:5px;background:#0b1016;box-shadow:0 1px 1px #fff2,inset 0 2px 5px #000}
+.program-panel .tactile-btn:disabled{opacity:.48}
+.program-panel button:focus-visible{outline:1px solid #acf}
+
+body.juce-hosted .program-panel .oled-selector{flex-direction:row;flex-grow:0;flex-basis:auto;min-height:32px}
+.program-panel .oled-sel-lbl:empty{display:none}
+.program-panel .oled-selector:has(.oled-sel-lbl:empty){justify-content:center}
+.program-panel .oled-sel-val{letter-spacing:.5px}
+.program-panel .module:nth-child(3) .comp-slot{min-width:0}
+.program-panel .comp-slot .knob-label{font-size:10px!important}
+.program-panel .mod-head{box-sizing:border-box}
+.program-panel .line .oled-selector{flex-grow:1!important}
+.program-panel .line .oled-selector:has(.oled-sel-lbl:empty){flex-grow:2!important}
+.program-panel .tactile-btn{touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.program-panel .p-knob{touch-action:none}
+.program-panel .knob-val{font:10px/12px Panel,sans-serif!important;color:#aebcc9;letter-spacing:.4px}
+.program-panel .rails>.comp-slot{display:flex;flex-direction:column;gap:2px;align-items:center}
+body.juce-hosted .right-synth .program-panel:not(.lower){grid-template-columns:150px 170px 232px 322px 238px;grid-template-rows:248px}
+body.juce-hosted .program-panel .module{padding:6px 10px 10px!important}
+body.juce-hosted .program-panel .knob-wrap .knob-val{display:none}
+body.juce-hosted .program-panel .knob-wrap{gap:4px}
+body.juce-hosted .program-panel .tactile-btn{height:27px!important;letter-spacing:.3px!important}
+body.juce-hosted .program-panel .mod-head{height:26px;min-height:26px}
+body.juce-hosted .program-panel .mix2{display:grid;grid-template-columns:137px 1fr;grid-template-rows:26px 1fr;align-items:center;column-gap:5px!important}
+body.juce-hosted .program-panel .mix2 .mod-head{grid-column:1/-1}
+body.juce-hosted .program-panel .rails{height:auto!important;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+body.juce-hosted .program-panel .rails>.comp-slot{gap:7px}
+body.juce-hosted .program-panel .rails .p-fader{height:130px;width:31px}
+body.juce-hosted .program-panel .rails .knob-val{font-size:11px!important;color:#ced7de}
+body.juce-hosted .program-panel .drive{height:156px;border-left:1px solid #0008;box-shadow:inset 1px 0 #ffffff13;padding-left:6px}
+body.juce-hosted .program-panel .drive .knob-wrap{gap:7px}
+body.juce-hosted .program-panel .drive .knob-val{display:block}
+body.juce-hosted .program-panel .drive .knob-label{font-size:9px!important;letter-spacing:.15px}
+body.juce-hosted .program-panel .line.filters{grid-template-columns:77px 64px 62px 1fr;gap:4px;height:95px}
+body.juce-hosted .program-panel .filters .oled-selector{flex-direction:column;height:52px;justify-content:center;gap:3px}
+body.juce-hosted .program-panel .filters .oled-sel-lbl:after{content:" TRACK"}
+body.juce-hosted .program-panel .filters .oled-sel-lbl{font-size:9px;letter-spacing:.2px;color:#94a8b8}
+body.juce-hosted .program-panel .wave{display:flex;align-items:center;background:#080f16;border:1px solid #16191d;box-shadow:inset 0 1px 4px #000,0 1px #ffffff30;border-radius:5px;padding:1px}
+body.juce-hosted .program-panel .wave button{width:21px;height:26px;color:#71899d;background:none;border:0;padding:2px;cursor:pointer}
+body.juce-hosted .program-panel .wave button:hover,body.juce-hosted .program-panel .wave button[aria-pressed=true]{color:#c8f7ff;filter:drop-shadow(0 0 3px #48bfff)}
+body.juce-hosted .program-panel .wave button[aria-pressed=true]{box-shadow:inset 0 -2px #6edffe}
+body.juce-hosted .program-panel .shapeRow .oled-selector{display:none}
+body.juce-hosted .program-panel .quick{display:flex;gap:7px;height:64px;align-items:center}
+body.juce-hosted .program-panel .scope{height:48px!important}
+body.juce-hosted .program-panel .env .line:last-child{height:64px}
+body.juce-hosted .program-panel .env .line:nth-child(3){gap:0;height:68px}
+body.juce-hosted .program-panel .env .line:nth-child(3) svg{width:42px;height:42px}
+body.juce-hosted .program-panel.lower .tactile-btn{font-size:10px!important}
+body.juce-hosted .program-panel .dest,body.juce-hosted .program-panel .pair{gap:7px 5px}
+body.juce-hosted .program-panel .oled-selector{min-height:28px!important}
+body.juce-hosted .program-panel .lf .shapeRow{gap:7px}
+body.juce-hosted .program-panel .module .mod-title{letter-spacing:1.4px!important}
+body.juce-hosted .program-panel .knob-label{letter-spacing:.5px!important}
+body.juce-hosted .program-panel .filters .knob-slot:first-child svg{width:72px;height:72px}
+body.juce-hosted .program-panel .line.filters{height:98px}
+body.juce-hosted .program-panel .filters+.filters{padding-top:6px;box-sizing:border-box}
+body.juce-hosted .program-panel .rails .knob-label{letter-spacing:.3px!important}
+body.juce-hosted .program-panel .line.filters .knob-label{font-size:10px!important}
+body.juce-hosted .program-panel svg{touch-action:none}
+body.juce-hosted .program-panel .lf .shapeRow button{touch-action:manipulation}
+body.juce-hosted .program-panel .oled-sel-val{font-family:Panel,sans-serif!important}
+body.juce-hosted .program-panel .tactile-btn{touch-action:manipulation;user-select:none}
+body.juce-hosted .program-panel .tactile-btn[data-mode-id]{font-size:10px!important}
+</style>
 </head>
 <body>
 <template id="prophecy-glass-template"><style>
@@ -2648,16 +2732,6 @@ ${opts.miniature ? `
     }
   }
   // Bind discrete selectors to verified native APVTS parameters.
-  const nativeTypeSelectors=[...document.querySelectorAll('.fx-pair .oled-selector'),document.querySelector('.mod-row .oled-selector')];
-  const nativeTypeIds=['nrpn_0119','nrpn_0127','nrpn_0090'];
-  const nativeTypeMax=[5,9,4];
-  nativeTypeSelectors.forEach((el,i)=>el?.addEventListener('change',()=>{
-    const opts=el.dataset.opts.split(',');
-    const index=opts.indexOf(el.querySelector('.oled-sel-val')?.textContent?.trim());
-    if(index<0)return;
-    const id=nativeTypeIds[i];
-    bridge.gesture(id,'begin');bridge.setNormalized(id,index/nativeTypeMax[i]);bridge.gesture(id,'end');
-  }));
   const arpSelectors=[...document.querySelectorAll('.arp-oled-row .oled-selector')];
   const selectIds=['nrpn_0161','nrpn_0162','nrpn_0163','wrapper_clock_source'];
   const selectRaw=[[0,1,2,3,4],[0,1,2],[0,1,2,3,4,5,6,7,8,9],[1,0,2]];
@@ -2671,13 +2745,6 @@ ${opts.miniature ? `
     bridge.setNormalized(id,selectRaw[i][idx]/selectMax[i]);
     bridge.gesture(id,'end');
   }));
-  const keyTrack=document.querySelector('[data-seg="keytrack"]');
-  keyTrack?.querySelectorAll('.seg-opt').forEach((el,i)=>el.addEventListener('click',()=>{
-    bridge.gesture('nrpn_0047','begin');bridge.setNormalized('nrpn_0047',i/2);
-    bridge.gesture('nrpn_0047','end');
-  }));
-  // The six-track/64-step note/velocity payload is owned by the native C++
-  // patch. The HTML editor only displays snapshots and sends validated edits.
   const seq=window.__prophecySequencer;
   const controls=document.createElement('div');
   controls.className='seq-native-controls';
@@ -3291,24 +3358,270 @@ function drawOrganicRotary(signal){
     window.prophecyGlass?.setPresetState?.((data?.name||'Unnamed Preset')+(data?.dirty?' *':''),Number(data?.index??-1),Number(data?.total??0));
     window.dispatchEvent(new CustomEvent('prophecyLoadedPresetChanged',{detail:data}));
   });
+  // Panel 02. Bind by program ID, independently of the standalone demo order.
+  function mountPanel02(){
+    const hw=window.__prophecyHardwareUI;
+    const id=n=>'nrpn_'+String(n).padStart(4,'0');
+    const cache=new Map(), bindings=new Map();
+    const read=n=>cache.get(n)??0;
+    const make=(parent,cls,text='',tag='div')=>{
+      const el=document.createElement(tag);
+      el.className=cls;el.textContent=text;parent.append(el);
+      return el;
+    };
+    const line=(p,c='')=>make(p,'line '+c);
+    const rows=['.audio-row','.mod-row'].map((selector,i)=>{
+      const demo=document.querySelector(selector);
+      const row=document.createElement('div');
+      row.className='program-panel'+(i?' lower':'');
+      demo.hidden=true;demo.after(row);return row;
+    });
+    function section(i,title,cls=''){
+      const p=make(rows[i],'module '+cls,'','section');
+      p.setAttribute('aria-label',title);
+      make(make(p,'mod-head'),'mod-title',title,'span');
+      return p;
+    }
+    function bind(n,el,paint){
+      el.dataset.paramId=id(n);
+      bindings.set(n,paint);
+      paint(read(n));
+    }
+    function edit(n,value){
+      cache.set(n,value);
+      bridge.setNormalized(id(n),value);
+    }
+    function feedback(el,label,value,v){
+      window.prophecyGlass?.showParameter?.(label,value,'',el.closest('.module').getAttribute('aria-label'),100*v);
+    }
+    function continuous(p,n,label,size,initial,opts={}){
+      const el=make(p,size?'knob-slot':'comp-slot');
+      let applying=true;
+      const formatValue=opts.formatValue??(v=>Math.round(100*(opts.bipolar?2*v-1:v))+'%');
+      const control=hw[size?'createKnob':'createFader'](el,{
+        size,length:98,label,value:cache.get(n)??initial,resetValue:initial,
+        knurled:true,ticks:true,ledRing:size>=50,...opts,formatValue,
+        onChange(v){
+          el.dataset.val=(100*v).toFixed(2);
+          opts.draw?.(v);
+          if(applying)return;
+          edit(n,v);feedback(el,label,formatValue(v),v);
+        }
+      });
+      if(!cache.has(n))cache.set(n,initial);
+      bind(n,el,v=>{
+        if(control.getValue()===v)return;
+        applying=true;
+        try{control.setValue(v)}finally{applying=false}
+      });
+      applying=false;
+      control.svg.addEventListener('pointerdown',()=>begin(id(n)),true);
+      control.svg.addEventListener('lostpointercapture',()=>{if(activeGesture===id(n))end()});
+      if(opts.detents)control.svg.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowDown','ArrowRight','ArrowUp'].includes(e.key))return;
+        e.stopImmediatePropagation();e.preventDefault();
+        control.setValue(control.getValue()+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1)/(opts.detents-1));
+      },true);
+    }
+    const pressed=(el,on)=>{
+      el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));
+    };
+    function button(p,label){
+      const b=make(p,'tactile-btn','','button');
+      make(b,'tactile-led','','span');b.append(label);return b;
+    }
+    function toggle(p,n,label,after){
+      const b=button(p,label);
+      const paint=v=>pressed(b,v>=.5);
+      bind(n,b,paint);
+      b.onclick=()=>{
+        const v=read(n)>=.5?0:1;
+        paint(v);edit(n,v);after?.();
+      };
+      return b;
+    }
+    function choice(p,n,label,values,max=values.length-1,after){
+      const el=make(p,'oled-selector','','button');
+      make(el,'oled-sel-lbl',label,'span');
+      const out=make(el,'oled-sel-val','','span');
+      const index=v=>Math.min(values.length-1,Math.round(v*max));
+      const paint=v=>{out.textContent=values[index(v)]};
+      bind(n,el,paint);
+      const step=d=>{
+        const v=((index(read(n))+d+values.length)%values.length)/max;
+        paint(v);edit(n,v);after?.();
+      };
+      el.onclick=()=>step(1);
+      el.oncontextmenu=e=>{e.preventDefault();step(-1)};
+      return el;
+    }
+    for(const i of [0,1]){
+      const s=section(0,'OSCILLATOR '+(i+1));
+      let r=line(s);
+      continuous(r,i?5:0,'FREQ',48,.4,{detents:61,formatValue:v=>(Math.round(v*60)-24)+' st'});
+      if(i)continuous(r,6,'FINE',39,.5,{bipolar:true,formatValue:v=>Math.round(v*100-50)+' ct'});
+      else continuous(r,3,'SHAPE',39,.5);
+      r=line(s);
+      if(i)continuous(r,8,'SHAPE',40,.5);
+      continuous(r,i?9:4,'PULSE WIDTH',i?40:46,.5);
+      r=line(s);
+      if(i){toggle(r,10,'LOW FREQ');toggle(r,11,'KEYBOARD')}
+      else toggle(r,1,'SYNC');
+    }
+    const mix=section(0,'MIXER','mix2'),rails=line(mix,'rails');
+    for(const [n,label] of [[2,'OSC 1'],[7,'OSC 2'],[27,'SUB'],[32,'NOISE']])
+      continuous(rails,n,label,0,n===2?1:0);
+    continuous(line(mix,'drive'),64,'DISTORTION',32,0);
+    const filters=section(0,'FILTERS');
+    for(const hp of [true,false]){
+      const r=line(filters,'filters');
+      continuous(r,hp?49:45,hp?'HIGH PASS':'LOW PASS',51,hp?0:1);
+      continuous(r,hp?50:46,'RESONANCE',40,0);
+      continuous(r,hp?82:77,'ENV AMT',40,.5,{bipolar:true});
+      choice(make(r,'col'),hp?51:47,'KEY',['OFF','HALF','FULL']);
+    }
+
+    // Both banks stay subscribed. Rebuild only when the selected algorithm
+    // or its time/division binding changes, never on ordinary automation.
+    const fx=section(0,'EFFECTS','program-fx');
+    const types=['OFF','BBD DELAY','DIG DELAY','CHORUS','PHASER 1','PHASER 2','HALL','ROOM','PLATE','SPRING'];
+    const divisions=['1','1/2 D','1/2','1/4 T','1/4 D','1/4','1/8 D','1/8','1/8 T','1/16 D','1/16'];
+    let bank=119,layout='';
+    function renderFx(){
+      const max=bank===119?5:9,type=Math.round(read(bank)*max);
+      const delay=type===1||type===2,sync=delay&&read(bank+4)>=.5;
+      const next=[bank,type,sync].join('/');
+      if(next===layout)return;
+      layout=next;
+      const focus=fx.contains(document.activeElement)?document.activeElement.dataset.paramId:null;
+      if(activeGesture&&fx.querySelector('[data-param-id="'+activeGesture+'"]'))end();
+      for(const base of [119,127])for(let n=base;n<=base+5;n++)bindings.delete(n);
+      while(fx.children.length>1)fx.lastChild.remove();
+      const top=line(fx);
+      for(const base of [119,127]){
+        const b=button(top,base===119?'FX A':'FX B');
+        pressed(b,bank===base);
+        b.onclick=()=>{bank=base;renderFx();fx.querySelector('.on').focus({preventScroll:true})};
+      }
+      choice(top,bank,'',types.slice(0,max+1),max,renderFx).style.flex='2.4';
+      const r=line(fx);
+      continuous(r,bank+1,'MIX',44,0);
+      if(sync)continuous(r,bank+5,'DIVISION',44,.5,{detents:11,formatValue:v=>divisions[Math.round(v*10)]});
+      else continuous(r,bank+2,delay?'TIME':type===0?'PARAM 1':type>=6?'TIME':'RATE',44,.5);
+      const secondary=delay?'FEEDBACK':type===0?'PARAM 2':type===9?'TONE':type>=6?'EARLY':'DEPTH';
+      continuous(r,bank+3,secondary,44,.5);
+      const bottom=line(fx);
+      const clock=toggle(bottom,bank+4,'CLOCK SYNC',renderFx);
+      clock.disabled=!delay;
+      if(!delay){bindings.delete(bank+4);pressed(clock,false)}
+      toggle(bottom,135,'FX ENABLE');
+      if(focus)fx.querySelector('[data-param-id="'+focus+'"]')?.focus({preventScroll:true});
+    }
+    renderFx();
+    const poly=section(1,'POLY MOD'),sources=line(poly);
+    continuous(sources,143,'FILTER ENV',40,.5,{bipolar:true});
+    continuous(sources,144,'OSC 2',40,.5,{bipolar:true});
+    const destinations=make(poly,'pair');
+    ['FREQ 1','SHAPE 1','PW 1','LP','HP'].forEach((name,i)=>{
+      const b=toggle(destinations,145+i,name);
+      if(i===2)b.style.gridColumn='1/3';
+    });
+    const lfo=section(1,'LFO','lf'),rate=line(lfo);
+    continuous(rate,88,'RATE',44,.5);continuous(rate,89,'AMOUNT',44,0);
+    const shapes=line(lfo,'shapeRow'),wave=make(shapes,'wave');
+    wave.setAttribute('role','group');wave.setAttribute('aria-label','LFO shape');
+    const paths=['M1 10L5 2L13 18L17 10','M1 16L9 3V16L17 3','M1 3L9 16V3L17 16','M1 16V4H9V16H17V4','M1 12H4V3H8V16H12V7H17'];
+    const keys=['Triangle','Saw','Reverse saw','Square','Sample & hold'].map((name,i)=>{
+      const k=make(wave,'','','button');k.title=name;k.setAttribute('aria-label',name);
+      k.innerHTML='<svg aria-hidden="true" viewBox="0 0 18 20"><path d="'+paths[i]+'" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.45"/></svg>';
+      k.onclick=()=>{edit(90,i/4);paintShape(i/4);feedback(k,'LFO',name,i/4)};
+      return k;
+    });
+    const paintShape=v=>keys.forEach((k,i)=>pressed(k,i===Math.round(4*v)));
+    bind(90,wave,paintShape);toggle(shapes,91,'SYNC');
+    const pressure=section(1,'AFTERTOUCH');
+    continuous(line(pressure),109,'AMOUNT',52,.5,{bipolar:true});
+    for(const m of [lfo,pressure]){
+      const r=make(m,'dest'),at=m===pressure;
+      const numbers=at?[110,111,115,112,113,114]:[93,94,95,97,98,96];
+      ['FREQ 1','FREQ 2',at?'LFO':'PW','LP','HP','AMP'].forEach((name,i)=>toggle(r,numbers[i],name));
+    }
+    for(const amp of [false,true]){
+      const s=section(1,amp?'AMP ENVELOPE':'FILTER ENVELOPE','env');
+      const graph=make(s,'');graph.style.width='100%';
+      graph.innerHTML='<svg viewBox="0 0 170 42" class="scope" preserveAspectRatio="none"><path/></svg>';
+      const path=graph.querySelector('path'),color=amp?'#ef6465':'#54c8fa';
+      path.setAttribute('fill',color+'22');path.setAttribute('stroke',color);path.setAttribute('stroke-width','1.6');
+      const values=[0,.3,.75,.25],r=line(s);
+      ['ATK','DEC','SUS','REL'].forEach((name,i)=>{
+        continuous(r,(amp?67:78)+i,name,amp?30:27,values[i],{draw(v){
+          values[i]=v;
+          const [a,d,sustain,release]=values,x=5+a*45,y=x+12+d*40,h=36-30*sustain;
+          path.setAttribute('d','M4 38 L'+x+' 5 L'+y+' '+h+' H120 L'+(128+release*38)+' 38');
+        }});
+      });
+      if(amp){
+        const bottom=line(s);
+        continuous(bottom,66,'ENV AMOUNT',31,1);toggle(bottom,71,'VELOCITY');
+      }else{
+        const quick=make(s,'quick');toggle(quick,52,'HP VEL');toggle(quick,48,'LP VEL');
+      }
+    }
+    const perf=section(1,'PERFORMANCE'),r=line(perf);
+    ['GLIDE','SLOP','PAN','VOL'].forEach((name,i)=>continuous(r,[30,33,63,62][i],name,33,i===3?1:0));
+    const modes=line(perf);
+    function mode(n,modeId,label,values){
+      const b=toggle(modes,n,label),click=b.onclick;
+      let held=false,timer;
+      const max=values.length-1;
+      b.dataset.modeId=id(modeId);
+      const paint=v=>{
+        const value=values[Math.round(v*max)];
+        b.lastChild.textContent=label+' '+value;
+        b.title=label+' · '+value+' (hold, right-click or Shift+Enter)';
+      };
+      bindings.set(modeId,paint);paint(read(modeId));
+      const advance=()=>{
+        const v=((Math.round(read(modeId)*max)+1)%values.length)/max;
+        edit(modeId,v);paint(v);feedback(b,label,values[Math.round(v*max)],v);
+      };
+      b.onpointerdown=e=>{
+        held=false;clearTimeout(timer);
+        if(e.button===0)timer=setTimeout(()=>{held=true;advance()},480);
+      };
+      b.onpointerleave=b.onpointerup=b.onpointercancel=()=>clearTimeout(timer);
+      window.addEventListener('blur',()=>clearTimeout(timer));
+      b.oncontextmenu=e=>{e.preventDefault();clearTimeout(timer);if(!held)advance()};
+      b.onclick=e=>{if(e.shiftKey)advance();else if(!held||!e.detail)click();held=false};
+    }
+    mode(29,28,'GLIDE',['RATE','RATE L','TIME','TIME L']);
+    mode(156,157,'UNISON',['1V','2V','3V','4V','5V','6V','CHORD']);
+    choice(perf,158,'KEY MODE',['LOW','HIGH','LAST','LOW R','HIGH R','LAST R']);
+    // The patch stores 0..24. Show the effective range without rewriting legacy values.
+    choice(perf,31,'P WHEEL RANGE',Array.from({length:13},(_,i)=>'±'+i+' ST'),24);
+    return state=>{
+      for(const [key,value] of Object.entries(state)){
+        if(!key.startsWith('nrpn_'))continue;
+        const n=Number(key.slice(5)),v=clamp(value);
+        cache.set(n,v);
+        bindings.get(n)?.(v);
+      }
+      renderFx();
+    };
+  }
+  const updatePanel02=mountPanel02();
+
   // Host automation/preset restores: no UI->host echo while applying a snapshot.
   backend.addEventListener('prophecyHostState',state=>{
     if(!state||typeof state!=='object')return;
     bridge.suppress=true;
     try{
-      ids.forEach((id,i)=>{if(!id||!(id in state))return;const slot=knobSlots[i];const v=clamp(state[id]);
+      updatePanel02(state);
+      ids.forEach((id,i)=>{if(i<30||!id||!(id in state))return;const slot=knobSlots[i];const v=clamp(state[id]);
         slot.dataset.val=(v*100).toFixed(2);slot._knob?.setValue(v);});
-      faderIds.forEach((id,i)=>{if(id in state)window.__prophecyFaderObjects?.[i]?.setValue(clamp(state[id]));});
-      switchIds.forEach((id,i)=>{if(id in state)buttons[i]?.classList.toggle('on',Number(state[id])>=.5);});
+      switchIds.forEach((id,i)=>{if(i>=14&&id in state)buttons[i]?.classList.toggle('on',Number(state[id])>=.5);});
       window.prophecyGlass?.setSystemState?.(state);
     if('wrapper_master_output_db' in state)window.prophecyGlass?.setMasterNormalized?.(clamp(state.wrapper_master_output_db));
-      nativeTypeIds.forEach((id,i)=>{
-        if(!(id in state))return;
-        const raw=Math.round(clamp(state[id])*nativeTypeMax[i]);
-        const selector=nativeTypeSelectors[i];
-        const value=selector?.querySelector('.oled-sel-val');
-        if(value)value.textContent=selector.dataset.opts.split(',')[raw]||'OFF';
-      });
       selectIds.forEach((id,i)=>{
         if(!(id in state))return;
         const raw=Math.round(clamp(state[id])*selectMax[i]);
@@ -3317,10 +3630,6 @@ function drawOrganicRotary(signal){
         const value=arpSelectors[i]?.querySelector('.oled-sel-val');
         if(value)value.textContent=label;
       });
-      if('nrpn_0047' in state){
-        const raw=Math.round(clamp(state.nrpn_0047)*2);
-        keyTrack?.querySelectorAll('.seg-opt').forEach((b,i)=>b.classList.toggle('active',i===raw));
-      }
       for(const [id,name] of [['nrpn_0167','BPM'],['arp_character_rhythm','RHYTHM'],['arp_character_motion','MOTION'],['arp_tension','TENSION']])
         if(id in state)window.__prophecySetArpSlider?.(name,clamp(state[id]));
       if('wrapper_clock_source' in state || 'nrpn_0167' in state)window.__prophecyRefreshTempo();

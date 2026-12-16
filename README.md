@@ -2,7 +2,9 @@
 
 **[Plan maestro de desarrollo](docs/PLAN_TRABAJO_ACTUAL.md)** · Prioridades, estado de cada tarea, decisiones abiertas y criterios de publicación.
 
-**Alfa de Windows b7a1ae2.** [Resultados de Character FX con WebView2](docs/measurements/editor_load/README.md) y [descarga del VST3](https://github.com/elmohorn/Prophec-y/actions/runs/49439865013/artifacts/16833845400). Pendiente la [aceptación en LUNA](docs/V0_20_CLOSEOUT.md#planilla-de-aceptación-en-daw).
+**Panel 02 · alfa en desarrollo.** [Controles y atajos](docs/AUDITORIA_CONTROLES_WEBVIEW.md) de osciladores, filtros, Aftertouch, LFO, Performance y efectos A/B. Para probar este diseño, usar una compilación de la rama `alpha/analog-behavior` que incluya la integración del 16 de diciembre de 2026.
+
+**Alfa anterior b7a1ae2, sin Panel 02.** [Resultados de Character FX con WebView2](docs/measurements/editor_load/README.md) y [descarga del VST3](https://github.com/elmohorn/Prophec-y/actions/runs/49439865013/artifacts/16833845400). Pendiente la [aceptación en LUNA](docs/V0_20_CLOSEOUT.md#planilla-de-aceptación-en-daw).
 
 ## Desarrollo de 0.20
 

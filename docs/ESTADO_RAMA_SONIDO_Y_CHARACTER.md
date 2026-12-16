@@ -1,5 +1,9 @@
 # Retomar la auditoría de sonido y Character FX
 
+## 16 de diciembre de 2026 · Panel 02
+
+Se integraron las dos filas aprobadas en el WebView de la alfa. El [inventario y las pruebas](AUDITORIA_CONTROLES_WEBVIEW.md) recogen los 32 parámetros adicionales, la separación de Distortion y las cinco ondas del LFO. El DSP y los formatos de sesión se mantienen. Próxima propuesta en el [plan maestro](PLAN_TRABAJO_ACTUAL.md) — SEQ-01, Advanced del secuenciador. Falta la aceptación de Panel 02 en el host.
+
 ## 15 de diciembre de 2026 · Consolidación y validación en Windows
 
 El [plan maestro](PLAN_TRABAJO_ACTUAL.md) concentra el seguimiento. Los pendientes de entradas anteriores corresponden a la fecha de cada revisión. El [ensayo de b7a1ae2](measurements/editor_load/README.md) confirmó el arranque de Neon en silencio y el menor coste de Tube en reposo. La aceptación en LUNA continúa pendiente.
