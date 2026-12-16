@@ -4,7 +4,7 @@
 
 Este archivo reúne las prioridades y el estado vigente. La [bitácora](ESTADO_RAMA_SONIDO_Y_CHARACTER.md) conserva las decisiones, la [matriz de paridad](PROPHET6_PARITY_MATRIX.md) describe el instrumento y la [planilla de aceptación](V0_20_CLOSEOUT.md#planilla-de-aceptación-en-daw) recoge resultados por binario. Las listas anteriores se conservan en el [historial de noviembre y diciembre](https://github.com/elmohorn/Prophec-y/blob/b7a1ae266c893e8ac88a843370c6e9c8bca2a139/docs/PLAN_TRABAJO_ACTUAL.md).
 
-**Siguiente trabajo propuesto — SEQ-01.** Rediseñar Advanced del secuenciador de seis pistas. Preparar una comparación interactiva con Panel 02, probar cambios de página y pista durante la reproducción y conservar la edición directa sin mover el panel principal. Mantener R5 del arpegiador.
+**SEQ-01 · Alcance cerrado con la propuesta SEQ-03.** Integrado en el WebView de desarrollo. Se conserva el arpegiador R5 y se deja el secuenciador sin nuevas ampliaciones. Queda la comprobación del VST3 en el DAW.
 
 **Estado de la alfa.** [Panel 02](AUDITORIA_CONTROLES_WEBVIEW.md) integrado en el WebView del plugin. Falta confirmar esta revisión en Windows y LUNA. El [VST3 anterior b7a1ae2](https://github.com/elmohorn/Prophec-y/actions/runs/49439865013/artifacts/16833845400) pasó [24 casos en Windows](measurements/editor_load/README.md) a 48 kHz, 128 muestras y 2×. Los 18.000 bloques cumplieron el plazo. Coincidieron las 12 comparaciones de audio con editor abierto y cerrado. Falta aceptación en LUNA. La publicación de 0.20 sigue abierta.
 
@@ -20,7 +20,7 @@ Este archivo reúne las prioridades y el estado vigente. La [bitácora](ESTADO_R
 |---|---|---|---|
 | 1 | UI-01 | Validar | [Panel 02 integrado](AUDITORIA_CONTROLES_WEBVIEW.md). Incluye Sync, Fine, destino de presión y filtro pasaaltos completo. Verificar edición y automatización desde el VST3, apertura de proyectos históricos y legibilidad con DPI real. |
 | 2 | FX-01 | Validar | Edición compartida de A y B implementada con mezcla, parámetros por algoritmo y sincronía de delays. Grabar los dos bancos, cambiar de algoritmo y reabrir. Escuchar con Character al inicio y al final. |
-| 3 | SEQ-01 | Pendiente | Diseñar y revisar Advanced del **secuenciador** para seis pistas de 64 pasos. Preservar páginas, nota, velocidad, silencios, LEN, FIT y posición de reproducción. El R5 aprobado corresponde al **arpegiador**. |
+| 3 | SEQ-01 | Implementado | Vista inicial de 16 pads y ADVANCED con seis pistas de 64 pasos y un solo timbre. ARP EDIT abre R5 por separado. |
 | 4 | CH-01 a CH-07 | Validar | Revisar las seis voces de Character a volumen igualado. Documentar por separado sonido, aspecto y coste. Ver tabla siguiente. |
 | 5 | CPU-01 | Parcial | Perfilar seis voces moduladas a 96 kHz y 64 muestras en Windows, con 2× como referencia y 4×/8× como estrés. Separar voces, osciladores, filtro, modulación y FX. Comparar p50, p99, máximo, bloques tardíos y paridad estéreo antes y después. |
 | 6 | PRE-01 | Decidir | Definir Init, Compare y A/B de presets, incluido el tratamiento de Character y parámetros globales. Demostrar edición, comparación y retorno sin pérdida o registrar el aplazamiento antes de cerrar 0.20. Definir por separado Undo/Redo, su historial y los límites al cambiar de preset. |

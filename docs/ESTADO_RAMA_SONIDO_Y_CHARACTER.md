@@ -1,8 +1,17 @@
 # Retomar la auditoría de sonido y Character FX
 
+## 2026-12-16 · SEQ-01 integrado según la maqueta SEQ-03
+
+El editor abre con los 16 pads de la pista elegida. ADVANCED los sustituye por seis filas del mismo programa y cuatro páginas de 16 pasos. ARP EDIT conserva el arpegiador R5. Las vistas usan el mismo transporte, reloj, longitud y datos del procesador. Division mantiene las opciones de swing del motor. Se excluyen el sintetizador de prueba, el patrón de muestra y el reloj JavaScript de la maqueta.
+
+Seleccionar con clic, activar o silenciar con doble clic o clic derecho, ajustar por arrastre vertical o rueda. Mayús cambia por octavas en NOTE. VELOCITY edita la intensidad. COPY PAGE y PASTE abarcan las seis filas. UNDO mantiene un historial local de la edición avanzada. M y S filtran nuevos disparos mientras está abierto el editor del plugin y se restablecen al cerrarlo. No se guardan en el preset.
+
+Pruebas de regresión en `tests/test_main.cpp` y `tools/test_seq03.mjs` con puente simulado. En Windows falta verificar el tamaño al desplegar, el audio durante la edición, el cambio de preset en marcha y la restauración de la sesión. Se cierra el alcance aquí, sin multitimbralidad ni reconocimiento de acordes.
+
+
 ## 16 de diciembre de 2026 · Panel 02
 
-Se integraron las dos filas aprobadas en el WebView de la alfa. El [inventario y las pruebas](AUDITORIA_CONTROLES_WEBVIEW.md) recogen los 32 parámetros adicionales, la separación de Distortion y las cinco ondas del LFO. El DSP y los formatos de sesión se mantienen. Próxima propuesta en el [plan maestro](PLAN_TRABAJO_ACTUAL.md) — SEQ-01, Advanced del secuenciador. Falta la aceptación de Panel 02 en el host.
+Se integraron las dos filas aprobadas en el WebView de la alfa. El [inventario y las pruebas](AUDITORIA_CONTROLES_WEBVIEW.md) recogen los 32 parámetros adicionales, la separación de Distortion y las cinco ondas del LFO. El DSP y los formatos de sesión se mantienen. Falta la aceptación de Panel 02 en el host.
 
 ## 15 de diciembre de 2026 · Consolidación y validación en Windows
 

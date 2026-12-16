@@ -98,6 +98,7 @@ public:
     void updateSequence(const P6PatchState& patch) { sequencer_.updatePatch(patch); }
     void setSequenceTransposeKey(int midiNote) { sequencer_.setTransposeKey(midiNote); }
     void setSequenceTransposeSemitones(int semitones) { sequencer_.setTransposeSemitones(semitones); }
+    void setSequenceTrackMask(unsigned mask) noexcept { sequencer_.setTrackMask(mask); }
     void setSequenceLength(std::size_t steps) { sequencer_.setLength(steps); }
 
     [[nodiscard]] StereoSample process();

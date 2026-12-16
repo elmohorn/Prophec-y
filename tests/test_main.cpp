@@ -1958,6 +1958,14 @@ static void testSequencerPlayerConservativePlayback()
     const auto c = player.nextStep();
     assert(c.step == 2 && c.count == 1 && c.notes[0] == 79);
     assert(player.currentStep() == 0);
+    player.setTrackMask(2);
+    const auto solo = player.nextStep();
+    assert(solo.count == 1 && solo.notes[0] == 76 && solo.opaqueHighBitPresent);
+    player.setTrackMask(0);
+    assert(player.nextStep().count == 0);
+    assert(player.nextStep().count == 0);
+    player.setTrackMask(63);
+    assert(player.nextStep().count == 2);
 }
 
 static void testImportedSequencePitch()

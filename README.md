@@ -10,6 +10,8 @@
 
 En el VST3, haz clic en un paso para seleccionarlo o usa el botón derecho para alternar NOTE/REST. Arrastra verticalmente o gira la rueda para cambiar la nota por semitonos. Mayús + rueda cambia octavas. Editar el tono de un silencio lo mantiene en silencio. En los selectores OLED, el clic izquierdo avanza y el derecho retrocede.
 
+**Secuenciador en desarrollo.** ADVANCED alterna entre los 16 pads y las seis pistas de un mismo timbre. ARP EDIT abre los controles R5 del arpegiador.
+
 El arpegiador y el secuenciador comparten [Swing ternario](docs/measurements/swing/README.md). Selecciona **1/8SW** o **1/16SW** en Division. Los proyectos que ya usaban esas posiciones ahora tendrán swing. Para conservar el ritmo recto elige **1/8** o **1/16**.
 
 La versión v0.20 en desarrollo integra el motor C++, el editor WebView, el secuenciador de seis pistas y las seis voces de Character FX. El arpegiador incluye Original, Flow, Pulse y Noir. Los presets sin ajuste de salida siguen guardándose en formato v11. Brainscanners y Bat Cavern SH incluyen una [calibración de nivel](docs/measurements/factory_headroom/README.md) al cargarlos desde la biblioteca. Los proyectos anteriores mantienen su volumen al abrirse. Para adoptar el ajuste, vuelve a cargar el preset después de guardar tus ediciones. Las sesiones y copias de usuario que incluyen esta calibración requieren el formato v12. Conserva una copia si necesitas volver a una versión anterior del plugin.

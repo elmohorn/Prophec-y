@@ -28,6 +28,7 @@ public:
     // current transport step or transpose. Used by host automation/NRPN edits.
     void updatePatch(const P6PatchState& patch);
     void setSequence(const P6Sequence& sequence);
+    void setTrackMask(unsigned mask) noexcept { trackMask_ = mask; }
     void setLength(std::size_t steps); // 1..64
     void setLengthRaw(std::uint8_t raw) { setLength(static_cast<std::size_t>(raw) + 1); }
     void setTransposeSemitones(int semitones) noexcept;
@@ -44,6 +45,7 @@ public:
     [[nodiscard]] bool seqEnabledRaw() const noexcept { return seqEnabledRaw_; }
 
 private:
+    unsigned trackMask_ = 0x3f;
     static std::size_t inferredLength(const P6Sequence& sequence) noexcept;
 
     P6Sequence sequence_{};

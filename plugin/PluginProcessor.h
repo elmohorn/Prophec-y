@@ -102,6 +102,8 @@ public:
     int sequencePlaybackStep() const noexcept { return sequencePlaybackStep_.load(std::memory_order_relaxed); }
     std::uint32_t sequenceRevision() const noexcept { return sequenceRevision_.load(std::memory_order_acquire); }
     p6::P6Sequence sequenceSnapshot();
+    // Audition only. The WebView restores all tracks when it closes.
+    void setSequenceTrackMask(unsigned mask) noexcept { sequenceMask_.store(mask & 63u, std::memory_order_relaxed); }
     bool editSequenceCell(int track,int step,int note,int velocity);
     std::array<p6::MidiMonitorEvent,2> recentMidiEvents() const noexcept { return midiRouter_.recentMidiEvents(); }
     int midiPitchBendRaw14() const noexcept { return midiRouter_.pitchBendRaw14(); }
@@ -168,6 +170,7 @@ private:
     std::array<std::atomic<float>*,8> arpSteps_{};
     std::atomic<int> arpPlaybackStep_{-1};
     std::atomic<int> sequencePlaybackStep_{-1};
+    std::atomic<unsigned> sequenceMask_{63};
     std::atomic<std::uint32_t> sequenceRevision_{1};
     std::atomic<bool> sequenceEditPending_{false};
     std::atomic<std::uint32_t> arpVariationSeed_{0x735a2d97u},arpRestoreSeed_{0x735a2d97u},arpRestoreRevision_{};

@@ -106,7 +106,7 @@ SequencerStepNotes P6SequencerPlayer::nextStep()
     for (std::size_t track = 0; track < P6Sequence::kTracks; ++track) {
         const auto& cell = sequence_.tracks[track][step_];
         out.opaqueHighBitPresent = out.opaqueHighBitPresent || cell.highBitFlag;
-        if (!cell.triggersNote())
+        if ((trackMask_ & (1u << track)) == 0 || !cell.triggersNote())
             continue;
 
         const int note = std::clamp(static_cast<int>(cell.noteRaw) + transposeSemitones_, 0, 127);

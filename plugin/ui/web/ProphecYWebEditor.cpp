@@ -47,6 +47,23 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
         .withEventListener("prophecyPresetLoad",[this](juce::var v){handlePresetLoad(v);})
         .withEventListener("prophecyPresetFavorite",[this](juce::var v){handlePresetFavorite(v);})
         .withEventListener("prophecyPresetManage",[this](juce::var){openPresetManager();})
+        .withEventListener("prophecySequenceMask",[this](juce::var v){
+            processor_.setSequenceTrackMask(static_cast<unsigned>(property(v,"mask").getIntValue()));
+        })
+        .withEventListener("prophecySequenceBatch",[this](juce::var v){
+            // One reply per page, using the same flag-preserving path as individual edits.
+            const auto edits = v.getProperty("cells", juce::var{});
+            if (const auto* cells = edits.getArray(); cells && cells->size() <= 96) {
+                for (const auto& cell : *cells) {
+                    if (!cell.getDynamicObject()) continue;
+                    processor_.editSequenceCell(property(cell,"track").getIntValue(),
+                                                property(cell,"step").getIntValue(),
+                                                property(cell,"note").getIntValue(),
+                                                property(cell,"velocity").getIntValue());
+                }
+                emitSequenceState();
+            }
+        })
         .withEventListener("prophecySequenceEdit",[this](juce::var v){handleSequenceEdit(v);})
         .withEventListener("prophecySequenceRequest",[this](juce::var){emitSequenceState();})
         .withEventListener("prophecyReady",[this](juce::var){ready_=true;forceFullState_=true;});
@@ -81,6 +98,7 @@ ProphecYWebEditor::ProphecYWebEditor(P6AudioProcessor& p)
 ProphecYWebEditor::~ProphecYWebEditor()
 {
     stopTimer();
+    processor_.setSequenceTrackMask(63u);
     for(const auto& id:gestures_)
         if(auto* p=processor_.parameters().getParameter(id))p->endChangeGesture();
 }

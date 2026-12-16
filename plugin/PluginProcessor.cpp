@@ -708,6 +708,7 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
+    scheduler_.setSequenceTrackMask(sequenceMask_.load(std::memory_order_relaxed));
     // No waiting in processBlock: a restore writer first raises the flag and
     // waits for this short gate before updating any host-facing parameters.
     if(!stateUpdateInProgress_.load(std::memory_order_acquire) && stateUpdateGate_.tryEnter()) {
