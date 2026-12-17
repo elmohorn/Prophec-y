@@ -9,7 +9,7 @@ import sys
 import wave
 
 import numpy as np
-from compare_online_suite import SR, aligned_pair, decode, rms
+from compare_online_suite import DISPUTED, SR, aligned_pair, decode, rms
 
 def wav(x):
     buf = io.BytesIO()
@@ -23,8 +23,8 @@ def build(run, target):
     hashes = json.loads(Path('calibration/recovered_asset_hashes_v019.json').read_text())
     pairs = []
     for case in csv.DictReader(manifest.open()):
-        if case['case_id']=='RA024':
-            continue  # See SON-01-RA024. Only the dedicated player tests this attribution.
+        if case['case_id'] in DISPUTED:
+            continue  # See SON-01-IDENTIDAD.
         for key in ('events','reference','sysex'):
             path = manifest.parent / case[key]
             if hashlib.sha256(path.read_bytes()).hexdigest() != hashes[path.name.removeprefix('RA')]:

@@ -19,6 +19,8 @@ import numpy as np
 from scipy.signal import stft, welch
 
 SR = 48000
+# Historic source labels, not verified program assignments.
+DISPUTED = frozenset({'RA024','RA067','RA099','RA266'})
 
 def decode(path: Path) -> np.ndarray:
     raw = subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-ac','2',
@@ -145,9 +147,10 @@ def run(args):
         if name not in profiles: raise ValueError('unknown profile: '+name)
     cases=list(csv.DictReader(args.manifest.open()))
     if args.cases: cases=[c for c in cases if c['case_id'] in args.cases.split(',')]
-    if not getattr(args, 'include_disputed', False) and any(c['case_id']=='RA024' for c in cases):
-        print('RA024 excluded: preset identity disputed (docs/SON-01-RA024.md).',file=sys.stderr)
-        cases=[c for c in cases if c['case_id']!='RA024']
+    skipped = sorted(DISPUTED.intersection(c['case_id'] for c in cases))
+    if skipped and not getattr(args, 'include_disputed', False):
+        print(', '.join(skipped)+' excluded: see docs/SON-01-IDENTIDAD.md', file=sys.stderr)
+        cases=[c for c in cases if c['case_id'] not in DISPUTED]
     if not cases: raise ValueError('no selected cases')
     root=args.manifest.resolve().parent
     for c in cases:
@@ -207,7 +210,7 @@ def main():
     ap.add_argument('--prerolls',default='0,0.5,1.5,3');ap.add_argument('--oversampling',type=int,choices=(1,2,4,8),default=2)
     ap.add_argument('--output',type=Path,required=True);ap.add_argument('--cases',default='');ap.add_argument('--jobs',type=int,default=4)
     ap.add_argument('--source-sha',default='unknown')
-    ap.add_argument('--include-disputed',action='store_true',help='Historical reproduction only: include RA024')
+    ap.add_argument('--include-disputed',action='store_true',help='Historical reproduction only: include disputed clips')
     ap.add_argument('--source-branch',default='unknown')
     args=ap.parse_args()
     try:run(args)

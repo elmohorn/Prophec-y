@@ -1,0 +1,18 @@
+case,program,bank_name,listed,inventory,audio
+RA000,0,Brassed Off,Brassed Off,1,1
+RA024,24,Solid Bass,Solid Bass,1,1
+RA067,67,Carpenter Square,Carpenter Square,1,1
+RA413,413,P5 13,Prophet-5 Preset #13,1,0
+RA416,416,P5 16,Prophet-5 Preset #16,1,0
+RA443,443,P5 43,Prophet-5 Preset #43,1,0
+RA040,40,Poly Pulse,Poly Pulse,1,0
+RA032,32,PulseWitlessMod,PulseWitlessMod,1,0
+RA148,148,FM Bass,FM Bass,1,0
+RA099,99,PolyModster,PolyModster,1,1
+RA007,7,DeepSyncLead,DeepSyncLead,1,0
+RA200,200,Saw Sync Lead,Saw Sync Lead,1,0
+RA165,165,Reso Beef,Reso Beef,1,0
+RA419,419,Filter Sweep,Filter Sweep,1,0
+RA193,193,Glassy Filter Sweep,Glassy Filter Sweep,1,0
+RA276,276,Pulsing Filter Sweep,Pulsing Filter Sweep,1,0
+RA266,266,Sync Stack,Sync Stack,0,1

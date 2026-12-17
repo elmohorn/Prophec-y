@@ -1,6 +1,6 @@
 # SON-01 · Comparación acústica sin instrumento propio
 
-
+**Actualización.** [Auditoría de identidad](SON-01-IDENTIDAD.md). Las mediciones históricas se conservan. Solo RA000 queda activa por defecto para regresión provisional.
 **Revisión posterior.** [Identidad de RA024 en disputa](SON-01-RA024.md). Se conserva la medición histórica, excluida de las nuevas comparaciones y del reproductor general. Para reproducir exclusivamente las tablas originales se usa la opción explícita de abajo.
 17 de diciembre de 2026 · Motor de desarrollo 0.20, revisión `142dae0a968a2e1d28e8b35fcf1355faf112d97e`. El plan utiliza grabaciones externas. No requiere adquirir, pedir prestado ni grabar un Prophet-6.
 
