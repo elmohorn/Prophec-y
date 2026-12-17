@@ -1,3 +1,4 @@
+#include "son01_vca_profiles.h"
 #include "p6/P6Engine.h"
 #include "p6/SysexStream.h"
 
@@ -34,8 +35,8 @@ std::vector<NoteEvent> readEvents(const std::string& path){
 }
 }
 int main(int argc,char**argv){
-    if(argc<4){std::cerr<<"usage: p6_render_events_cal <program.syx> <events.csv> <out.wav> [--pw-inset N] [--pw-exponent N] [--pulse-normalization N] [--mixer-exponent N] [--sub-gain N] [--noise-gain N] [--filter-scale N] [--filter-base-hz N] [--filter-slope N] [--hp-filter-base-hz N] [--hp-filter-slope N] [--hp-filter-curve-exp N] [--hp-filter-top-hz N] [--filter-curve-exp N] [--filter-top-hz N] [--filter-knee-raw N] [--filter-high-slope N] [--lp-res-scale N] [--filter-env-octaves N] [--env-exponent N] [--amp-env-exponent N] [--filter-env-exponent N] [--env-max-seconds N] [--amp-env-max-seconds N] [--filter-env-max-seconds N] [--tail-seconds N] [--pre-roll-seconds N] [--pm-pitch-octaves N] [--pm-shape-range N] [--pm-pw-range N] [--pm-filter-octaves N] [--sync-reset-phase N] [--sync-trigger-phase N] [--sync-slope-correction] [--osc2-mixer-polarity +/-1] [--oversampling 1|2|4|8] [--osc-only|--osc1-only|--osc2-only|--sync-only] [--filter-bypass] [--poly-mod-bypass] [--preserve-output-controls] [--reference-a-v07] [--reference-a-v08] [--reference-a-v09] [--vintage]\n";return 2;}
-    p6::MapperCalibration c; double filterScale=1.0,tail=2.0,preRoll=0.0; int oversampling=2; p6::VoiceDiagnostics diagnostics; bool isolationDiagnosticsActive=false; bool preserveOutputControls=false;
+    if(argc<4){std::cerr<<"usage: p6_render_events_cal <program.syx> <events.csv> <out.wav> [--vca-profile full|tail80|tail96] [--pw-inset N] [--pw-exponent N] [--pulse-normalization N] [--mixer-exponent N] [--sub-gain N] [--noise-gain N] [--filter-scale N] [--filter-base-hz N] [--filter-slope N] [--hp-filter-base-hz N] [--hp-filter-slope N] [--hp-filter-curve-exp N] [--hp-filter-top-hz N] [--filter-curve-exp N] [--filter-top-hz N] [--filter-knee-raw N] [--filter-high-slope N] [--lp-res-scale N] [--filter-env-octaves N] [--env-exponent N] [--amp-env-exponent N] [--filter-env-exponent N] [--env-max-seconds N] [--amp-env-max-seconds N] [--filter-env-max-seconds N] [--tail-seconds N] [--pre-roll-seconds N] [--pm-pitch-octaves N] [--pm-shape-range N] [--pm-pw-range N] [--pm-filter-octaves N] [--sync-reset-phase N] [--sync-trigger-phase N] [--sync-slope-correction] [--osc2-mixer-polarity +/-1] [--oversampling 1|2|4|8] [--osc-only|--osc1-only|--osc2-only|--sync-only] [--filter-bypass] [--poly-mod-bypass] [--preserve-output-controls] [--reference-a-v07] [--reference-a-v08] [--reference-a-v09] [--vintage]\n";return 2;}
+    std::string vcaProfile; p6::MapperCalibration c; double filterScale=1.0,tail=2.0,preRoll=0.0; int oversampling=2; p6::VoiceDiagnostics diagnostics; bool isolationDiagnosticsActive=false; bool preserveOutputControls=false;
     for(int i=4;i<argc;++i){std::string a=argv[i];if(a=="--reference-a-v07")c=p6::referenceACandidateV07();else if(a=="--reference-a-v08")c=p6::referenceACandidateV08();else if(a=="--reference-a-v09")c=p6::referenceACandidateV09();}
     for(int i=4;i<argc;++i){std::string a=argv[i];auto next=[&](const char*o){if(i+1>=argc)throw std::runtime_error(std::string("missing value for ")+o);return std::stod(argv[++i]);};
         if(a=="--pw-inset")c.pulseWidthEndInset=std::clamp(next("--pw-inset"),0.0,0.45);
@@ -72,6 +73,7 @@ int main(int argc,char**argv){
         else if(a=="--amp-env-exponent") c.ampEnvelopeCurveExponent=std::clamp(next("--amp-env-exponent"),0.2,8.0);
         else if(a=="--filter-env-exponent") c.filterEnvelopeCurveExponent=std::clamp(next("--filter-env-exponent"),0.2,8.0);
         else if(a=="--env-max-seconds"){double s=std::clamp(next("--env-max-seconds"),0.05,60.0);c.ampAttackMaxSeconds=c.ampDecayMaxSeconds=c.ampReleaseMaxSeconds=c.filterAttackMaxSeconds=c.filterDecayMaxSeconds=c.filterReleaseMaxSeconds=s;}
+        else if(a=="--vca-profile"){if(++i>=argc)throw std::invalid_argument("missing profile");vcaProfile=argv[i];}
         else if(a=="--amp-env-max-seconds"){double s=std::clamp(next("--amp-env-max-seconds"),0.05,60.0);c.ampAttackMaxSeconds=c.ampDecayMaxSeconds=c.ampReleaseMaxSeconds=s;}
         else if(a=="--filter-env-max-seconds"){double s=std::clamp(next("--filter-env-max-seconds"),0.05,60.0);c.filterAttackMaxSeconds=c.filterDecayMaxSeconds=c.filterReleaseMaxSeconds=s;}
         else if(a=="--tail-seconds")tail=std::clamp(next("--tail-seconds"),0.0,30.0);else if(a=="--pre-roll-seconds")preRoll=std::clamp(next("--pre-roll-seconds"),0.0,60.0);
@@ -80,6 +82,7 @@ int main(int argc,char**argv){
     }
     c.filterBaseHz*=filterScale;
     auto stream=p6::decodeP6SysexStream(readBytes(argv[1])); if(stream.entries.empty()){std::cerr<<"no P6 program\n";return 3;}
+    if(!vcaProfile.empty())son01::apply(c,vcaProfile,stream.entries.front().patch);
     auto ev=readEvents(argv[2]); if(ev.empty())return 4;
     constexpr int sr=48000; p6::P6Engine engine;engine.prepare(sr,oversampling);engine.setVoiceDiagnostics(diagnostics);engine.loadPatch(stream.entries.front().patch,c);if(isolationDiagnosticsActive&&!preserveOutputControls){engine.setDistortion(0.0);engine.setPanSpread(0.0);}for(std::size_t i=0;i<std::size_t(std::ceil(preRoll*sr));++i)(void)engine.process();
     const double total=ev.back().time+tail; const auto ns=std::size_t(std::ceil(total*sr)); std::vector<float> out;out.reserve(ns*2);std::size_t next=0;double peak=0;

@@ -1,0 +1,5 @@
+profile,programs,changed,attack,decay,release,changed_excluding_full_sustain_decay
+default,500,0,0,0,0,0
+full,500,491,157,353,480,488
+tail80,500,278,17,186,179,246
+tail96,500,172,4,119,73,132

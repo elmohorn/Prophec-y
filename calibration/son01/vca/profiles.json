@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "default": {"renderer_args":[]},
+    "full": {"renderer_args":["--vca-profile","full"]},
+    "tail80": {"renderer_args":["--vca-profile","tail80"]},
+    "tail96": {"renderer_args":["--vca-profile","tail96"]}
+  }
+}

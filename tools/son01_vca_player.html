@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prophec-Y · VCA 01</title>
+<style>
+body{background:#101114;color:#f2f3f4;font:16px Inter,system-ui,sans-serif;margin:0}
+main{max-width:620px;margin:5vh auto;padding:18px}header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:7px}
+header{font-size:13px;letter-spacing:3px}b{color:#ff746b;text-shadow:0 0 10px #fa514684}
+article{background:linear-gradient(145deg,#303237,#1e2024);padding:19px;margin-top:22px;border:1px solid #47494c;border-radius:14px}
+h1{font-weight:500;font-size:23px;margin:0 0 18px}p{font-size:14px;line-height:1.55;color:#c3c8d0}
+button{color:white;cursor:pointer;flex:1;background:linear-gradient(#363942,#18191d);padding:13px 4px;border:1px solid #090a0c;border-radius:6px;font:inherit;box-shadow:inset 0 1px #ffffff30,0 2px 3px #0005}
+button.on{border-color:#fa746c;background:linear-gradient(#653431,#291d1d)}
+aside{background:#08141c;color:#bcecff;box-shadow:inset 0 2px 8px black;padding:17px;border-radius:7px;margin:18px 0}
+small{font-size:12px;letter-spacing:1px}h2{font-weight:400;font-size:20px;margin:10px 0}
+section button{font-size:18px}nav button{font-size:14px}input{width:100%;accent-color:#ff6e65;margin:16px 0}
+#pos{display:flex;justify-content:space-between;font-size:13px}#reset{margin-top:9px;width:100%;font-size:14px}
+</style>
+<main><header><b>PROPHEC-Y</b>VCA / 01</header><article>
+<h1>Envolvente del amplificador</h1>
+<nav></nav><aside><small id="adsr"></small><h2></h2>
+<input type="range" min="0" max="100" step=".01" value="0" aria-label="Posición">
+<div id="pos"><span id="time"></span><span id="gate"></span></div></aside>
+<section><button id="a">Actual</button><button id="b">Prueba</button><button id="pause">Pausa</button></section>
+<button id="reset">Volver al inicio</button><p id="hint"></p></article>
+<p>Alterna entre Actual y Prueba en el mismo instante. Ambos usan el motor de Prophec-Y, el mismo preset y la misma ganancia. La prueba extiende los tiempos por encima de 96. Sustain queda igual.</p>
+<small>VCA · MIDI 60 · 48 kHz · MP3 estéreo</small></main>
+<script>
+const clips=/*CLIPS*/[],q=s=>document.querySelector(s),slider=q('input');
+let current=0,player=null,seconds=0;
+function update(){
+ const gate=clips[current][2];
+ slider.value=seconds;
+ q('#time').textContent=seconds.toFixed(1)+' / '+slider.max+' s';
+ q('#gate').textContent=seconds<gate?'Nota activa':'Tecla liberada';
+}
+function stop(reset){
+ if(player){seconds=player.currentTime;player.pause();player=null}
+ if(reset)seconds=0;
+ for(const e of document.querySelectorAll('section button'))e.classList.remove('on');
+ update()
+}
+function play(n){
+ stop(false);
+ if(seconds>=+slider.max-.05)seconds=0;
+ const p=new Audio(clips[current][4+n]);player=p;
+ q(n?'#b':'#a').classList.add('on');
+ p.onloadedmetadata=()=>{if(player===p)p.currentTime=seconds};
+ p.ontimeupdate=()=>{if(player===p){seconds=p.currentTime;update()}};
+ p.onended=()=>{if(player===p)stop(true)};
+ p.play().catch(()=>{if(player===p)q('#hint').textContent='Abre este archivo en un navegador con audio habilitado.'})
+}
+function select(i){
+ stop(true);current=i;
+ const [stage,name,gate,values]=clips[i];
+ q('h2').textContent=name;q('#adsr').textContent='A D S R    /    '+values.join(' · ');
+ slider.max=[26,18,21][i];
+ q('#hint').textContent=['Escucha cómo crece la nota entre los segundos 4 y 12. El ataque máximo pasa de 10 a 22 segundos.','La tecla se mantiene 16 segundos. Escucha cuánto tarda en apagarse el sonido con Sustain en cero.','La tecla se libera a los 6 segundos. Desde ahí compara la cola con Release de 10 y 14 segundos.'][i];
+ [...q('nav').children].forEach((e,j)=>e.classList.toggle('on',i===j));update()
+}
+clips.forEach(([label],i)=>{const e=document.createElement('button');e.textContent=label;e.onclick=()=>select(i);q('nav').append(e)});
+slider.oninput=()=>{seconds=+slider.value;if(player)player.currentTime=seconds;update()};
+q('#a').onclick=()=>play(0);q('#b').onclick=()=>play(1);q('#pause').onclick=()=>stop(false);q('#reset').onclick=()=>stop(true);select(0);
+</script></html>
