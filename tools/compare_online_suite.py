@@ -145,6 +145,9 @@ def run(args):
         if name not in profiles: raise ValueError('unknown profile: '+name)
     cases=list(csv.DictReader(args.manifest.open()))
     if args.cases: cases=[c for c in cases if c['case_id'] in args.cases.split(',')]
+    if not getattr(args, 'include_disputed', False) and any(c['case_id']=='RA024' for c in cases):
+        print('RA024 excluded: preset identity disputed (docs/SON-01-RA024.md).',file=sys.stderr)
+        cases=[c for c in cases if c['case_id']!='RA024']
     if not cases: raise ValueError('no selected cases')
     root=args.manifest.resolve().parent
     for c in cases:
@@ -204,6 +207,7 @@ def main():
     ap.add_argument('--prerolls',default='0,0.5,1.5,3');ap.add_argument('--oversampling',type=int,choices=(1,2,4,8),default=2)
     ap.add_argument('--output',type=Path,required=True);ap.add_argument('--cases',default='');ap.add_argument('--jobs',type=int,default=4)
     ap.add_argument('--source-sha',default='unknown')
+    ap.add_argument('--include-disputed',action='store_true',help='Historical reproduction only: include RA024')
     ap.add_argument('--source-branch',default='unknown')
     args=ap.parse_args()
     try:run(args)

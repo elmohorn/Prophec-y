@@ -15,7 +15,7 @@ h1{margin:6px 0;font-weight:500;font-size:26px}small{font-size:12px;letter-spaci
 <section><button id="a">A</button><button id="b">B</button><button id="stop" aria-label="Detener">Stop</button></section>
 <p>Escucha A y B. Cada botón reproduce el fragmento desde el inicio. ¿Cuál crees que es el Prophet-6?</p>
 <button id="reveal">Revelar este par</button></article>
-<p>Volumen RMS igualado · Estéreo · 48 kHz<br>El orden cambia al abrir el archivo. Cada par incluye una grabación del Prophet-6 y una reconstrucción con el motor de Prophec-Y. Las notas y duraciones se estimaron de oído o por análisis. Los dos últimos fragmentos son breves y exploratorios.</p></main>
+<p>Volumen RMS igualado · Estéreo · 48 kHz<br>El orden cambia al abrir el archivo. Cada par incluye una grabación del Prophet-6 y una reconstrucción con el motor de Prophec-Y. Las notas y duraciones se estimaron de oído o por análisis. Los dos últimos fragmentos son breves y exploratorios. El recorte RA024 está excluido por identidad incierta.</p></main>
 <script>
 const pairs=/*PAIRS*/[], q=s=>document.querySelector(s), order=pairs.map(()=>Math.random()<.5?0:1), shown=new Set();
 let index=0,player;

@@ -1,5 +1,7 @@
 # SON-01 · Comparación acústica sin instrumento propio
 
+
+**Revisión posterior.** [Identidad de RA024 en disputa](SON-01-RA024.md). Se conserva la medición histórica, excluida de las nuevas comparaciones y del reproductor general. Para reproducir exclusivamente las tablas originales se usa la opción explícita de abajo.
 17 de diciembre de 2026 · Motor de desarrollo 0.20, revisión `142dae0a968a2e1d28e8b35fcf1355faf112d97e`. El plan utiliza grabaciones externas. No requiere adquirir, pedir prestado ni grabar un Prophet-6.
 
 ## Primera medición
@@ -41,8 +43,8 @@ Con el ejecutable p6_render_events_cal compilado, Python, NumPy, SciPy y FFmpeg,
 ```sh
 python tools/prepare_recovered_online_suite.py plugin/assets/presets/sequential_factory.syx p6_referenceA_listen_v0.8.zip p6_referenceA_listen_v0.9.zip
 base=142dae0a968a2e1d28e8b35fcf1355faf112d97e
-python tools/compare_online_suite.py calibration/recovered_reference_suite_v019.csv --renderer build/p6_render_events_cal --profiles current --output reference_private/son --source-sha "$base" --source-branch alpha/analog-behavior
-python tools/compare_online_suite.py calibration/recovered_reference_suite_v019.csv --renderer build/p6_render_events_cal --profiles-file calibration/son01/profiles.json --profiles low,high --cases RA000,RA024,RA067 --output reference_private/probe --source-sha "$base" --source-branch alpha/analog-behavior
+python tools/compare_online_suite.py calibration/recovered_reference_suite_v019.csv --renderer build/p6_render_events_cal --profiles current --output reference_private/son --source-sha "$base" --source-branch alpha/analog-behavior --include-disputed
+python tools/compare_online_suite.py calibration/recovered_reference_suite_v019.csv --renderer build/p6_render_events_cal --profiles-file calibration/son01/profiles.json --profiles low,high --cases RA000,RA024,RA067 --output reference_private/probe --source-sha "$base" --source-branch alpha/analog-behavior --include-disputed
 python tools/son01_ab.py reference_private/son reference_private/AB.html
 ```
 
