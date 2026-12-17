@@ -24,7 +24,7 @@ Este archivo reúne las prioridades y el estado vigente. La [bitácora](ESTADO_R
 | 4 | CH-01 a CH-07 | Validar | Revisar las seis voces de Character a volumen igualado. Documentar por separado sonido, aspecto y coste. Ver tabla siguiente. |
 | 5 | CPU-01 | Parcial | Perfilar seis voces moduladas a 96 kHz y 64 muestras en Windows, con 2× como referencia y 4×/8× como estrés. Separar voces, osciladores, filtro, modulación y FX. Comparar p50, p99, máximo, bloques tardíos y paridad estéreo antes y después. |
 | 6 | PRE-01 | Decidir | Definir Init, Compare y A/B de presets, incluido el tratamiento de Character y parámetros globales. Demostrar edición, comparación y retorno sin pérdida o registrar el aplazamiento antes de cerrar 0.20. Definir por separado Undo/Redo, su historial y los límites al cambiar de preset. |
-| 7 | SON-01 | Parcial | [Auditoría de identidad](SON-01-IDENTIDAD.md). 17 entradas, 5 con audio, 540 renders. RA000 provisional. Confirmar 067 y 266 en otra fuente antes de recalibrar. Sin necesidad de instrumento propio. |
+| 7 | SON-01 | Parcial | [Referencias por componente](SON-01-ELEMENTOS.md). 25 archivos verificados, 40 renders y prueba VCA. Validar tiempos del amplificador antes de cambiar el motor. Mantener [exclusiones por identidad](SON-01-IDENTIDAD.md). Sin instrumento propio. |
 | 8 | REL-01 a REL-04 | Parcial | Preparar, aceptar y publicar un candidato reproducible. Ver condiciones de cierre. |
 
 ## Character FX y Analog Behavior
