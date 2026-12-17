@@ -24,7 +24,7 @@ Este archivo reúne las prioridades y el estado vigente. La [bitácora](ESTADO_R
 | 4 | CH-01 a CH-07 | Validar | Revisar las seis voces de Character a volumen igualado. Documentar por separado sonido, aspecto y coste. Ver tabla siguiente. |
 | 5 | CPU-01 | Parcial | Perfilar seis voces moduladas a 96 kHz y 64 muestras en Windows, con 2× como referencia y 4×/8× como estrés. Separar voces, osciladores, filtro, modulación y FX. Comparar p50, p99, máximo, bloques tardíos y paridad estéreo antes y después. |
 | 6 | PRE-01 | Decidir | Definir Init, Compare y A/B de presets, incluido el tratamiento de Character y parámetros globales. Demostrar edición, comparación y retorno sin pérdida o registrar el aplazamiento antes de cerrar 0.20. Definir por separado Undo/Redo, su historial y los límites al cambiar de preset. |
-| 7 | SON-01 | Pendiente | Comparar con grabaciones del Prophet-6 físico a nivel igualado. Medir osciladores, sincronía, filtros, resonancia, envolventes, saturación, variación entre voces, deriva y división del LFO sincronizado. Registrar preset, MIDI y evidencia antes de recalibrar. |
+| 7 | SON-01 | Parcial | [44 comparaciones y escucha A/B](SON-01.md). Trabajar con registros externos sin requerir acceso a un Prophet-6. Priorizar Solid Bass y contrastar con otra fuente antes de recalibrar. |
 | 8 | REL-01 a REL-04 | Parcial | Preparar, aceptar y publicar un candidato reproducible. Ver condiciones de cierre. |
 
 ## Character FX y Analog Behavior

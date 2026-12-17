@@ -1,0 +1,1 @@
+{"profiles":{"low":{"renderer_args":["--filter-scale","0.8"]},"high":{"renderer_args":["--filter-scale","1.25"]}}}

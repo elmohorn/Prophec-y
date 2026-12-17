@@ -182,7 +182,7 @@ def run(args):
                     summary[key+'_median']=float(np.median(vals));summary[key+'_min']=min(vals);summary[key+'_max']=max(vals)
             summaries.append(summary)
     write_csv(args.output/'summary.csv',summaries)
-    provenance=dict(source_branch='v0.19-sound-matching',source_sha=args.source_sha,
+    provenance=dict(source_branch=getattr(args,'source_branch','unknown'),source_sha=args.source_sha,
         renderer_sha256=hashlib.sha256(renderer.read_bytes()).hexdigest(),
         profiles_file_sha256=hashlib.sha256(args.profiles_file.read_bytes()).hexdigest(),
         prerolls=prerolls,oversampling=args.oversampling,sample_rate=SR,
@@ -204,6 +204,7 @@ def main():
     ap.add_argument('--prerolls',default='0,0.5,1.5,3');ap.add_argument('--oversampling',type=int,choices=(1,2,4,8),default=2)
     ap.add_argument('--output',type=Path,required=True);ap.add_argument('--cases',default='');ap.add_argument('--jobs',type=int,default=4)
     ap.add_argument('--source-sha',default='unknown')
+    ap.add_argument('--source-branch',default='unknown')
     args=ap.parse_args()
     try:run(args)
     except (ValueError,OSError,subprocess.SubprocessError) as exc:

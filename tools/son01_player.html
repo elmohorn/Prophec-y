@@ -1,0 +1,41 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prophec-Y · SON-01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#edf0f5;font:16px Inter,system-ui,sans-serif}main{max-width:690px;margin:5vh auto;padding:20px}
+header,nav,section{display:flex;gap:10px;align-items:center}header{justify-content:space-between;letter-spacing:3px;font-size:13px}b{color:#ff7669;text-shadow:0 0 12px #ff493888}
+article{padding:20px;margin:24px 0;background:linear-gradient(155deg,#333539,#202125);border:1px solid #434449;border-radius:14px}
+nav{flex-wrap:wrap}button{cursor:pointer;border-radius:6px;background:linear-gradient(#353840,#18191d);border:1px solid #111;color:#eee;padding:12px;font:inherit;box-shadow:inset 0 1px #fff2,0 2px 3px #0005}
+button.on{border-color:#ff8075;box-shadow:inset 0 0 18px #c5322833,0 0 8px #d53d3522}
+nav button,section button{flex:1}nav button{font-size:14px;padding:12px 6px}
+aside{background:#08131b;color:#ade5ff;margin:20px 0;padding:18px;border-radius:6px;box-shadow:inset 0 3px 8px #000}
+h1{margin:6px 0;font-weight:500;font-size:26px}small{font-size:12px;letter-spacing:1.5px}p{color:#bdc1cc;font-size:14px;line-height:1.55}section button{font-size:24px;padding:20px 0}#result{min-height:46px;font-size:15px}#reveal{width:100%}progress{accent-color:#ff6358;width:100%;height:7px;margin-top:15px}
+</style>
+<main><header><b>PROPHEC-Y</b> SON–01</header>
+<article><nav></nav><aside><small id="info"></small><h1></h1><div id="result" aria-live="polite"></div><progress value="0" max="1"></progress></aside>
+<section><button id="a">A</button><button id="b">B</button><button id="stop" aria-label="Detener">Stop</button></section>
+<p>Escucha A y B. Cada botón reproduce el fragmento desde el inicio. ¿Cuál crees que es el Prophet-6?</p>
+<button id="reveal">Revelar este par</button></article>
+<p>Volumen RMS igualado · Estéreo · 48 kHz<br>El orden cambia al abrir el archivo. Cada par incluye una grabación del Prophet-6 y una reconstrucción con el motor de Prophec-Y. Las notas y duraciones se estimaron de oído o por análisis. Los dos últimos fragmentos son breves y exploratorios.</p></main>
+<script>
+const pairs=/*PAIRS*/[], q=s=>document.querySelector(s), order=pairs.map(()=>Math.random()<.5?0:1), shown=new Set();
+let index=0,player;
+function stop(){if(player)player.pause();player=null;q('progress').value=0;document.querySelectorAll('section button').forEach(b=>b.classList.remove('on'))}
+function play(n){
+ stop();const p=new Audio(pairs[index][3+(order[index]^n)]);player=p;
+ q(n?'#b':'#a').classList.add('on');
+ p.ontimeupdate=()=>{if(p===player&&p.duration)q('progress').value=p.currentTime/p.duration};
+ p.onended=()=>{if(p===player)stop()};
+ p.play().catch(()=>{if(p===player)q('#result').textContent='Abre el HTML en un navegador con audio habilitado.'});
+}
+function display(){
+ const [num,title,grade]=pairs[index];
+ q('#info').textContent='P '+num+'  /  '+(grade==='A'?'INTERPRETACIÓN':'EXPLORATORIO');
+ q('h1').textContent=title;
+ q('#result').textContent=shown.has(index)?(order[index]?'A · Prophec-Y   /   B · Prophet-6':'A · Prophet-6   /   B · Prophec-Y'):'Identidades ocultas';
+ q('#reveal').textContent=shown.has(index)?'Ocultar identidades':'Revelar este par';
+ [...q('nav').children].forEach((b,k)=>b.classList.toggle('on',k===index));
+}
+pairs.forEach(([num,title],k)=>{const b=document.createElement('button');b.textContent=num;b.title=title;b.onclick=()=>{stop();index=k;display()};q('nav').append(b)});
+q('#a').onclick=()=>play(0);q('#b').onclick=()=>play(1);q('#stop').onclick=stop;
+q('#reveal').onclick=()=>{if(shown.has(index))shown.delete(index);else shown.add(index);display()};display()
+</script></html>
