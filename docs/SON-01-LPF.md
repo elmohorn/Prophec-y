@@ -31,3 +31,27 @@ g++ -std=c++20 -O2 -Iinclude tools/son01_ladder.cpp build/libp6core.a -o /tmp/la
 [198 combinaciones](../calibration/son01/ladder/response.csv) de dos perfiles, once valores por perfil, tres tasas internas y tres cortes. Drive fijo en 1. El ensayo sin entrada llama a start y mide RMS en el último cuarto de un segundo, con umbral 0,0001. Se busca el primer valor activo en 96 kHz y corte 1 kHz y se verifica la frontera en las otras combinaciones. Se omiten ganancias en autooscilación.
 
 Las senoidales tienen amplitudes pico 0,001 y 1. Se descartan 200 ms y se proyectan 200 ms sobre la fundamental. El barrido de 50 a 1500 Hz en pasos de 25 Hz solo se hace con corte de 1 kHz y tasa interna de 96 kHz. La entrada fuerte se evalúa a la frecuencia de máximo débil.
+
+## Comparación de los 21 programas en la salida del motor
+
+Base bbc23c6. A usa Default. B copia únicamente lowPassResonanceScale y lowPassFullResonanceRange de Reference A v0.9. Las demás asignaciones y los efectos internos se conservan. Cada render comienza en un motor nuevo a 48 kHz y 2× con velocidad 96/127. Se comparan 168 pares estéreo más un control de igualdad exacta por nota con resonancia forzada a cero. El CSV de MIDI 36 coincide byte por byte con cohort.csv del ensayo previo.
+
+Se midió RMS de la salida flotante antes del Master del plugin. Un pico positivo en dBFS no demuestra recorte en el VST. La nota larga dura 8 s y se analiza durante 9 s. La frase corta incluye cuatro ataques de 150 ms separados por 500 ms entre inicios y se analiza durante 3 s. Ambas ventanas incluyen la cola. Las columnas muestran mediana de B menos A y cantidad de programas con cambio absoluto de al menos 3 dB, umbral descriptivo.
+
+| MIDI | Larga dB | Larga ≥3 | Corta dB | Corta ≥3 |
+|---|---:|---:|---:|---:|
+| [36](../calibration/son01/ladder/midi36.csv) | −0,89 | 6 | −1,08 | 7 |
+| [48](../calibration/son01/ladder/midi48.csv) | −0,68 | 6 | −0,99 | 8 |
+| [60](../calibration/son01/ladder/midi60.csv) | −0,63 | 6 | −0,77 | 7 |
+| [72](../calibration/son01/ladder/midi72.csv) | −0,89 | 7 | −0,92 | 8 |
+
+Diez programas cruzan el umbral al menos una vez. Cuatro pierden al menos 3 dB en las ocho pruebas con B (038 Fluttering Bell, 133 Sore Throat, 175 2020 Celtic y 232 Synth Dulcimer). En MIDI 72, 458 P5 58 cae 17,94 dB con ataques cortos y 0,57 dB en sostenido. En 300 Sizzling Sweep las caídas respectivas son 13,69 y 0,54 dB.
+
+Mantener Default. Estos cambios de nivel dependen de la interpretación y no identifican por sí solos autooscilación o fidelidad al hardware. Siguiente prueba sugerida para 458 y 300 en MIDI 72, separar el primer ataque de las repeticiones y medir antes y después de los efectos.
+
+Desde la raíz con la biblioteca estática compilada en Linux.
+
+```sh
+g++ -O3 -std=c++20 -Iinclude tools/son01_resonance.cpp build/libp6core.a -o /tmp/res
+for n in 36 48 60 72; do /tmp/res "$n" > "/tmp/midi$n.csv" || exit 1; done
+```
