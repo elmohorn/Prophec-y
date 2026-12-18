@@ -1,0 +1,31 @@
+# Sonic Alpha 01 · Osciladores
+
+Rama alpha/sonic-01, base 4a1be2d de alpha/analog-behavior. Primera comparación sin cambios al sonido de fábrica. Se conservan las envolventes anteriores y la resonancia Default para aislar el oscilador.
+
+## Sierra y pulso
+
+Se verificaron los hashes de los MP3 Waveform Saw y Waveform Pulse de [AMAZONA](SON-01-ELEMENTOS.md). La comparación usa el canal derecho. Ambas pistas contienen acordes. Se tomaron ventanas completas de un segundo con tres máximos en 110–220 Hz compatibles con las tríadas MIDI 48/51/54 o 50/53/56. Se estimó cada fundamental por interpolación parabólica logarítmica y se recreó individualmente con OSC1 de P6Voice a 48 kHz, 2× y filtros en bypass. FFT con ventana Hann, relleno de ceros 4× y máximo local ±3 Hz por armónico. El error es la mediana de las diferencias absolutas de magnitud en dB respecto a la fundamental, agrupando notas y armónicos.
+
+| Forma | Notas por ventana sumadas | H2–H8 | Solo pares |
+|---|---:|---:|---:|
+| Sierra | 105 | 0,069 | 0,072 |
+| Pulso 127/255 | 99 | 17,404 | 18,100 |
+| Pulso 123/255 o 132/255 | 99 | 0,302 | 0,925 |
+| Pulso experimental 48,4 % | 99 | 0,165 | 0,371 |
+
+Las 35 y 33 ventanas reutilizan los mismos acordes. Son observaciones correlacionadas. El pulso simétrico ideal elimina los armónicos pares, mientras el segundo armónico grabado ronda −26 dB. Para un pulso rectangular la relación H2/H1 es |cos(π·duty)|, compatible con 48,4 % o 51,6 %. Se ajustó sobre la misma grabación. La magnitud no resuelve la polaridad. El ajuste real del mando, las otras voces, el filtrado y la compresión MP3 limitan la inferencia. Conservar el centro actual y probar 123 en sonidos individuales. Ninguna de estas cifras mide fidelidad global.
+
+## Barrido interno
+
+[219 casos](../calibration/sonic01/voice.csv) con la ruta de voz y su decimador. Se incluyen 33 posiciones estáticas entre triangular, sierra y pulso, anchos del 4 al 96 %, PWM senoidal a 5 Hz y sincronía a dos relaciones. El movimiento continuo y la correspondencia con los barridos físicos siguen pendientes. El nivel indicado como rms_db excluye la continua.
+
+La energía fuera de ±2 Hz de múltiplos enteros de la fundamental, hasta 20 kHz y relativa a la energía en esa banda, sirve de indicador de aliasing en tonos estacionarios. Se omite para PWM porque crea bandas laterales intencionales. La sierra a 4187 Hz da −29,1, −53,3, −72,5 y −87,8 dB a 1×, 2×, 4× y 8×. Mantener 2× de partida. En triangular sincronizada a 2,73 veces 4187 Hz y 2×, la corrección opcional de pendiente empeora el indicador de −57,5 a −41,1 dB. Mantener el modo actual.
+
+## Reproducción
+
+Desde la raíz con p6core estático, Python, NumPy, FFmpeg y referencias locales verificadas. Los [pares espectrales](../calibration/sonic01/chords.csv) permiten revisar el resultado sin redistribuir grabaciones.
+
+```sh
+g++ -std=c++20 -O2 -Iinclude tools/sonic01_osc.cpp build/libp6core.a -o /tmp/osc
+python tools/sonic01_osc.py /tmp/osc
+```
