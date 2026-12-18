@@ -234,6 +234,7 @@ MappedPatch mapPatchToDSP(const P6PatchState& patch, const MapperCalibration& c)
     out.voice.ampEnvAmount = unit(rawByNrpn(patch, 66, 127), 127.0);
     out.voice.ampVelocity = rawByNrpn(patch, 71, 0) != 0;
     out.voice.sonicAlpha01 = c.sonicAlpha01;
+    out.voice.sonicMixer02 = c.sonicMixer02;
     out.voice.ampAttack = mappedEnvelopeTime(67, rawByNrpn(patch, 67, 0), c);
     out.voice.ampDecay = mappedEnvelopeTime(68, rawByNrpn(patch, 68, 0), c);
     out.voice.ampSustain = unit(rawByNrpn(patch, 69, 127), 127.0);

@@ -1,4 +1,5 @@
 #include "p6/ADSREnvelope.h"
+#include "p6/SonicMixer.h"
 #include "p6/AnalogSlop.h"
 #include "p6/CandidateFilters.h"
 #include "p6/P6Voice.h"
@@ -2764,6 +2765,35 @@ static void testAnalogBehavior()
 
 int main()
 {
+    {
+        for(int i=0;i<=5000;++i) {
+            double x=i*.001, y=p6::sonicMixer(x);
+            assert(y==-p6::sonicMixer(-x) && y<=x && y<1.74);
+            if(i<=650) assert(y==x);
+            if(i) assert(y>p6::sonicMixer(x-.001));
+        }
+        // One quiet oscillator stays linear. Two hot, VCOs interact.
+        for(bool hot:{false,true}) for(int factor:{1,2,4,8}) {
+            p6::VoiceParams v;
+            v.osc1.level=hot?1.:.4;
+            v.osc2.level=hot?1.:0.;
+            p6::P6Voice a,b;
+            a.prepare(48000,1,factor);
+            b.prepare(48000,1,factor);
+            a.setParams(v);
+            v.sonicMixer02=true;
+            b.setParams(v);
+            a.noteOn(60);
+            b.noteOn(60);
+            double difference=0;
+            for(int i=0;i<4800;++i) {
+                auto x=a.process(),y=b.process();
+                assert(x.preFilter==y.preFilter);
+                difference+=std::abs(x.dry-y.dry);
+            }
+            assert(hot ? difference>1. : difference==0.);
+        }
+    }
     {
         p6::MapperCalibration base, sonic;
         sonic.sonicAlpha01=true;

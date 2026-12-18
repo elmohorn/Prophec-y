@@ -25,6 +25,7 @@ constexpr const char* kMidiStartStopID = "wrapper_midi_start_stop";
 constexpr const char* kArpHoldID = "wrapper_arp_hold";
 constexpr const char* kArpBeatSyncID = "wrapper_arp_beat_sync";
 constexpr const char* kSlopModeID = "wrapper_slop_mode";
+constexpr const char* kMixer02ID = "wrapper_sonic_mixer_02";
 constexpr const char* kSonicID = "wrapper_sonic_alpha_01";
 constexpr const char* kCalibrationID = "wrapper_calibration";
 constexpr const char* kSequencePlayID = "runtime_sequence_play";
@@ -331,6 +332,8 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
             juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::Behavior::defaults[i]));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{kSonicID,1},"Sonic Alpha 01",false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{kMixer02ID,1},"Sonic Mixer 02",false));
     return layout;
 }
 
@@ -444,6 +447,7 @@ p6::MapperCalibration P6AudioProcessor::selectedCalibration() const
         ? p6::SlopMode::Standard
         : p6::SlopMode::Vintage;
     calibration.sonicAlpha01 = apvts_.getRawParameterValue(kSonicID)->load() >= .5f;
+    calibration.sonicMixer02 = apvts_.getRawParameterValue(kMixer02ID)->load() >= .5f;
     return calibration;
 }
 
@@ -505,7 +509,9 @@ void P6AudioProcessor::applyRuntimeControls (bool force)
     const bool applySequencePlay = force || actualHostSequencePlayChanged;
 
     const bool mappingChanged = newSlop != slopMode_ || newCalibration != calibrationProfile_
-        || audioCalibration_.sonicAlpha01 != sonicActive_;
+        || audioCalibration_.sonicAlpha01 != sonicActive_
+        || audioCalibration_.sonicMixer02 != mixer02Active_;
+    mixer02Active_ = audioCalibration_.sonicMixer02;
     sonicActive_ = audioCalibration_.sonicAlpha01;
     const bool clockChanged = force || newClock != clockSource_;
 
@@ -882,9 +888,10 @@ std::vector<std::uint8_t> P6AudioProcessor::captureSound()
         static_cast<std::uint8_t> (apvts_.getRawParameterValue (kArpHoldID)->load() >= 0.5f),
         static_cast<std::uint8_t> (apvts_.getRawParameterValue (kArpBeatSyncID)->load() >= 0.5f),
         static_cast<std::uint8_t> (apvts_.getRawParameterValue (kSlopModeID)->load() >= 0.5f),
-        // extras[6]: retain the original calibration bit, add the opt-in sonic flag.
+        // extras[6]: bit 0 calibration, bit 1 Sonic Alpha, bit 2 Sonic Mixer.
         static_cast<std::uint8_t>((apvts_.getRawParameterValue(kCalibrationID)->load() >= .5f ? 1 : 0)
-            | (apvts_.getRawParameterValue(kSonicID)->load() >= .5f ? 2 : 0)),
+            | (apvts_.getRawParameterValue(kSonicID)->load() >= .5f ? 2 : 0)
+            | (apvts_.getRawParameterValue(kMixer02ID)->load() >= .5f ? 4 : 0)),
         static_cast<std::uint8_t> ([this]
         {
             const bool hostValue = apvts_.getRawParameterValue (kSequencePlayID)->load() >= 0.5f;
@@ -973,6 +980,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     setActual (kArpBeatSyncID, state.extras[4] != 0);
     setActual (kSlopModeID, state.extras[5] != 0);
     setActual (kCalibrationID, state.extras[6] & 1);
+    setActual (kMixer02ID, (state.extras[6] & 4) != 0);
     setActual (kSonicID, (state.extras[6] & 2) != 0);
     setActual (kSequencePlayID, state.extras[7] != 0);
     setActual(p6plugin::kMidiInputChannelID,state.midiInputChannel);

@@ -111,6 +111,7 @@ struct VoiceParams {
     double filterSustain{0.0};
     double filterRelease{0.4};
     bool sonicAlpha01{false};
+    bool sonicMixer02{false};
 };
 
 enum class VoiceDiagnosticMix : std::uint8_t {
@@ -205,6 +206,7 @@ private:
     double sampleRate_{96000.0};
     VoiceParams params_{};
     double controlAlpha_{};
+    double mixerBlend_{};
     double osc1Shape_{.5}, osc2Shape_{.5};
     double lowPassControl_{164.}, highPassControl_{};
     VoiceDiagnostics diagnostics_{};

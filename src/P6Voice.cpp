@@ -1,4 +1,5 @@
 #include "p6/P6Voice.h"
+#include "p6/SonicMixer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -41,6 +42,7 @@ void P6Voice::setParams(const VoiceParams& params)
     // Calibration can change even when both cutoff knobs stay still.
     hpCache_.valid = lpCache_.valid = false;
     if (!active_) {
+        mixerBlend_ = params.sonicMixer02 ? 1. : 0.;
         osc1Shape_ = params.osc1.shape;
         osc2Shape_ = params.osc2.shape;
         lowPassControl_ = params.lowPass.cutoffControl;
@@ -133,6 +135,7 @@ void P6Voice::reset()
     ampEnv_.reset(0.0);
     filterEnv_.reset(0.0);
     lowPass_.reset();
+    mixerBlend_ = params_.sonicMixer02 ? 1. : 0.;
     highPass_.reset();
     active_ = false;
     pitched_ = false;
@@ -375,6 +378,7 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
         return !active_ || std::abs(current - target) < 1.e-8
             ? target : current + controlAlpha_ * (target - current);
     };
+    mixerBlend_ = smooth(mixerBlend_, params_.sonicMixer02 ? 1. : 0.);
     osc1Shape_ = smooth(osc1Shape_, params_.osc1.shape);
     osc2Shape_ = smooth(osc2Shape_, params_.osc2.shape);
     lowPassControl_ = smooth(lowPassControl_, params_.lowPass.cutoffControl);
@@ -451,6 +455,8 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
             const double shaped = (1.12*x + .095*square + .08*x*square)/(1.+.48*square);
             input += analog_.warmth*(shaped-x);
         }
+        if (mixerBlend_ > 0.)
+            input += .5 * mixerBlend_ * (sonicMixer(input) - input);
         out.highPass = highPass_.process(input, hpHz, params_.highPass.resonance);
         out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive * analog_.drive);
     }
