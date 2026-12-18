@@ -1,0 +1,37 @@
+{
+  "source_branch": "alpha/analog-behavior",
+  "source_sha": "a3096d8e9882d43572008206d6e380bca5615686",
+  "renderer_sha256": "89a0235bb202fa1fec932b48b2fda73feceacad37acaf22e1bd4e602d5ddaf93",
+  "profiles_file_sha256": "c3625b10fe7ba12f0dc3769859f1e49f00b28dac74563c6e3f80034013324536",
+  "prerolls": [
+    0.0,
+    0.5,
+    1.5,
+    3.0
+  ],
+  "oversampling": 2,
+  "sample_rate": 48000,
+  "analysis_band_hz": [
+    40,
+    12000
+  ],
+  "fft_sizes": [
+    512,
+    2048,
+    8192
+  ],
+  "limits": [
+    "single recording source, not independent hardware replications",
+    "VCO pre-roll changes phase and Slop realization together",
+    "relative gain only: recovered listening references were RMS-normalized",
+    "inferred events, not recorded MIDI; sync envelope intentionally excluded",
+    "no engine defaults changed"
+  ],
+  "assets": {
+    "RA000": {
+      "reference": "09af15ec0e77fe62056308c3876e4e347302981e85c79f55f2f5ac28d21b9f66",
+      "sysex": "6c57c3318dcd9aad88216f0d4c59ce49358eb3a280e8415e549292c26418c14a",
+      "events": "bf2d4507cfb43d7b6fb21216cc3fe204897a2bf2b2f07e53edc80d4cea5d14d0"
+    }
+  }
+}

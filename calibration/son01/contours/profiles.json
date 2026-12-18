@@ -1,0 +1,53 @@
+{
+  "profiles": {
+    "default": {
+      "renderer_args": []
+    },
+    "amp_attack_low": {
+      "renderer_args": [
+        "--amp_attack_low"
+      ]
+    },
+    "amp_attack_high": {
+      "renderer_args": [
+        "--amp_attack_high"
+      ]
+    },
+    "amp_fall_low": {
+      "renderer_args": [
+        "--amp_fall_low"
+      ]
+    },
+    "amp_fall_high": {
+      "renderer_args": [
+        "--amp_fall_high"
+      ]
+    },
+    "filter_attack_low": {
+      "renderer_args": [
+        "--filter_attack_low"
+      ]
+    },
+    "filter_attack_high": {
+      "renderer_args": [
+        "--filter_attack_high"
+      ]
+    },
+    "filter_fall_low": {
+      "renderer_args": [
+        "--filter_fall_low"
+      ]
+    },
+    "filter_fall_high": {
+      "renderer_args": [
+        "--filter_fall_high"
+      ]
+    },
+    "pair": {
+      "renderer_args": [
+        "--amp_fall_high",
+        "--filter_fall_low"
+      ]
+    }
+  }
+}
