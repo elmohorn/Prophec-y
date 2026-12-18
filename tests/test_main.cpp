@@ -2764,6 +2764,46 @@ static void testAnalogBehavior()
 
 int main()
 {
+    {
+        p6::MapperCalibration base, sonic;
+        sonic.sonicAlpha01=true;
+        for(int id : {67,68,70,78,79,81}) {
+            double last=0;
+            for(int i=0;i<=127;++i) {
+                const double t=p6::mappedEnvelopeTime(id,i,sonic);
+                assert(t>=last);
+                if(i<=96 || id>=78) assert(t==p6::mappedEnvelopeTime(id,i,base));
+                last=t;
+            }
+            if(id<78) assert(std::abs(last-(id==70?14.:22.))<1e-8);
+        }
+        for(int i=1;i<=255;++i)
+            assert(p6::mappedPulseWidth(i,sonic)>=p6::mappedPulseWidth(i-1,sonic));
+        assert(std::abs(p6::mappedPulseWidth(127,sonic)-123./255.)<1e-6);
+        using Env=p6::ADSREnvelope;
+        for(auto mode : {Env::Fall::Standard,Env::Fall::SonicAmp,Env::Fall::SonicFilter}) {
+            Env e;
+            e.prepare(48000);
+            e.setFall(mode);
+            e.setTimes(0,1,1);
+            e.setSustain(.4);
+            e.noteOn();
+            e.process();
+            const double k=mode==Env::Fall::Standard?3.5:mode==Env::Fall::SonicAmp?5.:2.;
+            const double mid=1./(1.+std::exp(k*.5));
+            for(int i=0;i<24000;++i) e.process();
+            assert(std::abs(e.value()-(.4+.6*mid))<.0001);
+            e.noteOff();
+            double start=e.value();
+            for(int i=0;i<24000;++i) e.process();
+            assert(std::abs(e.value()-start*mid)<.0001);
+            double level=e.value();
+            e.setFall(Env::Fall::Standard);
+            assert(level==e.value());
+            for(int i=0;i<48010;++i) e.process();
+            assert(e.isIdle());
+        }
+    }
     testAnalogBehavior();
     testPackingRoundTrip();
     testProgramAndEditBufferAreDistinct();

@@ -31,10 +31,10 @@ edit(voice,'    ampEnv_.prepare', '''    ampEnv_.attackK=ADSREnvelope::ampA;
 env = out/'src/ADSREnvelope.cpp'
 edit(env,'attackSeconds_, 1.0','attackSeconds_, attackK')
 for stage in ('decay','release'):
-    edit(env, stage+'Seconds_, kEnvConstants', stage+'Seconds_, fallK')
+    edit(env, stage+'Seconds_, k,', stage+'Seconds_, fallK,')
 edit(env,'aim_ = kAttackAim;', 'aim_ = attackK==1 ? kAttackAim : -1/std::expm1(-attackK);')
 for prefix in ('aim_ = -','aim_ = sustain_ - '):
-    edit(env,prefix+'kUndershoot',prefix+'(fallK==3.5 ? kUndershoot : 1/std::expm1(fallK))')
+    edit(env,prefix+'undershoot_',prefix+'(fallK==3.5 ? kUndershoot : 1/std::expm1(fallK))')
 profiles = {'default': {'renderer_args': []}}
 branches = []
 for dest in ('amp','filter'):

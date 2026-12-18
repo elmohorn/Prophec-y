@@ -727,6 +727,17 @@ int main(int argc,char** argv)
     if(editor->getWindowHandle()!=nullptr)CHECK(cutoff->getAccessibilityHandler()!=nullptr);
     else std::cout<<"Native peer unavailable locally; accessibility metadata checked, OS integration requires host testing\n";
     CHECK(cutoff->getTextFromValue(cutoff->getValue()).contains("%"));
+    {
+        P6AudioProcessor sonic;
+        CHECK(sonic.parameters().getRawParameterValue("wrapper_sonic_alpha_01")->load()==0.f);
+        set(sonic,"wrapper_sonic_alpha_01",1.f);
+        juce::MemoryBlock snapshot;
+        sonic.getStateInformation(snapshot);
+        set(sonic,"wrapper_sonic_alpha_01",0.f);
+        sonic.setStateInformation(snapshot.getData(),static_cast<int>(snapshot.getSize()));
+        CHECK(sonic.parameters().getRawParameterValue("wrapper_sonic_alpha_01")->load()==1.f);
+        CHECK(sonic.parameters().getRawParameterValue("wrapper_calibration")->load()==0.f);
+    }
     const auto previousAttack=p.parameters().getRawParameterValue("nrpn_0078")->load();
     set(p,"nrpn_0078",64.f);set(p,"wrapper_calibration",1.f);
     bool effectiveEnvelopeText=false;

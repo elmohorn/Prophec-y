@@ -59,6 +59,7 @@ struct MapperCalibration {
     double filterDecayMaxSeconds{10.0};
     double filterReleaseMaxSeconds{10.0};
     double ampEnvelopeCurveExponent{3.5};    // factory-bank fit candidate
+    bool sonicAlpha01{false};
     double filterEnvelopeCurveExponent{3.5}; // independently calibratable; default matches amp
 };
 

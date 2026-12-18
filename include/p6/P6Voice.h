@@ -110,6 +110,7 @@ struct VoiceParams {
     double filterDecay{0.2};
     double filterSustain{0.0};
     double filterRelease{0.4};
+    bool sonicAlpha01{false};
 };
 
 enum class VoiceDiagnosticMix : std::uint8_t {

@@ -226,6 +226,7 @@ private:
     bool arpHold_{};
     bool arpBeatSync_{};
     p6::SlopMode slopMode_{p6::SlopMode::Standard};
+    bool sonicActive_{};
     CalibrationProfile calibrationProfile_{CalibrationProfile::Default};
     std::atomic<bool> sequencePlay_ {false};
 

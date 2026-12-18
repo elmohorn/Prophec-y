@@ -101,10 +101,16 @@ double rawFilterCutoffHz(std::uint16_t raw, double sampleRate,
 
 double mappedEnvelopeTime(std::uint16_t nrpn, std::uint16_t raw, const MapperCalibration& c)
 {
+    // Extend the upper quarter without a discontinuity at raw 96.
+    const auto maximum = [&](double base, double target) {
+        if (!c.sonicAlpha01 || raw <= 96) return base;
+        const double t = std::min(1., (double(raw)-96.)/31.);
+        return base + (target-base)*t*t*(3.-2.*t);
+    };
     switch(nrpn) {
-    case 67: return rawEnvelopeTime(raw,c.ampAttackMaxSeconds,c.ampEnvelopeCurveExponent);
-    case 68: return rawEnvelopeTime(raw,c.ampDecayMaxSeconds,c.ampEnvelopeCurveExponent);
-    case 70: return rawEnvelopeTime(raw,c.ampReleaseMaxSeconds,c.ampEnvelopeCurveExponent);
+    case 67: return rawEnvelopeTime(raw,maximum(c.ampAttackMaxSeconds,22.),c.ampEnvelopeCurveExponent);
+    case 68: return rawEnvelopeTime(raw,maximum(c.ampDecayMaxSeconds,22.),c.ampEnvelopeCurveExponent);
+    case 70: return rawEnvelopeTime(raw,maximum(c.ampReleaseMaxSeconds,14.),c.ampEnvelopeCurveExponent);
     case 78: return rawEnvelopeTime(raw,c.filterAttackMaxSeconds,c.filterEnvelopeCurveExponent);
     case 79: return rawEnvelopeTime(raw,c.filterDecayMaxSeconds,c.filterEnvelopeCurveExponent);
     case 81: return rawEnvelopeTime(raw,c.filterReleaseMaxSeconds,c.filterEnvelopeCurveExponent);
@@ -120,7 +126,11 @@ double rawGlideTime(std::uint16_t raw)
 
 double mappedPulseWidth(std::uint16_t raw, const MapperCalibration& c)
 {
-    return std::clamp(calibratedPulseWidth(raw,c.pulseWidthCurveExponent,c.pulseWidthEndInset),.04,.96);
+    const double width = std::clamp(calibratedPulseWidth(raw,c.pulseWidthCurveExponent,c.pulseWidthEndInset),.04,.96);
+    if (!c.sonicAlpha01) return width;
+    // A small centre bias, tapered to zero at the PWM safety limits.
+    const double x = (width-.5)/.46;
+    return std::clamp(width-(4./255.)*(1.-x*x),.04,.96);
 }
 
 double rawLfoHz(std::uint16_t raw)
@@ -194,8 +204,12 @@ MappedPatch mapPatchToDSP(const P6PatchState& patch, const MapperCalibration& c)
     // Official shape NRPN domain is 0..254: 0=triangle, midpoint=saw, 254=pulse.
     out.voice.osc1.shape = unit(rawByNrpn(patch, 3, 127), 254.0);
     out.voice.osc2.shape = unit(rawByNrpn(patch, 8, 127), 254.0);
-    out.voice.osc1.pulseWidth = calibratedPulseWidth(rawByNrpn(patch, 4, 127), c.pulseWidthCurveExponent, c.pulseWidthEndInset);
-    out.voice.osc2.pulseWidth = calibratedPulseWidth(rawByNrpn(patch, 9, 127), c.pulseWidthCurveExponent, c.pulseWidthEndInset);
+    out.voice.osc1.pulseWidth = c.sonicAlpha01
+        ? mappedPulseWidth(rawByNrpn(patch, 4, 127), c)
+        : calibratedPulseWidth(rawByNrpn(patch, 4, 127), c.pulseWidthCurveExponent, c.pulseWidthEndInset);
+    out.voice.osc2.pulseWidth = c.sonicAlpha01
+        ? mappedPulseWidth(rawByNrpn(patch, 9, 127), c)
+        : calibratedPulseWidth(rawByNrpn(patch, 9, 127), c.pulseWidthCurveExponent, c.pulseWidthEndInset);
     out.voice.osc1.level = calibratedLevel(rawByNrpn(patch, 2, 0), c.mixerLevelExponent);
     out.voice.osc1.meanNormalizationAmount = std::clamp(c.pulseMeanNormalization, 0.0, 1.0);
     out.voice.osc2.level = calibratedLevel(rawByNrpn(patch, 7, 0), c.mixerLevelExponent);
@@ -219,6 +233,7 @@ MappedPatch mapPatchToDSP(const P6PatchState& patch, const MapperCalibration& c)
 
     out.voice.ampEnvAmount = unit(rawByNrpn(patch, 66, 127), 127.0);
     out.voice.ampVelocity = rawByNrpn(patch, 71, 0) != 0;
+    out.voice.sonicAlpha01 = c.sonicAlpha01;
     out.voice.ampAttack = mappedEnvelopeTime(67, rawByNrpn(patch, 67, 0), c);
     out.voice.ampDecay = mappedEnvelopeTime(68, rawByNrpn(patch, 68, 0), c);
     out.voice.ampSustain = unit(rawByNrpn(patch, 69, 127), 127.0);

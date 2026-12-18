@@ -46,6 +46,9 @@ void P6Voice::setParams(const VoiceParams& params)
         lowPassControl_ = params.lowPass.cutoffControl;
         highPassControl_ = params.highPass.cutoffControl;
     }
+    using Fall = ADSREnvelope::Fall;
+    ampEnv_.setFall(params_.sonicAlpha01 ? Fall::SonicAmp : Fall::Standard);
+    filterEnv_.setFall(params_.sonicAlpha01 ? Fall::SonicFilter : Fall::Standard);
     ampEnv_.setTimes(params_.ampAttack, params_.ampDecay, params_.ampRelease);
     ampEnv_.setSustain(params_.ampSustain);
     filterEnv_.setTimes(params_.filterAttack, params_.filterDecay, params_.filterRelease);

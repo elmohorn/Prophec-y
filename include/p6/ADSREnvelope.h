@@ -11,6 +11,8 @@ public:
 
     void prepare(double sampleRate);
     void reset(double value = 0.0);
+    enum class Fall { Standard, SonicAmp, SonicFilter };
+    void setFall(Fall);
     void setTimes(double attackSeconds, double decaySeconds, double releaseSeconds);
     void setSustain(double sustain01);
     void noteOn();             // retrigger from current level
@@ -32,6 +34,8 @@ private:
     double attackSeconds_{0.01};
     double decaySeconds_{0.2};
     double releaseSeconds_{0.4};
+    Fall fall_{Fall::Standard};
+    double undershoot_{0.0311448698550066};
     double sustain_{0.7};
     double value_{};
     double aim_{};

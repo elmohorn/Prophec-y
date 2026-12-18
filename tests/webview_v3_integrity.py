@@ -67,7 +67,7 @@ assert scan.switch_labels[:17] == [
     "FX ENABLE","FREQ 1","SHAPE 1","PW 1","LP","HP","SYNC","OSC 1","OSC 2",
     "PW","LP","UNI","GLD","VEL","ON","HOLD","SYNC"
 ], "Review switch labels and destinations after a panel change"
-assert len(scan.scripts) == 6, f"Expected six inline scripts including R5, got {len(scan.scripts)}"
+assert len(scan.scripts) == 7, f"Expected seven inline scripts including R5 and sequencer, got {len(scan.scripts)}"
 
 for index, script in enumerate(scan.scripts):
     with tempfile.TemporaryDirectory() as tmp:

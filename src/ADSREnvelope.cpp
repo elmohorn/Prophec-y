@@ -23,6 +23,18 @@ void ADSREnvelope::reset(double value)
     stage_ = value_ > 0.0 ? Stage::Sustain : Stage::Idle;
 }
 
+void ADSREnvelope::setFall(Fall fall)
+{
+    if (fall == fall_) return;
+    fall_ = fall;
+    undershoot_ = fall == Fall::Standard ? kUndershoot :
+                  (fall == Fall::SonicAmp ? 0.006783654906304231 : 0.15651764274966565);
+    // Preserve the current sample when switching during an active segment.
+    if (stage_ == Stage::Release) noteOff();
+    if (stage_ == Stage::Decay) enterDecay();
+    refreshCoefficients();
+}
+
 void ADSREnvelope::setTimes(double attackSeconds, double decaySeconds, double releaseSeconds)
 {
     attackSeconds_ = std::max(0.0, attackSeconds);
@@ -46,8 +58,10 @@ double ADSREnvelope::segmentRate(double seconds, double constants, double sample
 void ADSREnvelope::refreshCoefficients()
 {
     attackRate_ = segmentRate(attackSeconds_, 1.0, sampleRate_);
-    decayRate_ = segmentRate(decaySeconds_, kEnvConstants, sampleRate_);
-    releaseRate_ = segmentRate(releaseSeconds_, kEnvConstants, sampleRate_);
+    const double k = fall_ == Fall::Standard ? kEnvConstants :
+                     (fall_ == Fall::SonicAmp ? 5.0 : 2.0);
+    decayRate_ = segmentRate(decaySeconds_, k, sampleRate_);
+    releaseRate_ = segmentRate(releaseSeconds_, k, sampleRate_);
 }
 
 void ADSREnvelope::noteOn()
@@ -66,14 +80,14 @@ void ADSREnvelope::noteOff()
 {
     if (stage_ != Stage::Idle) {
         stage_ = Stage::Release;
-        aim_ = -kUndershoot * value_;
+        aim_ = -undershoot_ * value_;
     }
 }
 
 void ADSREnvelope::enterDecay()
 {
     stage_ = Stage::Decay;
-    aim_ = sustain_ - kUndershoot * (value_ - sustain_);
+    aim_ = sustain_ - undershoot_ * (value_ - sustain_);
 }
 
 void ADSREnvelope::enterSustain()

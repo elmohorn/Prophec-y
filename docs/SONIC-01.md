@@ -1,6 +1,6 @@
 # Sonic Alpha 01 · Osciladores
 
-Rama alpha/sonic-01, base 4a1be2d de alpha/analog-behavior. Primera comparación sin cambios al sonido de fábrica. Se conservan las envolventes anteriores y la resonancia Default para aislar el oscilador.
+Rama alpha/sonic-01, base 4a1be2d de alpha/analog-behavior. La primera comparación aisló el oscilador. La integración posterior es opcional.
 
 ## Sierra y pulso
 
@@ -29,3 +29,13 @@ Desde la raíz con p6core estático, Python, NumPy, FFmpeg y referencias locales
 g++ -std=c++20 -O2 -Iinclude tools/sonic01_osc.cpp build/libp6core.a -o /tmp/osc
 python tools/sonic01_osc.py /tmp/osc
 ```
+
+## Integración en el plugin
+
+Activar **Sonic Alpha 01** desde los parámetros de la DAW, preferentemente con Calibration en Default y entre frases. Apagado de fábrica. El estado de sesión guarda el interruptor en el segundo bit de extras[6] sin alterar el índice original de Calibration. Las sesiones antiguas lo traen apagado. Usar una copia del proyecto para pruebas, ya que una versión anterior podría interpretar ese byte como Reference A al abrir una sesión de la alfa. No cambia los datos SysEx.
+
+- Ambos osciladores reciben un sesgo de aproximadamente −4/255 en el centro del ancho de pulso, reducido gradualmente a cero en los límites de 4 y 96 %. Se aplica antes de la modulación. Es una decisión experimental basada en una grabación con posición desconocida.
+- El VCA conserva los tiempos hasta 96 inclusive. Entre 96 y 127 el máximo se interpola con la curva suave de [VCA](SON-01-VCA.md) hasta 22 s de ataque y caída y 14 s de liberación. Los tiempos del filtro permanecen intactos.
+- Las curvas de caída y liberación usan constantes 5 para amplitud y 2 para filtro, como en la [prueba de contornos](SON-01-ENV.md). Se conserva la curva de ataque. La resonancia sigue el perfil Calibration seleccionado.
+
+Para escuchar, compilar tools/sonic01_demo.cpp con C++20 y p6core, pasando como argumento una carpeta existente. Produce archivos estéreo flotantes de 32 bits a 48 kHz, 2×, antes del Master. A es Default y B añade Sonic Alpha. En 000 Brassed Off, 088 Boa Bass, 078 DurrBells y 016 Lost Coast la salida A coincidió byte a byte con el motor de d58dfbe. El cambio de nivel RMS aproximado de B fue −1,04, −0,26, +1,86 y +0,43 dB respectivamente. Verificación de motor, pendiente escucha en DAW.
