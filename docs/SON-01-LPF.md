@@ -47,11 +47,46 @@ Se midió RMS de la salida flotante antes del Master del plugin. Un pico positiv
 
 Diez programas cruzan el umbral al menos una vez. Cuatro pierden al menos 3 dB en las ocho pruebas con B (038 Fluttering Bell, 133 Sore Throat, 175 2020 Celtic y 232 Synth Dulcimer). En MIDI 72, 458 P5 58 cae 17,94 dB con ataques cortos y 0,57 dB en sostenido. En 300 Sizzling Sweep las caídas respectivas son 13,69 y 0,54 dB.
 
-Mantener Default. Estos cambios de nivel dependen de la interpretación y no identifican por sí solos autooscilación o fidelidad al hardware. Siguiente prueba sugerida para 458 y 300 en MIDI 72, separar el primer ataque de las repeticiones y medir antes y después de los efectos.
+Mantener Default. Estos cambios de nivel dependen de la interpretación y no identifican por sí solos autooscilación o fidelidad al hardware.
 
 Desde la raíz con la biblioteca estática compilada en Linux.
 
 ```sh
 g++ -O3 -std=c++20 -Iinclude tools/son01_resonance.cpp build/libp6core.a -o /tmp/res
 for n in 36 48 60 72; do /tmp/res "$n" > "/tmp/midi$n.csv" || exit 1; done
+```
+
+## Diagnóstico de ataques cortos · MIDI 72
+
+Se reprodujeron ambas diferencias de la frase corta anterior con error inferior a 0,001 dB. Se usó un insert transparente justo antes de la distorsión y los efectos digitales. Las diferencias son RMS de B menos A en dB. Cada prueba comienza con un motor nuevo. Misma velocidad, frecuencia y sobremuestreo que en la comparación de 21 programas.
+
+| Ventana | 458 P5 58 | 300 Sizzling Sweep |
+|---|---:|---:|
+| Primeros 150 ms antes de efectos | −14,10 | −6,49 |
+| Primeros 150 ms a la salida | −14,10 | −7,14 |
+| Frase completa antes de efectos | −17,94 | −13,26 |
+| Frase completa a la salida | −17,94 | −13,69 |
+| Una nota de 150 ms con cola | −15,32 | −10,92 |
+| Una nota de 300 ms con cola | −14,75 | −9,42 |
+| Una nota de 600 ms con cola | −9,76 | −1,92 |
+| Una nota de 1200 ms con cola | −1,55 | −0,82 |
+
+Las notas individuales se integran durante tres segundos desde el inicio. La diferencia aparece con una sola voz y crece en la frase. Hay solapamiento de colas, con hasta dos voces activas al iniciar notas en 458 y cuatro en 300. Cada ventana posterior al primer ataque incluye las voces anteriores. La máscara indica los bits de las voces activas al último inicio.
+
+### Controles
+
+- Con ambos filtros en bypass el RMS coincide. Sin modulación de envolvente sobre el corte del LPF persisten −16,08 y −13,07 dB para una nota de 150 ms con cola. Con ataque de amplitud de 0,5 ms persisten −13,14 y −10,92 dB.
+- Al silenciar el mezclador, Default produce señal y B queda en silencio. Sin la excitación inicial de la autooscilación ambos quedan en silencio (piso numérico −240 dB). Con el mezclador normal, quitar esa excitación cambia la diferencia de la frase en menos de 0,01 dB en ambos casos.
+- En la prueba edge se sustituye el par habitual por resonancia interna 222/255 frente a 221/255. Cruzar solo ese paso reduce el nivel integrado de una nota corta en 1,59 y 2,11 dB. La magnitud observada depende del recorrido completo del control y de la duración.
+
+Conservar Default. No hay indicios de que sea necesario corregir el redisparo, el inicio de la autooscilación ni los efectos por estos resultados. No se ha determinado qué perfil reproduce mejor el hardware.
+
+[Mediciones normales](../calibration/son01/ladder/attacks.csv) y [control sin excitación inicial](../calibration/son01/ladder/no_seed.csv). Desde la raíz en Linux con p6core estático, la segunda compilación sustituye únicamente la implementación de filtros en el ejecutable de prueba.
+
+```sh
+g++ -O2 -std=c++20 -Iinclude tools/son01_attacks.cpp build/libp6core.a -o /tmp/att
+/tmp/att > /tmp/attacks.csv
+sed 's/s = past \* seed;/s = 0.0;/' src/CandidateFilters.cpp >/tmp/NoSeed.cpp
+g++ -O2 -std=c++20 -Iinclude tools/son01_attacks.cpp /tmp/NoSeed.cpp build/libp6core.a -o /tmp/control
+/tmp/control --no-seed-control > /tmp/no_seed.csv
 ```
