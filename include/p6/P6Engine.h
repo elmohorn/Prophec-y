@@ -127,7 +127,7 @@ private:
     void rememberHeld(int midiNote, double velocity01, std::uint32_t owner);
     HeldKey forgetHeld(int midiNote, std::uint32_t owner);
     const HeldKey* winningHeldKey() const noexcept;
-    void retargetUnison(bool retrigger, bool resetEnvelopeFromZero = true);
+    void retargetUnison(bool retrigger, bool resetEnvelopeFromZero = true, bool keysOverlap = true);
     void releaseUnison();
     VoiceParams paramsForVoice(std::size_t index) const;
     static double panPosition(std::size_t index, double spread);

@@ -365,9 +365,52 @@ static void testGlideModes()
     assert(std::abs(fixedTime.currentPitchNote() - 72.0) < 0.02);
     assert(fixedRate.currentPitchNote() < 61.0);
 
-    // The A variants glide only while a previous envelope is alive. Once the
-    // voice is fully idle they jump, while the corresponding non-A mode keeps
-    // the last pitch and glides from it.
+    // A release tail is not legato. In continuous modes glide keeps its origin.
+    for (int mode=0;mode<4;++mode) {
+        P6Voice tail;
+        tail.prepare(48000, 123);
+        auto p=params();
+        p.glideMode=mode;
+        p.ampRelease=1.;
+        tail.setParams(p);
+        tail.noteOn(48);
+        for(int i=0;i<4800;++i) tail.process();
+        tail.noteOff();
+        for(int i=0;i<2400;++i) tail.process();
+        assert(tail.active());
+        tail.noteOn(72);
+        assert(tail.currentPitchNote()==((mode&1)?72.:48.));
+    }
+    // A pedal can keep a voice gated after the last physical key is up.
+    auto renderTransition = [&](int mode, bool enabled, bool overlap, bool pedal) {
+        P6Engine engine;
+        engine.prepare(48000, 2);
+        auto p = params();
+        p.ampRelease = 1.0;
+        p.glideOn = enabled;
+        p.glideMode = mode;
+        engine.setVoiceParams(p);
+        engine.setUnison(true, 0, 1);
+        engine.setKeyMode(2);
+        engine.setSustainPedal(pedal);
+        engine.noteOn(48, 1.0);
+        for (int i = 0; i < 4800; ++i) engine.process();
+        if (!overlap) engine.noteOff(48);
+        for (int i = 0; i < 2400; ++i) engine.process();
+        engine.noteOn(72, 1.0);
+        std::array<double, 1024> samples{};
+        for (auto& sample : samples) sample = engine.process().left;
+        return samples;
+    };
+    for (int mode : {1, 3}) {
+        for (bool pedal : {false, true}) {
+            assert(renderTransition(mode, true, false, pedal) ==
+                   renderTransition(mode, false, false, pedal));
+            const auto connected = renderTransition(mode, true, true, pedal);
+            assert(connected == renderTransition(mode - 1, true, true, pedal));
+            assert(connected != renderTransition(mode, false, true, pedal));
+        }
+    }
     P6Voice alwaysGlide, legatoOnly;
     alwaysGlide.prepare(48000.0, 0x3333u);
     legatoOnly.prepare(48000.0, 0x4444u);

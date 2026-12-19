@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <optional>
 
 namespace p6 {
 
@@ -157,7 +158,8 @@ public:
     void setDiagnostics(const VoiceDiagnostics& diagnostics) { diagnostics_ = diagnostics; }
     void setPitchBendSemitones(double semitones);
     void noteOn(int midiNote, double velocity01 = 1.0,
-                bool retriggerEnvelope = true, bool resetEnvelopeFromZero = false);
+                bool retriggerEnvelope = true, bool resetEnvelopeFromZero = false,
+                std::optional<bool> keysOverlap = std::nullopt);
     void noteOff();
     // MIDI All Sound Off closes the envelopes immediately but deliberately
     // leaves oscillator/slop/filter phase history running. reset() is a much

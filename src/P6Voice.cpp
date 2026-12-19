@@ -71,9 +71,12 @@ void P6Voice::setPitchBendSemitones(double semitones)
 }
 
 void P6Voice::noteOn(int midiNote, double velocity01,
-                     bool retriggerEnvelope, bool resetEnvelopeFromZero)
+                     bool retriggerEnvelope, bool resetEnvelopeFromZero,
+                     std::optional<bool> keysOverlap)
 {
-    const bool legato = active_ || !ampEnv_.isIdle();
+    // A ringing release needs continuous gain but does not imply held keys.
+    const bool ringing = active_ || !ampEnv_.isIdle();
+    const bool legato = ringing && keysOverlap.value_or(ampEnv_.stage() != ADSREnvelope::Stage::Release);
     midiNote_ = midiNote;
     targetNote_ = static_cast<double>(midiNote);
     const bool glide = params_.glideOn &&
@@ -91,8 +94,8 @@ void P6Voice::noteOn(int midiNote, double velocity01,
     basePitchCacheValid_ = true;
     velocity_ = std::clamp(velocity01, 0.0, 1.0);
 
-    if (!legato || retriggerEnvelope) {
-        if (resetEnvelopeFromZero && legato) {
+    if (!ringing || retriggerEnvelope) {
+        if (resetEnvelopeFromZero && ringing) {
             ampEnv_.noteOnFromZero();
             filterEnv_.noteOnFromZero();
         } else {

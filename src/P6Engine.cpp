@@ -346,7 +346,7 @@ void P6Engine::releaseUnison()
     unisonSustainHeld_ = false;
 }
 
-void P6Engine::retargetUnison(bool retrigger, bool resetEnvelopeFromZero)
+void P6Engine::retargetUnison(bool retrigger, bool resetEnvelopeFromZero, bool keysOverlap)
 {
     const auto* winner = winningHeldKey();
     if (!winner) {
@@ -376,7 +376,7 @@ void P6Engine::retargetUnison(bool retrigger, bool resetEnvelopeFromZero)
         s.keyDown = true;
         s.sustainHeld = false;
         s.age = clock_;
-        s.voice.noteOn(s.note, winner->velocity, retrigger, retrigger && resetEnvelopeFromZero);
+        s.voice.noteOn(s.note, winner->velocity, retrigger, retrigger && resetEnvelopeFromZero, keysOverlap);
     }
     for (std::size_t i = stack; i < voices_.size(); ++i) {
         auto& s = voices_[i];
@@ -458,12 +458,13 @@ void P6Engine::noteOnOwned(int midiNote, double velocity01, std::uint32_t owner)
         // legato phrase. Re-attack the first new key from the current level;
         // only explicit retrigger key modes demand a reset from zero.
         const bool retriggerMode = keyMode_ >= 3;
-        retargetUnison(retriggerMode || firstHeldKey, retriggerMode);
+        retargetUnison(retriggerMode || firstHeldKey, retriggerMode, !firstHeldKey);
         return;
     }
 
     // Keep ownership across live changes to Unison. Chord capture filters
     // this list to physical keys only.
+    const bool keysOverlap = heldCount_ != 0;
     rememberHeld(midiNote, velocity01, owner);
     ++clock_;
     auto& slot = allocateVoice();
@@ -475,7 +476,7 @@ void P6Engine::noteOnOwned(int midiNote, double velocity01, std::uint32_t owner)
     slot.sustainHeld = false;
     slot.age = clock_;
     slot.owner = owner;
-    slot.voice.noteOn(midiNote, velocity01);
+    slot.voice.noteOn(midiNote, velocity01, true, false, keysOverlap);
 }
 
 void P6Engine::noteOffOwned(int midiNote, std::uint32_t owner)
