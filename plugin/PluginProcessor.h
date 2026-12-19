@@ -158,6 +158,7 @@ private:
     p6plugin::CharacterFx character_;
     p6plugin::OutputStage output_;
     std::atomic<float>* masterDb_{};
+    std::atomic<float>* outputProtection_{};
     std::atomic<float>* midiInputChannel_{};
     std::array<std::atomic<float>*,p6::P6Engine::Behavior::Count> analogParameters_{};
     std::atomic<float>* plasmaMode_{};

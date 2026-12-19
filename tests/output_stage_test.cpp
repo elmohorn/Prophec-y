@@ -35,12 +35,50 @@ int main()
             previous=x[0];
         }
         CHECK(std::abs(previous-.0005f)<1.e-9f);
+        // Linked gain, no attack latency, independent of block partitioning.
+        OutputStage guard, split;
+        for (auto* g : {&guard,&split}) {
+            g->prepare(rate,0);
+            g->setProtection(true);
+            CHECK(g->process(.125f,-.75f)[1]==-.75f);
+            const auto hit=g->process(-2.f,8.f);
+            CHECK(hit[1]==kSafetyPeak && hit[0]==-.25f*hit[1]);
+            CHECK(g->readings().clips==12);
+        }
+        float last=0;
+        for(int i=0;i<static_cast<int>(rate/2);++i) {
+            if(i%17==0) split.beginBlock();
+            const auto y=guard.process(.5f,-.25f);
+            CHECK(y==split.process(.5f,-.25f));
+            CHECK(y[0]>=last && y[0]<=.5f && y[1]==-.5f*y[0]);
+            if(i<int(rate*.025)) CHECK(y[0]==kSafetyPeak/16);
+            last=y[0];
+        }
+        CHECK(last==.5f);
+        CHECK(guard.process(std::numeric_limits<float>::infinity(),.25f)[1]==.25f);
+        guard.process(4,0);
+        guard.setProtection(false);
+        CHECK(guard.process(1,0)[0]<.5f);
+        for(int i=0;i<int(rate*.02);++i) guard.process(1,0);
+        CHECK(guard.process(4,0)[0]==4);
+        guard.setProtection(true);
+        CHECK(guard.process(4,0)[0]==kSafetyPeak);
+        guard.prepare(rate,0);
+        CHECK(guard.process(.5f,0)[0]==.5f);
         // RMS is amplitude-correct and independent of block boundaries.
         OutputStage a,b;a.prepare(rate,0);b.prepare(rate,0);
         for(int i=0;i<static_cast<int>(rate);++i){const float sine=std::sin(static_cast<float>(i)*2.f*3.14159265f*1000.f/static_cast<float>(rate));a.process(sine,.5f*sine);if(i%17==0)b.beginBlock();b.process(sine,.5f*sine);}
         CHECK(std::abs(a.readings().rms[0]-.7071f)<.003f);CHECK(a.readings().rms==b.readings().rms);
     }
     WrapperState state;CHECK(state.masterOutputDb==kNewMasterDb);
+    for (int bits=0;bits<16;++bits) {
+        state.extras[6]=static_cast<std::uint8_t>(bits);
+        WrapperState saved;
+        CHECK(decodeState(encodeState(state),saved));
+        CHECK(saved.extras[6]==bits);
+        CHECK(bool(saved.extras[6]&kProtectionBit)==(bits>=8));
+    }
+    state.extras[6]=0;
     state.masterOutputDb=-23.4f;auto bytes=encodeState(state);
     WrapperState decoded;CHECK(decodeState(bytes,decoded));CHECK(std::abs(decoded.masterOutputDb+23.4f)<1.e-4f);
     for(int version:{1,2}) {

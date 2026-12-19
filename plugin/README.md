@@ -109,3 +109,7 @@ This execution container has no JUCE checkout and cannot resolve external Git ho
 ## Licensing
 
 JUCE 9 is an optional external dependency and is not vendored here. JUCE is available under AGPLv3 or an applicable commercial JUCE licence; distribution must comply with the chosen licence.
+
+## Output protection on the sonic alpha branch
+
+New instances enable the host parameter **Output Protection**. Older sessions retain linear output. The linked stereo guard follows Master and factory trim. It adds no lookahead and uses a −1.5 dBFS sample ceiling. Keep normal gain staging to avoid unnecessary gain reduction. See [DSP-07](../docs/DSP-07.md) for measurements and recall tests.

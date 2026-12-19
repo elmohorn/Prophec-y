@@ -642,8 +642,11 @@ int main(int argc,char** argv)
     // Loading a pre-master session must restore unity, regardless of the new
     // instance default, while retaining its payload and Character settings.
     std::vector<std::uint8_t> legacy(static_cast<const std::uint8_t*>(state.getData()),static_cast<const std::uint8_t*>(state.getData())+p6plugin::kV2StateBytes);
+    CHECK(restored.parameters().getRawParameterValue(p6plugin::kProtectionID)->load()==1.f);
+    legacy[p6plugin::kV1StateBytes-2] &= ~p6plugin::kProtectionBit;
     legacy[4]=2;legacy[5]=0;restored.setStateInformation(legacy.data(),static_cast<int>(legacy.size()));
     CHECK(restored.parameters().getRawParameterValue(p6plugin::kMasterOutputID)->load()==0.f);
+    CHECK(restored.parameters().getRawParameterValue(p6plugin::kProtectionID)->load()==0.f);
     CHECK(restored.parameters().getRawParameterValue(p6plugin::kMidiInputChannelID)->load()==0.f);
     CHECK(restored.parameters().getRawParameterValue(p6plugin::kPlasmaModeID)->load()==0.f);
     set(p,p6plugin::kMidiInputChannelID,0);
@@ -731,15 +734,20 @@ int main(int argc,char** argv)
         P6AudioProcessor sonic;
         CHECK(sonic.parameters().getRawParameterValue("wrapper_sonic_alpha_01")->load()==0.f);
         CHECK(sonic.parameters().getRawParameterValue("wrapper_sonic_mixer_02")->load()==0.f);
+        CHECK(sonic.parameters().getRawParameterValue(p6plugin::kProtectionID)->load()==1.f);
+        set(sonic,p6plugin::kProtectionID,0.f);
+        CHECK(!sonic.presetDirty());
         set(sonic,"wrapper_sonic_alpha_01",1.f);
         set(sonic,"wrapper_sonic_mixer_02",1.f);
         juce::MemoryBlock snapshot;
         sonic.getStateInformation(snapshot);
+        set(sonic,p6plugin::kProtectionID,1.f);
         set(sonic,"wrapper_sonic_alpha_01",0.f);
         set(sonic,"wrapper_sonic_mixer_02",0.f);
         sonic.setStateInformation(snapshot.getData(),static_cast<int>(snapshot.getSize()));
         CHECK(sonic.parameters().getRawParameterValue("wrapper_sonic_alpha_01")->load()==1.f);
         CHECK(sonic.parameters().getRawParameterValue("wrapper_sonic_mixer_02")->load()==1.f);
+        CHECK(sonic.parameters().getRawParameterValue(p6plugin::kProtectionID)->load()==0.f);
         CHECK(sonic.parameters().getRawParameterValue("wrapper_calibration")->load()==0.f);
     }
     const auto previousAttack=p.parameters().getRawParameterValue("nrpn_0078")->load();

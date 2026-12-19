@@ -106,6 +106,7 @@ P6AudioProcessor::P6AudioProcessor()
     initialiseBindings();
     for(std::size_t i=0;i<tubeParameters_.size();++i)
         tubeParameters_[i]=apvts_.getRawParameterValue(p6plugin::kTubeIDs[i]);
+    outputProtection_=apvts_.getRawParameterValue(p6plugin::kProtectionID);
     masterDb_=apvts_.getRawParameterValue(p6plugin::kMasterOutputID);
     midiInputChannel_=apvts_.getRawParameterValue(p6plugin::kMidiInputChannelID);
     for (std::size_t i=0; i<analogParameters_.size(); ++i)
@@ -334,6 +335,8 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
         juce::ParameterID{kSonicID,1},"Sonic Alpha 01",false));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{kMixer02ID,1},"Sonic Mixer 02",false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{p6plugin::kProtectionID,1},"Output Protection",true));
     return layout;
 }
 
@@ -469,6 +472,7 @@ void P6AudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamp
     scheduler_.prepare (sampleRate_);
 
     const juce::SpinLock::ScopedLockType lock (patchLock_);
+    output_.setProtection(outputProtection_->load(std::memory_order_relaxed)>=.5f);
     output_.prepare(sampleRate,masterDb_->load(std::memory_order_relaxed),presetAttenuation_);
     reserveRealtimePatchStorage (audioPatch_);
     copyPatchIntoRealtimeStorage (audioPatch_, patch_);
@@ -726,6 +730,7 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     if(!stateUpdateInProgress_.load(std::memory_order_acquire) && stateUpdateGate_.tryEnter()) {
         if(!stateUpdateInProgress_.load(std::memory_order_acquire) && patchLock_.tryEnter()) {
             midiRouter_.setInputChannel(static_cast<int>(midiInputChannel_->load(std::memory_order_relaxed)),scheduler_);
+            output_.setProtection(outputProtection_->load(std::memory_order_relaxed)>=.5f);
             output_.setDecibels(masterDb_->load(std::memory_order_relaxed),presetAttenuation_);
             audioCalibration_=selectedCalibration();
             const bool fullLoad=fullPatchLoadPending_.exchange(false,std::memory_order_acq_rel);
@@ -888,10 +893,11 @@ std::vector<std::uint8_t> P6AudioProcessor::captureSound()
         static_cast<std::uint8_t> (apvts_.getRawParameterValue (kArpHoldID)->load() >= 0.5f),
         static_cast<std::uint8_t> (apvts_.getRawParameterValue (kArpBeatSyncID)->load() >= 0.5f),
         static_cast<std::uint8_t> (apvts_.getRawParameterValue (kSlopModeID)->load() >= 0.5f),
-        // extras[6]: bit 0 calibration, bit 1 Sonic Alpha, bit 2 Sonic Mixer.
+        // extras[6]: bit 0 calibration, bit 1 Sonic Alpha, bit 2 Sonic Mixer, bit 3 output protection.
         static_cast<std::uint8_t>((apvts_.getRawParameterValue(kCalibrationID)->load() >= .5f ? 1 : 0)
             | (apvts_.getRawParameterValue(kSonicID)->load() >= .5f ? 2 : 0)
-            | (apvts_.getRawParameterValue(kMixer02ID)->load() >= .5f ? 4 : 0)),
+            | (apvts_.getRawParameterValue(kMixer02ID)->load() >= .5f ? 4 : 0)
+            | (outputProtection_->load(std::memory_order_relaxed) >= .5f ? p6plugin::kProtectionBit : 0)),
         static_cast<std::uint8_t> ([this]
         {
             const bool hostValue = apvts_.getRawParameterValue (kSequencePlayID)->load() >= 0.5f;
@@ -980,6 +986,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
     setActual (kArpBeatSyncID, state.extras[4] != 0);
     setActual (kSlopModeID, state.extras[5] != 0);
     setActual (kCalibrationID, state.extras[6] & 1);
+    setActual (p6plugin::kProtectionID, (state.extras[6] & p6plugin::kProtectionBit) != 0);
     setActual (kMixer02ID, (state.extras[6] & 4) != 0);
     setActual (kSonicID, (state.extras[6] & 2) != 0);
     setActual (kSequencePlayID, state.extras[7] != 0);
