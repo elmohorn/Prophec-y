@@ -235,6 +235,10 @@ private:
     double ampVelocityCurrent_{1.0};
     int midiNote_{69};
     bool active_{};
+    double previousDry_{};
+    double retriggerOrigin_{};
+    double retriggerPhase_{1.0};
+    double retriggerStep_{};
     std::uint32_t rng_{1};
     double initialPhase1_{};
     double initialPhase2_{};

@@ -811,9 +811,17 @@ static void testVelocityReassignment()
         for (int i = 0; i < rate / 10; ++i)
             voice.process();
         checkGain(.7);
+        const double origin = voice.process().dry;
         voice.noteOn(57, .15, true, true);
-        for (int i = 0; i < rate / 100; ++i)
-            checkGain(.15);
+        // New velocity applies immediately to the new signal. Only the
+        // output mixes in the preceding sample during the 0.4 ms bridge.
+        for (int i = 0; i < rate / 100; ++i) {
+            auto y = voice.process();
+            const double t = std::min(1., i / (.0004 * rate));
+            const double target = y.lowPass * y.ampEnvelope * .15;
+            const double expected = origin + (target-origin)*t*t*(3.-2.*t);
+            assert(std::abs(y.dry - expected) < 1.e-8);
+        }
         voice.silence();
         voice.noteOn(60, .8);
         for (int i = 0; i < rate / 100; ++i)
@@ -1467,6 +1475,40 @@ static void testPitchBendAndModWheelPerformance()
 
 static void testUnisonKeyModesAndRetrigger()
 {
+    // A hard retrigger resets the ADSR immediately while keeping audio
+    // continuous, including a second restart inside the short transition.
+    for (int rate : {44100, 48000, 96000}) {
+        P6Voice voice;
+        voice.prepare(rate, 123, 1);
+        auto params = performanceTestVoiceParams();
+        params.ampAttack = 0.02;
+        params.ampSustain = 1.0;
+        params.ampVelocity = false;
+        voice.setParams(params);
+        VoiceDiagnostics d;
+        d.bypassFilters = true;
+        voice.setDiagnostics(d);
+        voice.noteOn(48);
+        for (int i = 0; i < rate/10; ++i) voice.process();
+        auto before = voice.process();
+        assert(std::abs(before.dry) > 1e-6);
+        for (int n : {60, 64}) {
+            voice.noteOn(n, 1.0, true, true);
+            auto first = voice.process();
+            assert(first.dry == before.dry);
+            assert(first.ampEnvelope < 0.05);
+            before = voice.process();
+        }
+        for (int i = 0; i < rate/2000; ++i) voice.process();
+        auto after = voice.process();
+        assert(std::abs(after.dry - after.lowPass * after.ampEnvelope *
+                        params.ampEnvAmount * params.voiceGain) < 1e-10);
+        voice.noteOn(72, 1.0, true, true);
+        voice.process();
+        voice.silence();
+        assert(voice.process().dry == 0.0);
+    }
+
     const int expected[3] = {60, 72, 72};
     for (std::uint8_t mode = 0; mode < 3; ++mode) {
         P6Engine engine;

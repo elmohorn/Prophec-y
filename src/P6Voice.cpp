@@ -11,6 +11,7 @@ void P6Voice::prepare(double sampleRate, std::uint32_t seed, int oversampleFacto
     hostSampleRate_ = std::max(8000.0, sampleRate);
     oversampleFactor_ = sanitizedOversampleFactor(oversampleFactor);
     sampleRate_ = hostSampleRate_ * static_cast<double>(oversampleFactor_);
+    retriggerStep_ = 1.0 / (0.0004 * sampleRate_);
     controlAlpha_ = -std::expm1(-1.0 / (0.003 * sampleRate_));
     rng_ = seed ? seed : 1u;
 
@@ -96,6 +97,9 @@ void P6Voice::noteOn(int midiNote, double velocity01,
 
     if (!ringing || retriggerEnvelope) {
         if (resetEnvelopeFromZero && ringing) {
+            retriggerOrigin_ = previousDry_;
+            // Simultaneous MIDI events before the first sample need no bridge.
+            retriggerPhase_ = previousDry_ == 0.0 ? 1.0 : 0.0;
             ampEnv_.noteOnFromZero();
             filterEnv_.noteOnFromZero();
         } else {
@@ -125,11 +129,15 @@ void P6Voice::silence()
     // does not acquire an artificial phase reset that the analog VCOs lack.
     ampEnv_.reset(0.0);
     filterEnv_.reset(0.0);
+    previousDry_ = 0.0;
+    retriggerPhase_ = 1.0;
     active_ = false;
 }
 
 void P6Voice::reset()
 {
+    previousDry_ = 0.0;
+    retriggerPhase_ = 1.0;
     osc1_.reset(initialPhase1_);
     osc2_.reset(initialPhase2_);
     sub_.reset(initialSubPhase_);
@@ -477,6 +485,14 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
     vca = std::clamp(vca, 0.0, 1.0);
     out.dry = active_ ? out.lowPass * vca * params_.voiceGain : 0.0;
 
+    // Bridge only explicit hard restarts, before decimation. Keep both
+    // envelopes and the filter running on their original timeline.
+    if (retriggerPhase_ < 1.0) {
+        const double t = retriggerPhase_;
+        out.dry = std::lerp(retriggerOrigin_, out.dry, t*t*(3.0 - 2.0*t));
+        retriggerPhase_ += retriggerStep_;
+    }
+    previousDry_ = out.dry;
     if (active_ && ampEnv_.isIdle())
         active_ = false;
 }
