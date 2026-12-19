@@ -44,3 +44,40 @@ done
 awk 'NR==1 || FNR>1' "$work"/bank*.csv > "$work/results.csv"
 OPENBLAS_NUM_THREADS=1 python tools/dsp03_analysis.py "$work" "$work/boa.csv"
 ```
+
+## Sesiones continuas · decisión sobre el desplazamiento fijo
+
+[Resultados de 48 sesiones](../calibration/dsp03/session.csv). Se prepara el motor una vez por programa y variante en los 16 programas con dos voces de Unison. Se ejecutan dos vueltas de 12 s sin reiniciar la fase, las voces ni los efectos. Cada tramo dura 4 s e incluye su cola y la historia de los anteriores. Se mantiene el modo de prioridad y redisparo del preset.
+
+- Hold. MIDI 36 durante 3,5 s.
+- Repeat. Seis notas MIDI 48 de 250 ms a intervalos de 500 ms.
+- Legato. MIDI 36, 43, 48, 46, 41 y 36 de 600 ms a intervalos de 500 ms.
+
+La velocidad es 0,8 y la tasa 48 kHz a 2×. La versión de control a 0° reproduce los 96 registros numéricos originales y los archivos flotantes de 088 y 263 byte a byte. Las comparaciones son por ventana, con distinta historia entre vueltas. No equivalen a réplicas independientes.
+
+| Fase adicional | Mediana del cambio mono | Sube más de 1 dB | Baja más de 1 dB | Mayor aumento del pico |
+|---|---:|---:|---:|---:|
+| 90° | +0,20 dB | 24/96 | 10/96 | +2,86 dB |
+| 180° | +0,37 dB | 36/96 | 12/96 | +3,80 dB |
+
+En 088 el nivel mono absoluto de la primera nota sostenida sube 13,07 dB a 90° y 16,05 dB a 180°. En la segunda vuelta baja 0,38 y 3,16 dB respectivamente. La pérdida al sumar a mono en el original cambia de 13,81 a 1,76 dB. En la segunda vuelta de 263, 90° reduce el nivel mono de las repeticiones 2,12 dB y el legato 2,05 dB. Los picos se miden antes del Master.
+
+Se descarta un desplazamiento fijo global. La cancelación cambia dentro de la sesión. Esta prueba no distingue por sí sola la contribución del tiempo previo, las colas y la modulación. Mantener los osciladores libres. Al estudiar DSP-04 conservar la misma secuencia, variar el tiempo de inicio y separar la primera nota de los ataques posteriores.
+
+Para reproducir después de generar phase.cpp con el procedimiento previo, usar una carpeta separada para las muestras de sesión.
+
+```sh
+mkdir -p "$work/session" "$work/control"
+g++ -std=c++20 -O2 -Iinclude tools/dsp03_session.cpp "$work/phase.cpp" build/libp6core.a -o "$work/session-test"
+g++ -std=c++20 -O2 -Iinclude -DDSP03_ORIGINAL tools/dsp03_session.cpp build/libp6core.a -o "$work/control-test"
+"$work/control-test" 0 "$work/control" > "$work/control/result.csv"
+for d in 0 90 180; do
+  "$work/session-test" "$d" "$work/session" > "$work/session/$d.csv"
+done
+cmp "$work/control/result.csv" "$work/session/0.csv"
+for n in 88 263; do cmp "$work/control/$n-0.raw" "$work/session/$n-0.raw"; done
+awk 'NR==1||FNR>1' "$work/session/0.csv" "$work/session/90.csv" "$work/session/180.csv" > "$work/sessions.csv"
+python tools/dsp03_listen.py "$work/session" "$work/audio"
+```
+
+Los archivos de escucha usan una ganancia común por preset. El extracto de 088 alterna las fases original y +90° en mono en ambas vueltas. Se aplican fundidos breves en los cortes.
