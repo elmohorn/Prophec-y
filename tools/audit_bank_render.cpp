@@ -10,9 +10,9 @@
 
 int main(int argc, char **argv)
 {
-    if (argc != 10 && argc != 11)
+    if (argc < 10 || argc > 12)
     {
-        std::cerr << "bank.syx index rate seconds device position output.f32 wheel autoLevel [collection]\n";
+        std::cerr << "bank.syx index rate seconds device position output.f32 wheel autoLevel [collection [protection]]\n";
         return 2;
     }
     std::ifstream file(argv[1], std::ios::binary);
@@ -43,9 +43,10 @@ int main(int argc, char **argv)
         &fx, [](void *ctx, p6::StereoSample x) noexcept
         { return static_cast<p6plugin::CharacterFx *>(ctx)->process(x); }, fx.beforeEffects());
     p6plugin::OutputStage master;
-    const auto trim = p6plugin::factoryAttenuation(argc == 11 ? argv[10] : "", patch.bank,
+    const auto trim = p6plugin::factoryAttenuation(argc >= 11 ? argv[10] : "", patch.bank,
                                                    patch.program, patch.name);
     master.prepare(rate, p6plugin::kNewMasterDb, trim);
+    master.setProtection(argc == 12 && std::stoi(argv[11]) != 0);
     for (int note : {48, 52, 55, 60, 64, 67})
         engine.noteOn(note, 1.);
     std::ofstream out(argv[7], std::ios::binary);

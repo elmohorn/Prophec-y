@@ -1,0 +1,7 @@
+bank,program,rate,mode,sample_dbfs,estimated_dbtp,hot_frames,peak_s
+factory,481,96000,raw,0.257,0.257,405,16.77991
+factory,481,96000,trim,-1.243,-1.243,0,16.77991
+factory,481,96000,guard,-1.5,-1.5,0,16.76245
+omom,269,48000,raw,2.356,2.356,6929,15.84352
+omom,269,48000,trim,-1.144,-1.144,0,15.84352
+omom,269,48000,guard,-1.5,-1.498,0,15.76185

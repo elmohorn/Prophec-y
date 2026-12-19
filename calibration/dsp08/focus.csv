@@ -1,0 +1,103 @@
+preset,name,flags,key,wheel,rms_db,lr_db,mono_delta_db,onset_ms,peak_dbfs,changed
+factory_16,Lost Coast,start,chord,0,-25.661,-0.4,-1.23,2.08,-12.641,0
+factory_16,Lost Coast,start,chord,1,-29.592,-0.1,-1.233,897.92,-14.219,0
+factory_24,Solid Bass,low,chord,0,-23.691,0.676,-0.356,0.56,-15.794,0
+factory_24,Solid Bass,low,chord,1,-29.431,0.206,-0.747,5.06,-15.68,0
+factory_25,There's Still Hope,start,chord,0,-31.033,-0.238,-0.681,170.54,-19.711,0
+factory_25,There's Still Hope,start,chord,1,-30.512,-0.415,-0.599,1084.06,-19.142,0
+factory_27,Soft key,lr,chord,0,-27.377,0.412,-1.852,0.42,-13.883,0
+factory_27,Soft key,lr,chord,1,-29.847,0.361,-1.952,0.42,-16.251,0
+factory_46,Were Litz,start,chord,0,-49.024,-0.324,-0.072,0.56,-19.585,0
+factory_46,Were Litz,start,chord,1,-30.37,-0.218,-0.064,235.04,-12.343,0
+factory_47,Modern Steel,start,chord,0,-36.803,0.968,-0.235,0.46,-16.324,0
+factory_47,Modern Steel,start,chord,1,-40.816,0.719,-0.226,1526.67,-21.417,0
+factory_61,Air Bells,low,chord,0,-58.87,-0.312,-1.037,0.9,-34.139,0
+factory_61,Air Bells,low,chord,1,-60.848,-1.029,-0.619,2.81,-40.036,0
+factory_82,Low Drone,lr,chord,0,-32.637,9.133,-1.281,0.48,-22.485,0
+factory_82,Low Drone,lr,chord,1,-36.115,9.171,-1.339,7.46,-22.51,0
+factory_88,Boa Bass,mono,chord,0,-47.529,1.311,-7.824,0.56,-23.72,0
+factory_88,Boa Bass,mono,chord,1,-45.33,1.311,-10.042,0.56,-22.375,0
+factory_103,Terrormin,lr,chord,0,-32.789,18.837,-2.904,5.15,-21.672,0
+factory_103,Terrormin,lr,chord,1,-32.322,18.428,-2.902,5.12,-21.102,0
+factory_129,Cinequence,low,chord,0,-52.702,0.163,-0.037,0.31,-29.994,0
+factory_129,Cinequence,low,chord,1,-79.253,-0.189,-0.042,0.85,-48.381,0
+factory_131,Mirror Ball Lead,lr,chord,0,-38.437,4.999,-0.841,0.48,-26.338,0
+factory_131,Mirror Ball Lead,lr,chord,1,-39.109,3.901,-0.687,0.48,-24.82,0
+factory_144,Lonely Silos,low+start,chord,0,-50.088,-0.254,-0.076,27.4,-35.214,0
+factory_144,Lonely Silos,low+start,chord,1,-46.429,0.454,-0.502,942.46,-27.56,0
+factory_148,FM Bass,low,chord,0,-54.642,0.23,-0.478,0.58,-26.414,0
+factory_148,FM Bass,low,chord,1,-54.815,-0.07,-0.4,0.58,-26.125,0
+factory_159,LightStringy,lr,chord,0,-36.363,28.737,-2.783,1.31,-22.898,0
+factory_159,LightStringy,lr,chord,1,-36.559,26.605,-3.008,1.96,-22.889,0
+factory_169,Robot Caruso,lr,chord,0,-36.621,8.168,-0.958,4.12,-22.406,0
+factory_169,Robot Caruso,lr,chord,1,-33.225,9.241,-1.151,3.96,-21.293,0
+factory_171,Staccato Synth,low,chord,0,-63.965,0.356,-0.302,0.6,-35.65,0
+factory_171,Staccato Synth,low,chord,1,-64.822,0.368,-0.304,0.6,-35.65,0
+factory_179,PerfectProphetString,start,chord,0,-32.917,0.228,-1.035,6.21,-19.158,0
+factory_179,PerfectProphetString,start,chord,1,-33.357,0.096,-1.022,220.79,-17.526,0
+factory_185,Veldt-Orch,start,chord,0,-28.857,-1.292,-2.08,35.21,-15.494,0
+factory_185,Veldt-Orch,start,chord,1,-33.581,-1.278,-1.916,220.56,-17.218,0
+factory_215,Distorted Tri Lead,mono,chord,0,-26.061,-6.0,-6.14,0.23,-20.652,0
+factory_215,Distorted Tri Lead,mono,chord,1,-27.835,-4.353,-7.568,0.23,-21.008,0
+factory_224,Almost Invaded,start,chord,0,-36.947,-0.578,-1.555,192.15,-18.427,0
+factory_224,Almost Invaded,start,chord,1,-36.947,-0.578,-1.555,192.15,-18.427,0
+factory_235,Carnival in SF,start,chord,0,-22.176,0.039,-0.064,0.31,-14.918,0
+factory_235,Carnival in SF,start,chord,1,-24.648,0.014,-0.065,46.73,-15.103,0
+factory_247,Distance Engine,start,chord,0,-28.224,-0.824,-1.297,2.67,-14.203,0
+factory_247,Distance Engine,start,chord,1,-40.063,-0.453,-0.821,705.52,-20.652,0
+factory_257,Flight of the Funk,lr,chord,0,-51.41,-5.577,-2.75,4.77,-25.851,0
+factory_257,Flight of the Funk,lr,chord,1,-37.233,-0.715,-2.223,4.52,-21.915,0
+factory_283,Tub-Plucker,start,chord,0,-50.47,3.349,-0.871,3.23,-32.293,0
+factory_283,Tub-Plucker,start,chord,1,-49.739,2.853,-0.755,3.19,-30.328,0
+factory_303,A Nice Wet Pluck,lr,chord,0,-35.384,-5.14,-1.022,0.33,-23.385,0
+factory_303,A Nice Wet Pluck,lr,chord,1,-35.192,-4.793,-0.722,0.81,-20.471,0
+factory_323,Tinker Factory,lr,chord,0,-48.288,0.177,-1.567,0.12,-21.494,0
+factory_323,Tinker Factory,lr,chord,1,-48.971,0.354,-1.4,0.04,-21.442,0
+factory_344,Lonely,low,chord,0,-57.041,-0.666,-0.484,41.27,-42.257,0
+factory_344,Lonely,low,chord,1,-54.941,-0.772,-0.525,33.77,-37.898,0
+factory_348,Deep Pocket,lr+mono,chord,0,-43.319,-7.914,-4.112,0.85,-18.938,0
+factory_348,Deep Pocket,lr+mono,chord,1,-43.217,-5.989,-3.469,0.85,-19.258,0
+factory_354,Double Transistor,low+lr+mono,chord,0,-35.377,-1.909,-7.93,0.35,-19.629,0
+factory_354,Double Transistor,low+lr+mono,chord,1,-68.628,-11.579,-4.167,2.4,-46.322,0
+factory_389,Staccato Roboto,low,chord,0,-60.161,0.451,-0.089,0.5,-22.933,0
+factory_389,Staccato Roboto,low,chord,1,-46.925,0.751,-0.124,0.92,-28.246,0
+factory_446,P5 46,low,chord,0,-60.76,-0.005,-0.522,1.58,-46.376,0
+factory_446,P5 46,low,chord,1,-60.391,-0.011,-0.548,1.58,-45.616,0
+factory_469,Warp Speed,lr,chord,0,-32.462,-7.033,-2.476,0.58,-22.188,0
+factory_469,Warp Speed,lr,chord,1,-32.351,-5.713,-2.507,0.58,-20.951,0
+factory_482,Magic Flourish,low,chord,0,-82.684,0.018,-1.677,1.33,-53.524,0
+factory_482,Magic Flourish,low,chord,1,-81.674,0.005,-0.285,7.04,-57.402,0
+omom_2,Bassoon AB,low,chord,0,-49.209,0.555,-0.406,5.56,-38.095,0
+omom_2,Bassoon AB,low,chord,1,-50.79,0.483,-0.396,7.65,-38.268,0
+omom_9,Beam Me Up AB,low+start,chord,0,-49.26,-2.28,-1.616,1196.04,-36.953,0
+omom_9,Beam Me Up AB,low+start,chord,1,-46.081,-2.268,-1.597,1304.1,-33.688,0
+omom_17,Moon Choir AB,start,chord,0,-48.754,-0.034,-0.008,257.6,-34.521,0
+omom_17,Moon Choir AB,start,chord,1,-46.719,0.001,-0.006,298.1,-28.656,0
+omom_28,ELP Lead CM,lr,chord,0,-38.654,6.81,-0.633,2.94,-22.589,0
+omom_28,ELP Lead CM,lr,chord,1,-38.894,6.333,-0.604,2.85,-22.182,0
+omom_31,MW HP Trip CM,wheel,chord,0,-48.68,0.173,-0.173,0.38,-29.197,0
+omom_31,MW HP Trip CM,wheel,chord,1,-49.45,0.195,-0.159,0.21,-29.335,0
+omom_31,MW HP Trip CM,wheel,36,0,-59.657,2.95,-0.617,0.44,-36.575,0
+omom_31,MW HP Trip CM,wheel,36,1,-61.064,2.995,-0.686,0.25,-36.442,0
+omom_31,MW HP Trip CM,wheel,48,0,-57.198,2.594,-0.405,0.42,-37.17,0
+omom_31,MW HP Trip CM,wheel,48,1,-58.317,2.43,-0.379,0.23,-39.079,0
+omom_31,MW HP Trip CM,wheel,60,0,-58.202,4.586,-0.725,0.4,-36.947,0
+omom_31,MW HP Trip CM,wheel,60,1,-59.731,4.578,-0.778,0.23,-40.047,0
+omom_31,MW HP Trip CM,wheel,72,0,-55.953,3.976,-0.289,0.38,-39.226,0
+omom_31,MW HP Trip CM,wheel,72,1,-56.32,4.01,-0.295,0.21,-39.938,0
+omom_31,MW HP Trip CM,wheel,84,0,-59.756,2.431,-0.258,0.35,-43.016,0
+omom_31,MW HP Trip CM,wheel,84,1,-59.749,2.43,-0.258,0.21,-42.973,0
+omom_98,StereoPlasticBass DN,mono,chord,0,-37.25,0.837,-2.395,0.29,-21.913,0
+omom_98,StereoPlasticBass DN,mono,chord,1,-34.738,1.306,-1.856,0.29,-20.508,0
+omom_139,MnpolisFunkBrassJK,low,chord,0,-68.753,4.651,-0.464,4.15,-41.57,0
+omom_139,MnpolisFunkBrassJK,low,chord,1,-56.139,2.951,-0.401,3.92,-38.118,0
+omom_172,Gutsy Square Bass JL,lr,chord,0,-27.522,-11.114,-1.802,0.56,-11.036,0
+omom_172,Gutsy Square Bass JL,lr,chord,1,-25.642,-12.002,-2.108,0.56,-10.647,0
+omom_187,Synced Hammer JR,lr+mono,chord,0,-27.29,-2.317,-0.996,0.56,-19.185,0
+omom_187,Synced Hammer JR,lr+mono,chord,1,-27.624,-1.562,-0.976,0.71,-18.87,0
+omom_197,W. Sync Solo MD,lr,chord,0,-35.59,13.488,-1.6,0.23,-19.973,0
+omom_197,W. Sync Solo MD,lr,chord,1,-33.798,13.378,-1.66,0.23,-19.459,0
+omom_214,Pedestrian Pad MD,low,chord,0,-73.289,0.107,-1.942,0.56,-52.966,0
+omom_214,Pedestrian Pad MD,low,chord,1,-69.08,0.237,-1.622,0.56,-47.83,0
+omom_220,Tread Softly MV,start,chord,0,-24.009,-0.045,-1.039,285.77,-10.691,0
+omom_220,Tread Softly MV,start,chord,1,-23.996,-0.036,-1.03,305.5,-9.861,0
