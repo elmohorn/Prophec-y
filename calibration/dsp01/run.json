@@ -1,0 +1,112 @@
+{
+  "renderer": "d2c1a4c2fb052116c926ec174cc5c04fa2267bc5e5ff772fac70ee79484fbbb9",
+  "bank": "b46ee1b907b77fdfa17a358e9541722b5a1e021b0a5512d53b0fe9d50c620f19",
+  "profiles": {
+    "default": [],
+    "alpha": [
+      "--sonic-alpha"
+    ],
+    "mixer": [
+      "--sonic-mixer"
+    ],
+    "both": [
+      "--sonic-alpha",
+      "--sonic-mixer"
+    ]
+  },
+  "programs": [
+    0,
+    16,
+    67,
+    78,
+    82,
+    88,
+    133,
+    232,
+    300,
+    458
+  ],
+  "phrases": {
+    "short": [
+      [
+        0.0,
+        48,
+        0.8,
+        0.15
+      ],
+      [
+        0.4,
+        55,
+        0.8,
+        0.15
+      ],
+      [
+        0.8,
+        60,
+        0.8,
+        0.15
+      ],
+      [
+        1.2000000000000002,
+        72,
+        0.8,
+        0.15
+      ]
+    ],
+    "chord": [
+      [
+        0,
+        48,
+        0.8,
+        1.5
+      ],
+      [
+        0,
+        55,
+        0.8,
+        1.5
+      ],
+      [
+        0,
+        63,
+        0.8,
+        1.5
+      ]
+    ]
+  },
+  "rate": 48000,
+  "oversampling": 2,
+  "probes": {
+    "mono_pan": [
+      "--pan-scale",
+      "0"
+    ],
+    "dry": [
+      "--fx-off"
+    ],
+    "poly": [
+      "--unison-off"
+    ]
+  },
+  "reference": {
+    "reference": "09af15ec0e77fe62056308c3876e4e347302981e85c79f55f2f5ac28d21b9f66",
+    "sysex": "6c57c3318dcd9aad88216f0d4c59ce49358eb3a280e8415e549292c26418c14a",
+    "events": "bf2d4507cfb43d7b6fb21216cc3fe204897a2bf2b2f07e53edc80d4cea5d14d0"
+  },
+  "reference_probes": {
+    "pan65": [
+      "--pan-scale",
+      ".65"
+    ],
+    "cut3": [
+      "--lpf-offset",
+      "-3"
+    ],
+    "pan65_cut3": [
+      "--pan-scale",
+      ".65",
+      "--lpf-offset",
+      "-3"
+    ]
+  }
+}

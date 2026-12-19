@@ -1,5 +1,7 @@
 #include "son01_vca_profiles.h"
 #include "p6/P6Engine.h"
+#include "p6/NrpnCodec.h"
+#include <ctime>
 #include "p6/SysexStream.h"
 
 #include <algorithm>
@@ -35,11 +37,18 @@ std::vector<NoteEvent> readEvents(const std::string& path){
 }
 }
 int main(int argc,char**argv){
-    if(argc<4){std::cerr<<"usage: p6_render_events_cal <program.syx> <events.csv> <out.wav> [--vca-profile full|tail80|tail96] [--pw-inset N] [--pw-exponent N] [--pulse-normalization N] [--mixer-exponent N] [--sub-gain N] [--noise-gain N] [--filter-scale N] [--filter-base-hz N] [--filter-slope N] [--hp-filter-base-hz N] [--hp-filter-slope N] [--hp-filter-curve-exp N] [--hp-filter-top-hz N] [--filter-curve-exp N] [--filter-top-hz N] [--filter-knee-raw N] [--filter-high-slope N] [--lp-res-scale N] [--filter-env-octaves N] [--env-exponent N] [--amp-env-exponent N] [--filter-env-exponent N] [--env-max-seconds N] [--amp-env-max-seconds N] [--filter-env-max-seconds N] [--tail-seconds N] [--pre-roll-seconds N] [--pm-pitch-octaves N] [--pm-shape-range N] [--pm-pw-range N] [--pm-filter-octaves N] [--sync-reset-phase N] [--sync-trigger-phase N] [--sync-slope-correction] [--osc2-mixer-polarity +/-1] [--oversampling 1|2|4|8] [--osc-only|--osc1-only|--osc2-only|--sync-only] [--filter-bypass] [--poly-mod-bypass] [--preserve-output-controls] [--reference-a-v07] [--reference-a-v08] [--reference-a-v09] [--vintage]\n";return 2;}
+    if(argc<4){std::cerr<<"usage: p6_render_events_cal <program.syx> <events.csv> <out.wav> [--sonic-alpha] [--sonic-mixer] [--pan-scale 0..1] [--fx-off] [--unison-off] [--lpf-offset N] [--vca-profile full|tail80|tail96] [--pw-inset N] [--pw-exponent N] [--pulse-normalization N] [--mixer-exponent N] [--sub-gain N] [--noise-gain N] [--filter-scale N] [--filter-base-hz N] [--filter-slope N] [--hp-filter-base-hz N] [--hp-filter-slope N] [--hp-filter-curve-exp N] [--hp-filter-top-hz N] [--filter-curve-exp N] [--filter-top-hz N] [--filter-knee-raw N] [--filter-high-slope N] [--lp-res-scale N] [--filter-env-octaves N] [--env-exponent N] [--amp-env-exponent N] [--filter-env-exponent N] [--env-max-seconds N] [--amp-env-max-seconds N] [--filter-env-max-seconds N] [--tail-seconds N] [--pre-roll-seconds N] [--pm-pitch-octaves N] [--pm-shape-range N] [--pm-pw-range N] [--pm-filter-octaves N] [--sync-reset-phase N] [--sync-trigger-phase N] [--sync-slope-correction] [--osc2-mixer-polarity +/-1] [--oversampling 1|2|4|8] [--osc-only|--osc1-only|--osc2-only|--sync-only] [--filter-bypass] [--poly-mod-bypass] [--preserve-output-controls] [--reference-a-v07] [--reference-a-v08] [--reference-a-v09] [--vintage]\n";return 2;}
+    double panScale=1.; int lpfOffset=0; bool fxOff=false,unisonOff=false;
     std::string vcaProfile; p6::MapperCalibration c; double filterScale=1.0,tail=2.0,preRoll=0.0; int oversampling=2; p6::VoiceDiagnostics diagnostics; bool isolationDiagnosticsActive=false; bool preserveOutputControls=false;
     for(int i=4;i<argc;++i){std::string a=argv[i];if(a=="--reference-a-v07")c=p6::referenceACandidateV07();else if(a=="--reference-a-v08")c=p6::referenceACandidateV08();else if(a=="--reference-a-v09")c=p6::referenceACandidateV09();}
     for(int i=4;i<argc;++i){std::string a=argv[i];auto next=[&](const char*o){if(i+1>=argc)throw std::runtime_error(std::string("missing value for ")+o);return std::stod(argv[++i]);};
-        if(a=="--pw-inset")c.pulseWidthEndInset=std::clamp(next("--pw-inset"),0.0,0.45);
+        if(a=="--sonic-alpha") c.sonicAlpha01=true;
+        else if(a=="--sonic-mixer") c.sonicMixer02=true;
+        else if(a=="--pan-scale") panScale=std::clamp(next("--pan-scale"),0.,1.);
+        else if(a=="--fx-off") fxOff=true;
+        else if(a=="--unison-off") unisonOff=true;
+        else if(a=="--lpf-offset") lpfOffset=int(std::clamp(next("--lpf-offset"),-164.,164.));
+        else if(a=="--pw-inset")c.pulseWidthEndInset=std::clamp(next("--pw-inset"),0.0,0.45);
         else if(a=="--pw-exponent")c.pulseWidthCurveExponent=std::clamp(next("--pw-exponent"),0.1,4.0);else if(a=="--pulse-normalization")c.pulseMeanNormalization=std::clamp(next("--pulse-normalization"),0.0,1.0);
         else if(a=="--mixer-exponent")c.mixerLevelExponent=std::clamp(next("--mixer-exponent"),0.1,4.0);
         else if(a=="--sub-gain")c.subGain=std::clamp(next("--sub-gain"),0.0,4.0);
@@ -82,10 +91,21 @@ int main(int argc,char**argv){
     }
     c.filterBaseHz*=filterScale;
     auto stream=p6::decodeP6SysexStream(readBytes(argv[1])); if(stream.entries.empty()){std::cerr<<"no P6 program\n";return 3;}
+    auto& patch=stream.entries.front().patch;
+    if(fxOff) p6::applyRawNrpn(patch,{135,0});
+    if(unisonOff) p6::applyRawNrpn(patch,{156,0});
+    if(lpfOffset) {
+        const int cutoff=std::clamp(int(patch.rawPayload[19])+lpfOffset,0,164);
+        p6::applyRawNrpn(patch,{45,static_cast<std::uint16_t>(cutoff)});
+    }
     if(!vcaProfile.empty())son01::apply(c,vcaProfile,stream.entries.front().patch);
     auto ev=readEvents(argv[2]); if(ev.empty())return 4;
-    constexpr int sr=48000; p6::P6Engine engine;engine.prepare(sr,oversampling);engine.setVoiceDiagnostics(diagnostics);engine.loadPatch(stream.entries.front().patch,c);if(isolationDiagnosticsActive&&!preserveOutputControls){engine.setDistortion(0.0);engine.setPanSpread(0.0);}for(std::size_t i=0;i<std::size_t(std::ceil(preRoll*sr));++i)(void)engine.process();
+    constexpr int sr=48000; p6::P6Engine engine;engine.prepare(sr,oversampling);engine.setVoiceDiagnostics(diagnostics);engine.loadPatch(patch,c);
+    if(panScale!=1.) engine.setPanSpread(panScale*p6::mapPatchToDSP(patch,c).panSpread);
+    if(isolationDiagnosticsActive&&!preserveOutputControls){engine.setDistortion(0.0);engine.setPanSpread(0.0);}for(std::size_t i=0;i<std::size_t(std::ceil(preRoll*sr));++i)(void)engine.process();
     const double total=ev.back().time+tail; const auto ns=std::size_t(std::ceil(total*sr)); std::vector<float> out;out.reserve(ns*2);std::size_t next=0;double peak=0;
+    const auto startCpu=std::clock();
     for(std::size_t i=0;i<ns;++i){double now=double(i)/sr;while(next<ev.size()&&ev[next].time<=now+0.5/sr){auto&e=ev[next++];if(e.on)engine.noteOn(e.note,e.velocity);else engine.noteOff(e.note);}auto s=engine.process();peak=std::max({peak,std::abs(s.left),std::abs(s.right)});out.push_back(float(s.left));out.push_back(float(s.right));}
+    std::cout<<"cpu_ms_per_second="<<1000.*(std::clock()-startCpu)/CLOCKS_PER_SEC*sr/ns<<"\n";
     if(!writeFloatWav(argv[3],out,sr))return 5;std::cout<<"Rendered '"<<stream.entries.front().patch.name<<"'; peak="<<peak<<" preRoll="<<preRoll<<" filterScale="<<filterScale<<" filterSlope="<<c.filterSemitonesPerRaw<<" hpBase="<<c.highPassFilterBaseHz<<" hpSlope="<<c.highPassFilterSemitonesPerRaw<<" hpCurveExp="<<c.highPassFilterCurveExponent<<" hpTop="<<c.highPassFilterTopHz<<" filterCurveExp="<<c.filterCurveExponent<<" filterTopHz="<<c.filterTopHz<<" filterKneeRaw="<<c.filterKneeRaw<<" filterHighSlope="<<c.filterHighSemitonesPerRaw<<" pwInset="<<c.pulseWidthEndInset<<" pwExp="<<c.pulseWidthCurveExponent<<" pulseNorm="<<c.pulseMeanNormalization<<" mixerExp="<<c.mixerLevelExponent<<" subGain="<<c.subGain<<" noiseGain="<<c.noiseGain<<" pmPitchOct="<<c.polyModOscPitchRangeOctaves<<" pmShape="<<c.polyModShapeRange<<" pmPW="<<c.polyModPulseWidthRange<<" pmFilterOct="<<c.polyModFilterRangeOctaves<<" syncResetPhase="<<c.syncResetPhase<<" syncTriggerPhase="<<c.syncTriggerPhase<<" syncSlopeCorrection="<<c.syncSlopeCorrection<<" osc2MixerPolarity="<<c.osc2MixerPolarity<<" oversampling="<<oversampling<<" filterBypass="<<diagnostics.bypassFilters<<" polyModBypass="<<diagnostics.bypassPolyMod<<" forceSync="<<diagnostics.forceSync<<"\n";
 }
