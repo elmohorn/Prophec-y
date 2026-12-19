@@ -856,6 +856,55 @@ static void testVelocityReassignment()
     }
 }
 
+static void testSingleVoiceUnisonPan()
+{
+    for (int rate : {44100, 48000, 96000}) {
+        for (int factor : {1, 2, 4, 8}) {
+            P6Engine e;
+            e.prepare(rate, factor);
+            VoiceParams params;
+            params.osc1.level = 0.8;
+            params.osc2.level = 0.0;
+            params.ampAttack = 0.001;
+            params.ampSustain = 1.0;
+            e.setVoiceParams(params);
+            e.setUnison(true, 0., 1);
+            e.setPanSpread(1.);
+            e.noteOn(60, 1.);
+            double energy = 0.;
+            for (int i = 0; i < rate/25; ++i) {
+                const auto y = e.process();
+                assert(std::abs(y.left-y.right) < 1.e-10);
+                energy += y.left*y.left;
+            }
+            assert(energy > .01);
+
+            // Leave unison on a held key. Moving slot zero back to the left
+            // must be gradual and repeated parameter updates must not stall it.
+            e.setUnison(false);
+            auto first = e.process();
+            assert(std::abs(first.left-first.right) < 0.01);
+            for (int i = 0; i < rate/4; ++i) {
+                if (i%64 == 0) e.setUnison(false);
+                auto y = e.process();
+                if (i > rate/5) assert(std::abs(y.right) < .0001);
+            }
+            e.setUnison(true, 0., 1);
+            for (int i = 0; i < rate/4; ++i) {
+                auto y = e.process();
+                if (i > rate/5) assert(std::abs(y.left-y.right) < .0001);
+            }
+            e.setChordMode(true);
+            double side = 0.;
+            for (int i = 0; i < rate/16; ++i) {
+                auto y = e.process();
+                side += std::abs(y.left-y.right);
+            }
+            assert(side > .01);
+        }
+    }
+}
+
 static void testSixVoiceAllocator()
 {
     P6Engine engine;
@@ -2947,6 +2996,7 @@ int main()
     testNrpnDecoder();
     testNrpnSelectionIncrementAndMidiRouter();
     testVelocityReassignment();
+    testSingleVoiceUnisonPan();
     testSixVoiceAllocator();
     testPitchBendAndModWheelPerformance();
     testUnisonKeyModesAndRetrigger();

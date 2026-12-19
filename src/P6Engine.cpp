@@ -221,6 +221,7 @@ void P6Engine::setChordMode(bool enabled)
         unison_ = true;
         unisonVoiceCount_ = kVoiceCount;
     }
+    updatePanGains();
     if (unison_ && heldCount_ > 0)
         retargetUnison(false);
 }
@@ -247,6 +248,7 @@ bool P6Engine::captureChordMemoryFromHeld()
     chordMode_ = true;
     unison_ = true;
     unisonVoiceCount_ = kVoiceCount;
+    updatePanGains();
     retargetUnison(false);
     return true;
 }
@@ -256,6 +258,7 @@ void P6Engine::clearChordMemory()
     chord_.fill(0);
     chordLength_ = 0;
     chordMode_ = false;
+    updatePanGains();
 }
 
 void P6Engine::setUnison(bool enabled, double detuneCents, std::size_t voiceCount)
@@ -263,6 +266,7 @@ void P6Engine::setUnison(bool enabled, double detuneCents, std::size_t voiceCoun
     unison_ = enabled;
     unisonDetuneCents_ = std::clamp(detuneCents, 0.0, 50.0);
     unisonVoiceCount_ = std::clamp<std::size_t>(voiceCount, 1, kVoiceCount);
+    updatePanGains();
     if (!unison_) {
         unisonSustainHeld_ = false;
         pedalKey_ = {};
@@ -550,8 +554,20 @@ double P6Engine::panPosition(std::size_t index, double spread)
 void P6Engine::updatePanGains() noexcept
 {
     constexpr double pi = 3.14159265358979323846;
+    // A one-voice stack always occupies slot zero. Keep its source centered
+    // while leaving the spatial layout of release tails and FX intact.
+    const bool center = unison_ && unisonVoiceCount_ == 1 && !chordMode_;
+    const double target = center ? 0.0 : panPosition(0, panSpread_);
+    if (!rendered_ || !voices_[0].voice.active()) {
+        firstPanRemaining_ = 0;
+    } else if (center != firstCentered_ && target != firstPan_) {
+        firstPanRemaining_ = static_cast<int>(std::lround(sampleRate_ * 0.005));
+    }
+    firstCentered_ = center;
+    firstPanTarget_ = target;
+    if (!firstPanRemaining_) firstPan_ = target;
     for (std::size_t i = 0; i < kVoiceCount; ++i) {
-        const double pan = panPosition(i, panSpread_);
+        const double pan = i == 0 ? firstPan_ : panPosition(i, panSpread_);
         const double angle = (pan + 1.0) * (pi * 0.25);
         panGainLeft_[i] = std::cos(angle);
         panGainRight_[i] = std::sin(angle);
@@ -600,6 +616,14 @@ StereoSample P6Engine::process()
 
     // The wheel adds modulation on top of Initial Amount, but its useful travel
     // is the remaining range so full wheel always reaches 100%.
+    if (firstPanRemaining_ > 0) {
+        firstPan_ += (firstPanTarget_ - firstPan_) / firstPanRemaining_;
+        if (--firstPanRemaining_ == 0) firstPan_ = firstPanTarget_;
+        constexpr double quarterPi = 0.78539816339744830962;
+        const double angle = (firstPan_ + 1.0) * quarterPi;
+        panGainLeft_[0] = std::cos(angle);
+        panGainRight_[0] = std::sin(angle);
+    }
     const double lfoSignal = lfo_.process() * effectiveLfoDepth();
 
     if (behavior_.active()) {

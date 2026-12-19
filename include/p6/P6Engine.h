@@ -144,6 +144,9 @@ private:
     int oversampleFactor_{2};
     VoiceDiagnostics diagnostics_{};
     double panSpread_{};
+    double firstPan_{}, firstPanTarget_{};
+    int firstPanRemaining_{};
+    bool firstCentered_{};
     std::array<double, kVoiceCount> panGainLeft_{};
     std::array<double, kVoiceCount> panGainRight_{};
     double programVolume_{1.0};
