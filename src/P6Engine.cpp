@@ -277,9 +277,20 @@ void P6Engine::setUnison(bool enabled, double detuneCents, std::size_t voiceCoun
 
 P6Engine::Slot& P6Engine::allocateVoice()
 {
-    for (auto& s : voices_)
-        if (!s.voice.active())
+    // Rotate idle voices only when they have distinct pan positions.
+    // Glide uses per-slot pitch history, so retain its original allocation.
+    const bool rotate = panSpread_ > 0.0 && !params_.glideOn;
+    Slot* idle = nullptr;
+    for (auto& s : voices_) {
+        if (s.voice.active())
+            continue;
+        if (!rotate)
             return s;
+        if (!idle || s.age < idle->age)
+            idle = &s;
+    }
+    if (idle)
+        return *idle;
 
     Slot* best = nullptr;
     for (auto& s : voices_) {

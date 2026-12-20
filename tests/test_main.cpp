@@ -905,6 +905,65 @@ static void testSingleVoiceUnisonPan()
     }
 }
 
+static void testIdleVoiceRotation()
+{
+    for (int factor : {1, 2, 4, 8}) {
+        for (int mode : {-2, -1, 0, 1, 2, 3}) {
+            P6Engine e;
+            e.prepare(48000, factor);
+            VoiceParams p;
+            p.ampRelease = .002;
+            p.ampSustain = 1.;
+            p.glideOn = mode >= 0;
+            p.glideMode = std::max(mode, 0);
+            p.glideSeconds = .1;
+            e.setVoiceParams(p);
+            e.setPanSpread(mode == -2 ? 0. : 1.);
+            for (int i = 0; i < 12; ++i) {
+                const int note = i%2 ? 60 : 48;
+                e.noteOn(note, 1.);
+                const int slot = mode == -1 ? i%6 : 0;
+                assert(e.soundingNotes()[slot] == note);
+                for (int n = 0; n < 400; ++n) e.process();
+                e.noteOff(note);
+                for (int n = 0; n < 400; ++n) e.process();
+                assert(e.activeVoiceCount() == 0);
+            }
+        }
+    }
+
+    P6Engine e;
+    e.prepare(48000, 2);
+    VoiceParams p;
+    p.ampSustain = 1.;
+    p.ampRelease = .1;
+    e.setVoiceParams(p);
+    e.setPanSpread(1.);
+    e.noteOn(48, 1.);
+    for (int n = 0; n < 1000; ++n) e.process();
+    e.setSustainPedal(true);
+    e.noteOff(48);
+    assert(e.sustainedVoiceCount() == 1);
+    e.noteOn(55, 1.);
+    assert(e.soundingNotes()[0] == 48 && e.soundingNotes()[1] == 55);
+    e.setSustainPedal(false);
+    for (int n = 0; n < 100; ++n) e.process();
+    e.noteOn(60, 1.);
+    assert(e.soundingNotes()[0] == 48 && e.soundingNotes()[2] == 60);
+    for (int n = 0; n < 6000; ++n) e.process();
+    assert(!e.analogVoiceActive(0));
+    // Unused slots precede the recently released slot zero.
+    for (int n = 3; n < 6; ++n) {
+        e.noteOn(60+n, 1.);
+        assert(e.soundingNotes()[n] == 60+n);
+    }
+    e.noteOn(67, 1.);
+    assert(e.soundingNotes()[0] == 67);
+    // All held. The oldest held key, not the first slot, must be stolen.
+    e.noteOn(69, 1.);
+    assert(e.soundingNotes()[1] == 69 && e.soundingNotes()[0] == 67);
+}
+
 static void testSixVoiceAllocator()
 {
     P6Engine engine;
@@ -2997,6 +3056,7 @@ int main()
     testNrpnSelectionIncrementAndMidiRouter();
     testVelocityReassignment();
     testSingleVoiceUnisonPan();
+    testIdleVoiceRotation();
     testSixVoiceAllocator();
     testPitchBendAndModWheelPerformance();
     testUnisonKeyModesAndRetrigger();
