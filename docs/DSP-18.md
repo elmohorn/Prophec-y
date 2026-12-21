@@ -2,6 +2,8 @@
 
 21 de diciembre de 2026 · alpha/sonic-01 · comparación con 6b08e61
 
+**Actualización [DSP-19](DSP-19.md).** Los intervalos de MIDI Clock ahora se filtran para reducir fluctuaciones. Los tiempos de respuesta de esta página describen DSP-18.
+
 **Implementado en la alfa.** Con Sync activo, la velocidad del LFO cambia en proporción a los BPM del reloj interno, el host o MIDI Clock. Con Sync apagado se conserva la frecuencia libre. Los cambios de tempo mantienen la fase y el valor retenido de la onda aleatoria. La primera tecla física conserva el reinicio de [DSP-17](DSP-17.md).
 
 ## Alcance de la calibración

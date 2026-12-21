@@ -197,23 +197,66 @@ void P6Clock::midiStop() noexcept
         running_ = false;
 }
 
+void P6Clock::observeMidiInterval(double samples) noexcept
+{
+    // Estimate rate only. Step boundaries still use the incoming F8 pulses.
+    const double scale = sampleRate_ * 60.0 / 24.0;
+    // Allow timing jitter near the supported endpoints, clamp only after
+    // averaging periods. Do not feed a transport gap into the window.
+    if (samples < 0.8 * scale / 250.0 || samples > 1.2 * scale / 30.0) {
+        pendingInterval_ = 0.0;
+        return;
+    }
+
+    if (!midiTempoIntervalSeen_) {
+        midiCount_ = midiNext_ = 0;
+        midiSum_ = pendingInterval_ = 0.0;
+    } else {
+        const double mean = midiSum_ / midiCount_;
+        if (std::abs(samples - mean) > mean * 0.15) {
+            // A single lost pulse looks exactly like half tempo. Wait for
+            // confirmation before replacing the current estimate.
+            if (pendingInterval_ == 0.0 ||
+                std::abs(samples - pendingInterval_) > pendingInterval_ * 0.15) {
+                pendingInterval_ = samples;
+                return;
+            }
+            midiIntervals_[0] = pendingInterval_;
+            midiSum_ = pendingInterval_;
+            midiCount_ = midiNext_ = 1;
+        } else if (midiCount_ >= 3 && std::abs(samples - mean) > mean * 0.01) {
+            // A small clean tempo change need not wait for the full window.
+            // One sample of tolerance accommodates fractional pulse periods.
+            const auto size = midiIntervals_.size();
+            const double last = midiIntervals_[(midiNext_ + size - 1) % size];
+            const double prev = midiIntervals_[(midiNext_ + size - 2) % size];
+            if (std::abs(samples - last) <= 1.0 && std::abs(samples - prev) <= 1.0) {
+                midiIntervals_[0] = prev;
+                midiIntervals_[1] = last;
+                midiSum_ = prev + last;
+                midiCount_ = midiNext_ = 2;
+            }
+        }
+    }
+    pendingInterval_ = 0.0;
+    if (midiCount_ == midiIntervals_.size())
+        midiSum_ -= midiIntervals_[midiNext_];
+    else
+        ++midiCount_;
+    midiIntervals_[midiNext_] = samples;
+    midiNext_ = (midiNext_ + 1) % midiIntervals_.size();
+    midiSum_ += samples;
+    bpm_ = std::clamp(scale * midiCount_ / midiSum_, 30.0, 250.0);
+    midiTempoIntervalSeen_ = true;
+}
+
 void P6Clock::midiTimingClock() noexcept
 {
     if (syncMode_ != ClockSyncMode::MidiClock)
         return;
 
-    if (midiClockSeen_ && midiSamplesSincePulse_ > 0u) {
-        const double measuredBpm = sampleRate_ * 60.0
-            / (static_cast<double>(midiSamplesSincePulse_) * 24.0);
-        // Reject transport gaps/outliers instead of clamping them into a fake
-        // tempo. Normal MIDI-clock sample quantisation is small enough that no
-        // additional tempo filter is required here; FX parameter smoothing is
-        // the appropriate place to remove audible delay-time zippering.
-        if (std::isfinite(measuredBpm) && measuredBpm >= 30.0 && measuredBpm <= 250.0) {
-            bpm_ = measuredBpm;
-            midiTempoIntervalSeen_ = true;
-        }
-    }
+    if (midiClockSeen_ && midiSamplesSincePulse_ > 0u)
+        observeMidiInterval(static_cast<double>(midiSamplesSincePulse_));
 
     midiSamplesSincePulse_ = 0;
     midiClockSeen_ = true;

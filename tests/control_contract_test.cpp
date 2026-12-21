@@ -445,6 +445,61 @@ void advanceLfo(p6::P6PerformanceScheduler& scheduler, int samples = 256)
         static_cast<void>(scheduler.process());
 }
 
+void testMidiClockJitterAndResume()
+{
+    for (int rate : {44100, 48000, 96000}) {
+        p6::P6Clock clock;
+        clock.prepare(rate);
+        clock.setSyncMode(p6::ClockSyncMode::MidiClock);
+        clock.setDivision(p6::ClockDivision::Sixteenth);
+        clock.midiStart();
+        clock.midiTimingClock();
+        int pulses = 0;
+        auto interval = [&](int samples) {
+            for (int i = 0; i < samples; ++i) {
+                const bool fired = clock.tick();
+                P6_CHECK(fired == (i == 0 && pulses % 6 == 0));
+            }
+            ++pulses;
+            clock.midiTimingClock();
+        };
+        const int nominal = rate / 50; // 125 BPM
+        for (int i = 0; i < 16; ++i) interval(nominal);
+        const int jitter = rate / 1000;
+        for (int i = 0; i < 48; ++i) {
+            interval(nominal + (i % 2 ? jitter : -jitter));
+            P6_CHECK(std::abs(clock.bpm() - 125.) < 1.);
+        }
+        interval(2 * nominal); // One missing F8, no invented step or half tempo.
+        P6_CHECK(clock.bpm() == 125.);
+        interval(nominal);
+        // The oldest short interval leaves the eight-period window first.
+        const double expected = 125. * (8 * nominal) / (8 * nominal + jitter);
+        P6_CHECK(std::abs(clock.bpm() - expected) < 1.e-9);
+        interval(2 * nominal);
+        interval(2 * nominal);
+        P6_CHECK(clock.bpm() == 62.5);
+        clock.midiStop();
+        for (int i = 0; i < rate; ++i) P6_CHECK(!clock.tick());
+        clock.midiContinue();
+        clock.midiTimingClock();
+        ++pulses; // The pending boundary was cleared by Stop.
+        interval(nominal);
+        P6_CHECK(clock.bpm() == 125.);
+        clock.midiStop();
+        for (int j = 0; j < 12; ++j) {
+            for (int i = 0; i < nominal; ++i) P6_CHECK(!clock.tick());
+            clock.midiTimingClock();
+        }
+        P6_CHECK(clock.bpm() == 125.);
+        clock.midiStart();
+        clock.midiTimingClock();
+        pulses = 0;
+        interval(2 * nominal);
+        P6_CHECK(clock.bpm() == 62.5);
+    }
+}
+
 void testLfoTempoTracking()
 {
     for (const double rate : {44100., 48000., 96000.}) {
@@ -607,6 +662,7 @@ int main()
     testSustainThresholdIsExactly64();
     testAllNotesOffRespectsDamper();
     testAllSoundOffIsImmediateButDoesNotResetControllers();
+    testMidiClockJitterAndResume();
     testLfoTempoTracking();
     testSyncedLfoResetsOnlyOnFirstPhysicalKey();
     testUnsyncedLfoDoesNotResetOnFirstPhysicalKey();

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 namespace p6 {
@@ -82,6 +83,10 @@ private:
     std::uint64_t midiPulseIndex_{};
     std::uint64_t midiSamplesSincePulse_{};
     bool midiTempoIntervalSeen_{};
+    void observeMidiInterval(double samples) noexcept;
+    std::array<double, 8> midiIntervals_{};
+    unsigned midiCount_{}, midiNext_{};
+    double midiSum_{}, pendingInterval_{};
     bool midiBoundaryPending_{};
     bool midiClockSeen_{};
     bool hostAnchorSeen_{};
