@@ -2,6 +2,8 @@
 
 20 de diciembre de 2026 · alpha/sonic-01 · base cbddc97
 
+**Actualización [DSP-17](DSP-17.md).** Este ensayo aísla la fase con notas directas al motor. Al tocar Tin Man por la ruta MIDI con los ajustes de fábrica, Sync reinicia la fase en la primera tecla y el arpegiador está activo. En esa prueba la dispersión fue de 0,31 dB.
+
 **Decisión.** Conservar el motor, la curva HPF y el paneo actuales. La fase inicial cambia el nivel de estos ataques mucho más que avanzar una unidad de rueda. Suavizar el movimiento de la rueda no resolvería la variación que ya existe con el control fijo. Se desconoce cuánto varía el Prophet-6 físico en las mismas condiciones.
 
 ## Rueda fija

@@ -480,6 +480,43 @@ void testSyncedLfoResetsOnlyOnFirstPhysicalKey()
     P6_CHECK(engine.lfoPhaseForDiagnostics() == 0.0);
 }
 
+void testMidiLfoRetriggerThroughScheduler()
+{
+    for (bool sync : {false, true}) {
+        for (bool arp : {false, true}) {
+            p6::P6Engine engine;
+            engine.prepare(48000.0, 2);
+            p6::P6PerformanceScheduler scheduler(engine);
+            scheduler.prepare(48000.0);
+            auto patch = makeLfoSyncPatch(sync);
+            scheduler.loadPatch(patch);
+            scheduler.setArpeggiatorEnabled(arp);
+            p6::P6MidiRouter router;
+            auto send = [&](std::uint8_t status, std::uint8_t key, std::uint8_t value) {
+                const std::array<std::uint8_t, 3> msg{status, key, value};
+                P6_CHECK(router.process(msg, patch, scheduler).consumed);
+            };
+            auto press = [&](std::uint8_t key, bool first) {
+                advanceLfo(scheduler, 257);
+                const double before = engine.lfoPhaseForDiagnostics();
+                P6_CHECK(before > 0.0);
+                send(0x90, key, 100);
+                P6_CHECK(engine.lfoPhaseForDiagnostics() == (sync && first ? 0.0 : before));
+            };
+            press(60, true);
+            press(60, false); // Duplicate note-on before release.
+            press(64, false);
+            send(0x80, 60, 0);
+            send(0xb0, 64, 127);
+            send(0x90, 64, 0); // Zero velocity releases the last physical key.
+            press(60, true); // The pedal does not count as a physical key.
+            send(0xb0, 64, 0);
+            send(0x80, 60, 0);
+            press(60, true);
+        }
+    }
+}
+
 void testUnsyncedLfoDoesNotResetOnFirstPhysicalKey()
 {
     p6::P6Engine engine;
@@ -518,6 +555,7 @@ int main()
     testAllSoundOffIsImmediateButDoesNotResetControllers();
     testSyncedLfoResetsOnlyOnFirstPhysicalKey();
     testUnsyncedLfoDoesNotResetOnFirstPhysicalKey();
+    testMidiLfoRetriggerThroughScheduler();
     std::cout << "p6 v0.17 control-contract tests passed\n";
     return 0;
 }
