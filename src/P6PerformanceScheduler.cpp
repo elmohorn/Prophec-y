@@ -8,7 +8,7 @@ void P6PerformanceScheduler::prepare(double sampleRate)
 {
     nextHostEdge_.reset();
     clock_.prepare(sampleRate);
-    engine_.setEffectsRuntimeBpm(clock_.bpm());
+    engine_.setPerformanceBpm(clock_.bpm());
     updateClockRunning(true);
 }
 
@@ -28,7 +28,7 @@ void P6PerformanceScheduler::loadPatch(const P6PatchState& patch,
     arpeggiator_.setOctaves(static_cast<std::uint8_t>(mapped.arpRange + 1));
     arpEnabled_ = mapped.arpOn;
 
-    setClockBpm(mapped.clockBpm);
+    if (!clock_.hasExternalTempo()) setClockBpm(mapped.clockBpm);
     clock_.setDivision(static_cast<ClockDivision>(mapped.clockDivision));
     restartPerformanceClock(true);
 
@@ -47,7 +47,7 @@ void P6PerformanceScheduler::updatePatch(const P6PatchState& patch,
     if (arpEnabled_ != mapped.arpOn)
         setArpeggiatorEnabled(mapped.arpOn);
 
-    setClockBpm(mapped.clockBpm);
+    if (!clock_.hasExternalTempo()) setClockBpm(mapped.clockBpm);
     clock_.setDivision(static_cast<ClockDivision>(mapped.clockDivision));
     sequencer_.updatePatch(patch);
     updateClockRunning(false);

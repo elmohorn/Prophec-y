@@ -84,7 +84,7 @@ At the v0.18 snapshot, the active milestone became v0.19. Current status: v0.19 
 | LFO Initial Amount | VALIDATED behavior / provisional depth | Routed | Depth calibration | v0.19 |
 | Mod Wheel -> LFO depth | VALIDATED behavior | Remaining-range model | Hardware A/B | v0.19 |
 | LFO destinations | FUNCTIONAL / PROVISIONAL | Osc pitch/PW/VCA/filters | Depth calibration | v0.19 |
-| LFO Sync | CONNECTED / INCOMPLETE | [First-key reset verified](DSP-17.md) | Tempo tracking absent, raw-frequency to rhythmic division law unverified | OPAQUE / v0.19+ |
+| LFO Sync | FUNCTIONAL / PROVISIONAL | [First-key reset](DSP-17.md) and [tempo tracking](DSP-18.md) | Continuous ratio anchored at 120 BPM, hardware NRPN 88 divisions unverified | alpha/sonic-01 |
 | Channel pressure | FUNCTIONAL / PROVISIONAL | Destinations including LFO amount | Depth calibration | v0.19 |
 | Poly Mod sources/destinations | FUNCTIONAL / PROVISIONAL | Filter Env + Osc2; Osc1 pitch/shape/PW + LPF/HPF | Range/bandwidth calibration | v0.19 |
 

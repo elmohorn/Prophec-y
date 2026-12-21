@@ -49,6 +49,7 @@ void P6Clock::prepare(double sampleRate)
 
 void P6Clock::setBpm(double bpm)
 {
+    if (!std::isfinite(bpm)) return;
     const double next = std::clamp(bpm, 30.0, 250.0);
     // Preserve the unplayed musical fraction when automating the internal
     // tempo in either half of a swing pair. External clocks supply their phase.

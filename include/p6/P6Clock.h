@@ -63,6 +63,10 @@ public:
     [[nodiscard]] std::uint32_t intervalClocks(bool offbeat) const noexcept;
     [[nodiscard]] std::uint32_t lastIntervalClocks() const noexcept { return lastIntervalClocks_; }
     [[nodiscard]] bool midiClockSeen() const noexcept { return midiClockSeen_; }
+    [[nodiscard]] bool hasExternalTempo() const noexcept {
+        return (syncMode_ == ClockSyncMode::HostPpq && hostAnchorSeen_)
+            || (syncMode_ == ClockSyncMode::MidiClock && midiTempoIntervalSeen_);
+    }
     [[nodiscard]] bool hostAnchorSeen() const noexcept { return hostAnchorSeen_; }
 
 private:

@@ -46,8 +46,8 @@ public:
     void setPitchBend(double bipolar);
     void setSustainPedal(bool down);
     void setMidiVolume(double amount01);
-    // Scheduler/clock owns tempo. The engine only forwards that physical BPM
-    // into the global effects path for synced delays.
+    // The scheduler owns tempo. Offline FX probes may set only the delay clock.
+    void setPerformanceBpm(double bpm) noexcept;
     void setEffectsRuntimeBpm(double bpm) noexcept { effects_.setRuntimeBpm(bpm); }
     void setKeyMode(std::uint8_t mode);
     void setChordMode(bool enabled);
@@ -167,6 +167,9 @@ private:
     P6LFO lfo_{};
     double lfoInitialAmount_{};
     bool lfoClockSync_{};
+    double lfoBaseHz_{1.0};
+    double performanceBpm_{120.0};
+    void refreshLfoRate() noexcept;
     double channelPressure_{};
     double modWheel_{};
     double pitchBend_{};

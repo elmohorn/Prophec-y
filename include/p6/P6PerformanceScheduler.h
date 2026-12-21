@@ -61,7 +61,7 @@ public:
     void setClockBpm(double bpm)
     {
         clock_.setBpm(bpm);
-        engine_.setEffectsRuntimeBpm(clock_.bpm());
+        engine_.setPerformanceBpm(clock_.bpm());
     }
     void setClockDivision(ClockDivision division) { clock_.setDivision(division); }
     void setClockSyncMode(ClockSyncMode mode);
@@ -80,7 +80,7 @@ public:
             nextHostEdge_.reset();
             harmony_.cancelResolution();
         }
-        engine_.setEffectsRuntimeBpm(clock_.bpm());
+        engine_.setPerformanceBpm(clock_.bpm());
     }
     void setMidiStartStopEnabled(bool enabled);
     void midiClockStart();
@@ -89,7 +89,7 @@ public:
     void midiTimingClock()
     {
         clock_.midiTimingClock();
-        engine_.setEffectsRuntimeBpm(clock_.bpm());
+        engine_.setPerformanceBpm(clock_.bpm());
     }
 
     void setSequencePlaying(bool playing);

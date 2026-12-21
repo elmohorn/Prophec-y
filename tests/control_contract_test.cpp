@@ -445,6 +445,60 @@ void advanceLfo(p6::P6PerformanceScheduler& scheduler, int samples = 256)
         static_cast<void>(scheduler.process());
 }
 
+void testLfoTempoTracking()
+{
+    for (const double rate : {44100., 48000., 96000.}) {
+        p6::P6Engine engine;
+        engine.prepare(rate, 2);
+        p6::P6PerformanceScheduler scheduler(engine);
+        scheduler.prepare(rate);
+        auto patch = makeLfoSyncPatch(true);
+        patch.rawParameters.push_back({167, 90, 0.f, true});
+        scheduler.loadPatch(patch);
+        const auto phase = [&] { return engine.lfoPhaseForDiagnostics(); };
+        const auto checkRate = [&](double multiplier, int frames = 321) {
+            const double before = phase();
+            advanceLfo(scheduler, frames);
+            const auto expected = std::fmod(before + frames * p6::rawLfoHz(100) * multiplier / rate, 1.);
+            P6_CHECK(std::abs(phase() - expected) < 1.e-10);
+        };
+        checkRate(.75);
+        double previous = phase();
+        scheduler.setClockBpm(60.);
+        P6_CHECK(phase() == previous);
+        checkRate(.5);
+        previous = phase();
+        scheduler.alignToHostPpq(8., 150., true);
+        P6_CHECK(phase() == previous);
+        checkRate(1.25);
+        previous = phase();
+        scheduler.updatePatch(makeLfoSyncPatch(false));
+        P6_CHECK(phase() == previous && scheduler.clock().bpm() == 150.);
+        checkRate(1.);
+        scheduler.updatePatch(patch);
+        checkRate(1.25);
+        scheduler.setClockSyncMode(p6::ClockSyncMode::MidiClock);
+        scheduler.setMidiStartStopEnabled(true);
+        scheduler.midiClockStart();
+        scheduler.midiTimingClock();
+        const int interval = static_cast<int>(rate / 30.);
+        checkRate(1.25, interval);
+        previous = phase();
+        scheduler.midiTimingClock(); // 30 pulses/s at 24 PPQN = 75 BPM.
+        P6_CHECK(phase() == previous);
+        scheduler.updatePatch(patch);
+        P6_CHECK(std::abs(scheduler.clock().bpm() - 75.) < 1.e-9);
+        checkRate(.625);
+        scheduler.loadPatch(patch);
+        checkRate(.625);
+        scheduler.setClockSyncMode(p6::ClockSyncMode::Internal);
+        scheduler.updatePatch(patch);
+        checkRate(.75);
+        scheduler.setClockBpm(250.);
+        checkRate(250./120., 48000);
+    }
+}
+
 void testSyncedLfoResetsOnlyOnFirstPhysicalKey()
 {
     p6::P6Engine engine;
@@ -553,6 +607,7 @@ int main()
     testSustainThresholdIsExactly64();
     testAllNotesOffRespectsDamper();
     testAllSoundOffIsImmediateButDoesNotResetControllers();
+    testLfoTempoTracking();
     testSyncedLfoResetsOnlyOnFirstPhysicalKey();
     testUnsyncedLfoDoesNotResetOnFirstPhysicalKey();
     testMidiLfoRetriggerThroughScheduler();

@@ -2,6 +2,8 @@
 
 21 de diciembre de 2026 · alpha/sonic-01 · base 44c487b
 
+**Actualización [DSP-18](DSP-18.md).** La alfa ya sigue el tempo con una relación continua. Los resultados de frecuencia fija que siguen corresponden a la versión previa.
+
 **Resultado.** Sync reinicia la fase del LFO con la primera tecla física. Falta vincular su frecuencia al tempo. Se conserva el sonido actual y se amplían las pruebas de regresión. El [manual de Sequential](https://www.sequential.com/wp-content/uploads/2021/02/Prophet-6-Operation-Manual-2.1.pdf) describe ambos comportamientos en LFO Sync y BPM. La correspondencia entre los 255 valores de NRPN 88 y las divisiones musicales sigue sin verificarse.
 
 ## Alcance de DSP-16

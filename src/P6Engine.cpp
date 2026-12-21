@@ -24,6 +24,8 @@ void P6Engine::prepare(double sampleRate, int oversampleFactor)
         voices_[i].owner = 0;
     }
     lfo_.prepare(sampleRate_);
+    performanceBpm_ = 120.0;
+    refreshLfoRate();
     effects_.prepare(sampleRate_);
     clock_ = 0;
     pressOrder_ = 0;
@@ -49,6 +51,23 @@ void P6Engine::prepare(double sampleRate, int oversampleFactor)
     constexpr double tau = 6.28318530717958647692;
     dcBlockA_ = std::exp(-tau * 12.0 / sampleRate_);
     voiceDcBlockA_ = std::exp(-tau * 8.0 / sampleRate_);
+}
+
+void P6Engine::setPerformanceBpm(double bpm) noexcept
+{
+    if (!std::isfinite(bpm)) return;
+    performanceBpm_ = std::clamp(bpm, 30.0, 250.0);
+    effects_.setRuntimeBpm(performanceBpm_);
+    if (lfoClockSync_) refreshLfoRate();
+}
+
+void P6Engine::refreshLfoRate() noexcept
+{
+    // Provisional continuous ratio, not a hardware NRPN 88 division table.
+    // Anchor at 120 BPM so reloads and automation use the same mapping.
+    // setRate preserves oscillator phase and the current sample-and-hold value.
+    const double ratio = lfoClockSync_ ? performanceBpm_ / 120.0 : 1.0;
+    lfo_.setRate(lfoBaseHz_ * ratio);
 }
 
 void P6Engine::setVoiceParams(const VoiceParams& params)
@@ -99,11 +118,12 @@ void P6Engine::applyPatch(const P6PatchState& patch,
     if (newProgramLoad)
         chordLength_ = 0;
 
-    lfo_.setRate(mapped.lfo.rateHz);
+    lfoBaseHz_ = mapped.lfo.rateHz;
     lfo_.setShape(static_cast<P6LFO::Shape>(mapped.lfo.shape));
     lfo_.setNoiseMode(mapped.lfo.noiseMode);
     lfoInitialAmount_ = std::clamp(mapped.lfo.initialAmount, 0.0, 1.0);
     lfoClockSync_ = mapped.lfo.clockSync;
+    refreshLfoRate();
 
     const std::size_t voices = mapped.chordMode
         ? kVoiceCount
