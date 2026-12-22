@@ -2956,8 +2956,47 @@ static void testAnalogBehavior()
     }
 }
 
+static void testModulatedVcaEnd()
+{
+    for (double rate : {44100., 48000., 96000.}) {
+        for (int factor : {1, 2, 4, 8}) {
+            for (bool pressure : {false, true}) {
+                VoiceParams p;
+                p.ampRelease = 0.;
+                p.lfo.amp = !pressure;
+                p.aftertouch.amp = pressure;
+                p.aftertouch.amount = 1.;
+                P6Voice v;
+                v.prepare(rate, 123, factor);
+                v.setParams(p);
+                v.noteOn(48);
+                auto tick = [&] { return v.process(.75, .75).dry; };
+                for (int i=0; i<1703; ++i) tick();
+                v.noteOff();
+                double last = 0.;
+                for (int i=0; i<1000 && v.active(); ++i) last = tick();
+                assert(!v.active());
+                if (factor == 1) {
+                    assert(std::abs(last) > 1.e-6);
+                    assert(tick() == last);
+                    assert(std::abs(tick()) < std::abs(last));
+                }
+                for (int i=0; i<256; ++i) assert(std::isfinite(tick()));
+                assert(tick() == 0.);
+                v.noteOn(50);
+                for (int i=0; i<700; ++i) tick();
+                v.noteOff();
+                for (int i=0; i<1000 && v.active(); ++i) tick();
+                v.silence();
+                if (factor == 1) assert(tick() == 0.);
+            }
+        }
+    }
+}
+
 int main()
 {
+    testModulatedVcaEnd();
     {
         for(int i=0;i<=5000;++i) {
             double x=i*.001, y=p6::sonicMixer(x);

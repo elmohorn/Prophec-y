@@ -485,7 +485,7 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
     vca = std::clamp(vca, 0.0, 1.0);
     out.dry = active_ ? out.lowPass * vca * params_.voiceGain : 0.0;
 
-    // Bridge only explicit hard restarts, before decimation. Keep both
+    // Bridge hard restarts and nonzero modulation tails before decimation. Keep both
     // envelopes and the filter running on their original timeline.
     if (retriggerPhase_ < 1.0) {
         const double t = retriggerPhase_;
@@ -493,8 +493,16 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
         retriggerPhase_ += retriggerStep_;
     }
     previousDry_ = out.dry;
-    if (active_ && ampEnv_.isIdle())
+    if (active_ && ampEnv_.isIdle()) {
+        // An additive VCA destination can still be open at envelope end.
+        // Reuse the 0.4 ms bridge without delaying voice allocation or
+        // advancing the oscillator/filter a second time.
+        if (vca > 0.0 && previousDry_ != 0.0 && retriggerPhase_ >= 1.0) {
+            retriggerOrigin_ = previousDry_;
+            retriggerPhase_ = 0.0;
+        }
         active_ = false;
+    }
 }
 
 } // namespace p6
