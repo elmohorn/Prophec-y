@@ -1297,7 +1297,7 @@ body.juce-hosted .program-panel .tactile-btn[data-mode-id]{font-size:10px!import
 .display-head{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 12px 0 16px;border-bottom:1px solid #34505b45;background:linear-gradient(180deg,#0a161c,#040b0f);z-index:2}
 .display-title{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:1.15px;font-style:italic;color:#9deaf6;white-space:nowrap;text-shadow:0 0 8px #25c8e64a}.display-status-dot{width:5px;height:5px;border-radius:50%;background:#3df1e4;box-shadow:0 0 8px #37e2dd}
 .display-cycle{display:flex;align-items:center;gap:9px;border:1px solid #2b4b56;background:#0a1a22;color:#b3dce6;font:10px 'Segoe UI',sans-serif;letter-spacing:1px;border-radius:3px;padding:5px 7px;cursor:pointer;white-space:nowrap}.display-cycle:hover{background:#17303a;border-color:#6fb7c7}.display-cycle:focus-visible{outline:1px solid #a8f4ff;outline-offset:2px}.cycle-chevron{font-size:17px;line-height:10px;color:#6ce6f4}
-.display-body{position:relative;min-height:0;overflow:hidden}.display-view{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease}.display-view.active{opacity:1;visibility:visible;pointer-events:auto}
+.display-body{position:relative;min-height:0;overflow:hidden;contain:layout paint;will-change:transform}.display-view{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease}.display-view.active{opacity:1;visibility:visible;pointer-events:auto}
 .wave-view{padding:11px 15px 8px;display:flex;flex-direction:column;gap:6px}.scope-grid{position:relative;flex:1;min-height:0;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 48px,#3d9bb21b 49px,#3d9bb21b 50px),repeating-linear-gradient(0deg,transparent 0 28px,#3d9bb219 29px,#3d9bb219 30px)}.main-wave-svg{width:100%;height:100%;display:block;overflow:visible}
 .wave-readouts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;border-top:1px solid #3d7a8c4a;padding:7px 5px 1px}.wave-readouts>div{display:flex;gap:7px;align-items:baseline;min-width:0}.wave-readouts small{font-size:9px;color:#77a6b3;letter-spacing:.6px}.wave-readouts strong{font:700 14px 'Courier New',monospace;color:#a7f3ff;white-space:nowrap}.wave-readouts em{font-size:11px;font-style:normal}
 .led-view{padding:14px 16px 12px}.led-heading{display:flex;justify-content:space-between;color:#779eac;font:10px 'Segoe UI',sans-serif;letter-spacing:1.3px;margin-bottom:17px}.large-meter{display:grid;grid-template-columns:18px 1fr 40px;align-items:center;gap:10px;margin-bottom:18px}.large-meter>span{font-size:15px;color:#b0cbd1;font-style:italic}.large-meter>strong{font:12px 'Courier New',monospace;color:#8ccbd6;text-align:right}.large-leds{display:grid;grid-template-columns:repeat(22,minmax(0,1fr));gap:3px;height:19px}.large-leds i{display:block;border-radius:2px;background:#1a1113;box-shadow:inset 0 0 2px #000;border:1px solid #3a171a}.large-leds i.on{background:linear-gradient(180deg,#ff9a83,#ff3e3a 30%,#b70815);border-color:#e53d38;box-shadow:0 0 6px #ef1e3266}.large-leds i.warn.on{background:linear-gradient(180deg,#fff2a0,#ffb84b 45%,#9b5114);border-color:#ffc052}.large-leds i.clip.on{background:linear-gradient(180deg,#fff,#ff8582 45%,#ff242b);box-shadow:0 0 8px #ff5858}.led-scale{display:flex;justify-content:space-between;margin-left:28px;margin-right:38px;font:10px 'Courier New',monospace;color:#678391}
@@ -1409,7 +1409,8 @@ const $=s=>root.querySelector(s);
 const presets=['Church Organ AB','MW HP Trip CM','Classic Brass 01','Warm Poly Strings','Prophec-Y Init'];let preset=0;
 const modes=['wave','led','needle'];const modeLabels=['LFO 1 · WAVEFORM','STEREO · PEAK METERS','STEREO · VU NEEDLES'];const footLabels=['MODULATION MONITOR','DIGITAL PEAK METER','ANALOG VU METER'];let mode=0;let overlayTimer=null;let overlayActive=false;
 const views=[...root.querySelectorAll('.display-view')];
-function showMode(){overlayActive=false;root.querySelectorAll(".glass-view-tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===modes[mode])));views.forEach(v=>v.classList.toggle('active',v.dataset.view===modes[mode]));$('#display-mode-name').textContent=modeLabels[mode];$('#display-page').textContent=String(mode+1).padStart(2,'0')+' / '+String(modes.length).padStart(2,'0');$('#display-foot-left').textContent=footLabels[mode];$('#display-foot-right').textContent=window.ProphecYBridge?.enabled?'LIVE DSP':'DEMO SIGNAL';root.querySelectorAll('.display-dots i').forEach((d,i)=>d.classList.toggle('on',i===mode));}
+let latestMeter=null;
+function showMode(){overlayActive=false;root.querySelectorAll(".glass-view-tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===modes[mode])));views.forEach(v=>v.classList.toggle('active',v.dataset.view===modes[mode]));$('#display-mode-name').textContent=modeLabels[mode];$('#display-page').textContent=String(mode+1).padStart(2,'0')+' / '+String(modes.length).padStart(2,'0');$('#display-foot-left').textContent=footLabels[mode];$('#display-foot-right').textContent=window.ProphecYBridge?.enabled?'LIVE DSP':'DEMO SIGNAL';root.querySelectorAll('.display-dots i').forEach((d,i)=>d.classList.toggle('on',i===mode));paintMeter();}
 function cycleMode(){if(overlayTimer)clearTimeout(overlayTimer);mode=(mode+1)%modes.length;showMode()}
 root.querySelectorAll('.glass-view-tab').forEach(b=>b.addEventListener('click',()=>{const index=modes.indexOf(b.dataset.mode);if(index<0)return;if(overlayTimer)clearTimeout(overlayTimer);mode=index;showMode()}));
 function parameterFlash(name,value,unit,note,percent){if(overlayTimer)clearTimeout(overlayTimer);overlayActive=true;views.forEach(v=>v.classList.toggle('active',v.dataset.view==='parameter'));$('#display-mode-name').textContent='PARAMETER · LIVE FEEDBACK';$('#parameter-title').textContent=name;$('#parameter-value').innerHTML=String(value)+'<span>'+unit+'</span>';$('#parameter-note').textContent=note;$('#parameter-fill').style.width=Math.max(0,Math.min(100,percent))+'%';$('#display-foot-left').textContent='TEMPORARY PARAMETER VIEW';$('#display-foot-right').textContent='AUTO RETURN';overlayTimer=setTimeout(showMode,1500)}
@@ -1450,6 +1451,7 @@ root.querySelectorAll('.capacitive').forEach(button=>button.addEventListener('cl
   const panel=settings[page];
   const open=panel?.hidden;
   for(const [key,view] of Object.entries(settings))view.hidden=key!==page||!open;
+  if(open && page==='MIDI')showMidiActivity();
   root.querySelectorAll('.capacitive').forEach(item=>item.classList.toggle('active',item===button&&(!panel||open)));
 }));
 $('#clip-reset').addEventListener('click',()=>window.__JUCE__?.backend?.emitEvent('prophecyResetClips',{}));
@@ -1475,31 +1477,64 @@ host.enableLiveMeters=()=>{
   const title=root.querySelector('.led-heading span:last-child');
   if(title)title.textContent='LIVE OUTPUT';
 };
-const lastLedCounts=[-1,-1];
-host.setOutputTelemetry=(d)=>{
-  const clips=Number(d?.clips)||0;
-  const reset=$('#clip-reset');
-  if(reset.hidden!==(clips===0))reset.hidden=clips===0;
-  setText(reset,[clips&3?'OUTPUT CLIP':'',clips&12?'PRE-MASTER CLIP':''].filter(Boolean).join(' · '));
-  const pre=[Number(d?.preMasterLeft)||0,Number(d?.preMasterRight)||0];
-  const title=clips&12?'Clear clipping indicators · pre-master L/R '+pre.map(x=>x>0?(20*Math.log10(x)).toFixed(1)+' dBFS':'—').join(' / '):'Clear clipping indicators';
-  if(reset.title!==title)reset.title=title;
-  activeQuality=Number(d?.activeOversampling)||0;
-  showQuality();
-  setText($('#glass-midi-activity'),d?.midiActivity||'Waiting for MIDI activity');
-  const levels=[Number(d?.leftPeak)||0,Number(d?.rightPeak)||0];
-  const rms=[Number(d?.leftRms)||0,Number(d?.rightRms)||0];
-  levels.forEach((level,j)=>{
-    const db=Math.max(-60,20*Math.log10(Math.max(1e-6,level)));
-    const count=Math.max(0,Math.min(22,Math.round((db+48)/48*22)));
-    if(count!==lastLedCounts[j]){
-      [...ledRows[j].children].forEach((led,i)=>led.classList.toggle('on',i<count));
-      lastLedCounts[j]=count;
+// Keep the latest meter values while another view or parameter feedback is visible.
+const leds=ledRows.map(row=>Array.from(row.children));
+const dbLabels=[$('#db-l'),$('#db-r')], needles=[$('#needle-l'),$('#needle-r')];
+const lastLedCounts=[-1,-1], lastRms=[null,null], lastPeak=[null,null];
+const reset=$('#clip-reset'), midiActivity=$('#glass-midi-activity');
+let lastClips=-1, lastActivity='Waiting for MIDI activity';
+function showMidiActivity(){setText(midiActivity,lastActivity);}
+function paintMeter(){
+  if(!latestMeter || overlayActive || document.hidden)return;
+  if(modes[mode]==='led'){
+    for(let j=0;j<2;++j){
+      const level=Number(j?latestMeter.rightPeak:latestMeter.leftPeak)||0;
+      if(lastPeak[j]===level)continue;
+      lastPeak[j]=level;
+      const db=Math.max(-60,20*Math.log10(Math.max(1e-6,level)));
+      const count=Math.max(0,Math.min(22,Math.round((db+48)/48*22)));
+      const old=lastLedCounts[j];
+      if(count!==old){
+        const start=old<0?0:Math.min(old,count), end=old<0?22:Math.max(old,count);
+        for(let i=start;i<end;++i)leds[j][i].classList.toggle('on',i<count);
+        lastLedCounts[j]=count;
+      }
+      setText(dbLabels[j],db.toFixed(1));
     }
-    setText($(j?'#db-r':'#db-l'),db.toFixed(1));
-    const rmsDb=Math.max(-40,Math.min(3,20*Math.log10(Math.max(1e-6,rms[j]))));
-    $(j?'#needle-r':'#needle-l').style.transform='rotate('+(-44+(rmsDb+40)/43*88)+'deg)';
-  });
+  }else if(modes[mode]==='needle'){
+    for(let j=0;j<2;++j){
+      const rms=Number(j?latestMeter.rightRms:latestMeter.leftRms)||0;
+      const db=Math.max(-40,Math.min(3,20*Math.log10(Math.max(1e-6,rms))));
+      if(db===lastRms[j])continue;
+      lastRms[j]=db;
+      needles[j].style.transform='rotate('+(-44+(db+40)/43*88)+'deg)';
+    }
+  }
+}
+document.addEventListener('visibilitychange',paintMeter);
+host.setOutputTelemetry=d=>{
+  // Never defer either clip indicator behind a meter or view change.
+  const clips=Number(d?.clips)||0;
+  if(clips!==lastClips){
+    lastClips=clips;
+    reset.hidden=clips===0;
+    setText(reset,[clips&3?'OUTPUT CLIP':'',clips&12?'PRE-MASTER CLIP':''].filter(Boolean).join(' · '));
+    if(!(clips&12))reset.title='Clear clipping indicators';
+  }
+  if(clips&12){
+    const pre=[Number(d?.preMasterLeft)||0,Number(d?.preMasterRight)||0];
+    const title='Clear clipping indicators · pre-master L/R '+pre.map(x=>x>0?(20*Math.log10(x)).toFixed(1)+' dBFS':'—').join(' / ');
+    if(reset.title!==title)reset.title=title;
+  }
+  const qualityNow=Number(d?.activeOversampling)||0;
+  if(qualityNow!==activeQuality){activeQuality=qualityNow;showQuality();}
+  const activity=d?.midiActivity||'Waiting for MIDI activity';
+  if(activity!==lastActivity){
+    lastActivity=activity;
+    if(!settings.MIDI.hidden)showMidiActivity();
+  }
+  latestMeter=d;
+  paintMeter();
 };
 host.setCatalogInfo=p=>{const star=$('#glass-favorite');star.disabled=!p;star.textContent=p?.favorite?'★':'☆';star.setAttribute('aria-pressed',String(!!p?.favorite));$('#glass-category').textContent=p?[p.source,p.category].filter(Boolean).join(' · '):'—';};
  host.setPresetState=(name,index,total)=>{

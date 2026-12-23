@@ -14,7 +14,10 @@ import assert from 'node:assert/strict';
 
 const [, , exe, bundle] = process.argv;
 import {isolate} from './dsp27.mjs';
-const audit=process.argv[4]==='--dsp27';
+import {glassReference} from './dsp28.mjs';
+const glassStudy=process.argv[4]==='--dsp28';
+const audit=glassStudy || process.argv[4]==='--dsp27';
+const folder=glassStudy?'dsp28':'dsp27';
 const stress=audit || process.argv[4]==='--dsp26';
 let mode='live';
 let instances=1, pass=1, serial=0;
@@ -110,7 +113,8 @@ async function runCase(type,playing,open,attempt){
             ++window.measuredUpdates;
         });
       },{t:type,synth:audit && mode==='synth'});
-      if(audit) await page.evaluate(isolate,mode);
+      if(glassStudy) await page.evaluate(glassReference,mode);
+      if(audit) await page.evaluate(isolate,glassStudy ? (['baseline','optimized'].includes(mode)?'live':'static') : mode);
       before=await metrics();
     }
     child.stdin.write('GO\n');
@@ -143,7 +147,7 @@ async function runCase(type,playing,open,attempt){
     const hash=createHash('sha256').update(readFileSync(audio)).digest('hex');
     if(audit){
       const name=[devices[type],mode,pass].join('_');
-      copyFileSync(audio+'.csv',join('dsp27',name+'.csv'));
+      copyFileSync(audio+'.csv',join(folder,name+'.csv'));
       console.log([devices[type],mode,pass,result,cpu,updates,stats.meter,stats.trace,stats.fx,stats.skipped,stats.hidden,hash].join(','));
       return hash;
     }
@@ -169,11 +173,15 @@ try{
   if(audit){
     assert.ok(bundle);
     instances=4;
-    mkdirSync('dsp27',{recursive:true});
+    mkdirSync(folder,{recursive:true});
     console.log('device,mode,pass,cpu_ms_raw,elapsed_ms,renderer_pct,updates,meter,trace,fx_checks,skipped,hidden,sha256');
     for(pass of [1,2]) for(const t of (pass===1?[5,1,6]:[6,1,5])){
       const modes=['closed','live','synth','static','half','still'];
       if(t===5) modes.splice(3,0,'noScope');
+      if(glassStudy){
+        modes.splice(0,modes.length,'baseline','optimized');
+        if(t===5)modes.push('reference','skipLeds','skipDb','skipNeedles','skipMidi','noLayer','isolated');
+      }
       for(mode of (pass===1?modes:modes.reverse())){
         ++serial;
         await measure(t,true,mode!=='closed');

@@ -24,6 +24,46 @@ try {
   await page.goto(pathToFileURL(resolve('plugin/ui/web/ProphecY_v3_0.html')).href);
   await page.waitForFunction(() => window.__nativeEvents?.some(e => e.name === 'prophecyReady'), { timeout: 15000 });
   const glass = page.locator('prophecy-glass-panel');
+  // DSP-28: changing views must show the latest packet immediately, without
+  // writes to the hidden meter. Clip updates bypass all display gates.
+  await page.evaluate(() => {
+    const host=window.prophecyGlass;
+    const $=s=>host.shadowRoot.querySelector(s);
+    const check=(ok,label)=>{if(!ok)throw Error(label);};
+    const select=m=>$('.glass-view-tab[data-mode="'+m+'"]').click();
+    const send=data=>host.setOutputTelemetry({activeOversampling:2,...data});
+    select('led');
+    const needle=$('#needle-l');
+    const idle=needle.style.transform;
+    const first={leftPeak:1,rightPeak:0,leftRms:.1,rightRms:.01,midiActivity:'Ch 1 test'};
+    send(first);
+    check(needle.style.transform===idle,'Hidden needle changed');
+    check($('#large-led-l').querySelectorAll('.on').length===22,'Full peak');
+    check($('#large-led-r').querySelectorAll('.on').length===0,'Silent channel');
+    const watcher=new MutationObserver(()=>{});
+    watcher.observe(host.shadowRoot,{subtree:true,attributes:true,characterData:true,childList:true});
+    send(first);
+    check(!watcher.takeRecords().length,'Repeated levels rewrote the display');
+    watcher.disconnect();
+    select('needle');
+    check(needle.style.transform.includes('rotate('),'Missing latest RMS');
+    const angle=needle.style.transform;
+    send({leftPeak:.5,leftRms:1,clips:15,preMasterLeft:1,preMasterRight:.5});
+    check(needle.style.transform!==angle,'Active needle did not move');
+    check($('#db-l').textContent==='0.0','Hidden LED text changed');
+    check($('#clip-reset').textContent==='OUTPUT CLIP · PRE-MASTER CLIP','Clip bits lost');
+    check($('#clip-reset').title.endsWith('0.0 dBFS / -6.0 dBFS'),'Clip levels lost');
+    select('led');
+    check($('#db-l').textContent==='-6.0','Stale peak on return');
+    host.showParameter('TEST',1);
+    send({leftPeak:.25,clips:0,midiActivity:'Ch 2 test'});
+    check($('#db-l').textContent==='-6.0' && $('#clip-reset').hidden,'Parameter overlay');
+    $('[data-page="MIDI"]').click();
+    check($('#glass-midi-activity').textContent==='Ch 2 test','Stale MIDI on open');
+    $('[data-page="MIDI"]').click();
+  });
+  await page.waitForFunction(()=>window.prophecyGlass.shadowRoot.querySelector('#db-l').textContent==='-12.0',
+    null,{timeout:5000});
   // Simulate a host that accepts the requested bounds, then one that refuses.
   await page.evaluate(() => document.fonts.ready);
   const requested = () => page.evaluate(() => window.__nativeEvents.filter(e=>e.name==='prophecyResize').at(-1).payload);
@@ -592,6 +632,7 @@ try {
   await page.locator('.seq-arp-character-gates button[data-gate]').first().click();
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name==='prophecyParameter' && e.payload.id==='arp_step_1')),true);
+  await glass.locator('.glass-view-tab[data-mode="led"]').evaluate(el=>el.click());
   await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
     leftPeak:0.7,rightPeak:0.3,leftRms:0.4,rightRms:0.2,clips:0,
     playStep:2,sequenceStep:17
