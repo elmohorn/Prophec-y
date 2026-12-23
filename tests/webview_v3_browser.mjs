@@ -258,6 +258,17 @@ try {
   assert.equal(await page.locator('.character-fx.char-active').count(), 1,
     'Only one Character FX device may be displayed as active');
   const characterMeter = page.locator('.character-signal-meter');
+  const selectFx=async t=>page.locator('.character-device-picker [data-character-type="'+t+'"]').click();
+  await selectFx(1);
+  for(const on of [true,false]){
+    await page.evaluate(active=>window.__nativeListeners.prophecyTelemetry({
+      characterType:1,characterActive:active,characterInput:.125
+    }),on);
+    assert.equal(await page.locator('.character-fx.tube .signal-glow').evaluate(el=>Number(el.style.opacity)),on ? .175 : 0);
+    assert.equal(await page.locator('.character-fx.tube canvas.character-visual').count(),0);
+    assert.equal(await characterMeter.locator('i').evaluate(el=>el.style.transform),on?'scaleX(0.5)':'scaleX(0)');
+  }
+  await selectFx(2);
   await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
     characterType:2, characterActive:true, characterInput:.02, characterDevice:[.5]
   }));
@@ -269,7 +280,10 @@ try {
     characterDevice:[0,0,0,0,0,0,0,.25], characterWetTrace:[-.1,.1]
   }));
   assert.equal(await characterMeter.locator('span').textContent(), 'FOLDING');
-  assert.equal(await characterMeter.locator('i').evaluate(el => el.style.width), '25%');
+  assert.equal(await characterMeter.locator('i').evaluate(el => el.style.transform), 'scaleX(0.25)');
+  const glow=page.locator('.character-fx.char-active .signal-glow');
+  assert.equal(await glow.count(),1);
+  assert.ok(Math.abs(await glow.evaluate(el=>Number(el.style.opacity))-.14)<1e-6);
   const neonScope = page.locator('prophec-neon-screen');
   const neonHasTrace = () => neonScope.evaluate(el => {
     const canvas = el.shadowRoot.querySelector('canvas');

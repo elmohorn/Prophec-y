@@ -2335,13 +2335,17 @@ ${opts.miniature ? `
     .reflection {
       position: absolute; inset: 0; pointer-events: none;
       background: radial-gradient(ellipse 66% 9% at 54% 12%,#f3e6d22b,transparent 87%),
-                  radial-gradient(ellipse 15% 12% at 17% 95%,rgb(255 128 54 / var(--rim, 0)),transparent 77%),
-                  radial-gradient(ellipse 15% 14% at 85% 96%,rgb(255 128 54 / var(--rim, 0)),transparent 74%),
                   linear-gradient(147deg,transparent 31%,#e5dcd309 37%,#dfd4c820 43%,
                                   #12101455 52%,#13101418 60%,transparent 67%);
       border-radius: inherit;
       box-shadow: inset 0 9px 16px #000b, inset 0 -8px 16px #000a;
     }
+    .rim-light {
+      position:absolute; inset:0; pointer-events:none; opacity:0; will-change:opacity;
+      background:radial-gradient(ellipse 15% 12% at 17% 95%,#ff8036,transparent 77%),
+                 radial-gradient(ellipse 15% 14% at 85% 96%,#ff8036,transparent 74%);
+    }
+    canvas { will-change:transform }
   </style>
   <div class="window" part="window">
     <div class="screen">
@@ -2349,6 +2353,7 @@ ${opts.miniature ? `
         <div class="grid"></div>
         <canvas></canvas>
       </div>
+      <div class="rim-light"></div>
       <div class="reflection"></div>
       <div class="glass-rim"></div>
     </div>
@@ -2367,7 +2372,7 @@ ${opts.miniature ? `
         this.attachShadow({mode: 'open'}).append(template.content.cloneNode(true));
         this.canvas = this.shadowRoot.querySelector('canvas');
         this.context = this.canvas.getContext('2d');
-        this.screen = this.shadowRoot.querySelector('.screen');
+        this.rim = this.shadowRoot.querySelector('.rim-light');
         this.trace = [];
         this.folding = 0;
         this.resizeObserver = new ResizeObserver(() => {
@@ -2376,6 +2381,7 @@ ${opts.miniature ? `
           this.canvas.width = Math.round(width * scale);
           this.canvas.height = Math.round(height * scale);
           this.context.setTransform(scale, 0, 0, scale, 0, 0);
+          this.intensity = null;
           this.width = width;
           this.height = height;
           this.paint();
@@ -2397,7 +2403,7 @@ ${opts.miniature ? `
         const {context: ctx, width, height, trace, folding} = this;
         if (!width || !height) return;
         ctx.clearRect(0, 0, width, height);
-        this.screen.style.setProperty('--rim', trace.length ? String(.02 + .09 * folding) : '0');
+        this.rim.style.opacity = trace.length ? String(.02 + .09 * folding) : '0';
         if (!trace.length) return;
 
         ctx.beginPath();
@@ -2409,12 +2415,15 @@ ${opts.miniature ? `
         }
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        const intensity = ctx.createLinearGradient(width * .12, 0, width * .88, 0);
-        intensity.addColorStop(0, '#eb914f96');
-        intensity.addColorStop(.13, '#ffc179ed');
-        intensity.addColorStop(.5, '#ffe4ac');
-        intensity.addColorStop(.87, '#ffc179ed');
-        intensity.addColorStop(1, '#eb914f96');
+        if (!this.intensity) {
+          const intensity = ctx.createLinearGradient(width * .12, 0, width * .88, 0);
+          intensity.addColorStop(0, '#eb914f96');
+          intensity.addColorStop(.13, '#ffc179ed');
+          intensity.addColorStop(.5, '#ffe4ac');
+          intensity.addColorStop(.87, '#ffc179ed');
+          intensity.addColorStop(1, '#eb914f96');
+          this.intensity = intensity;
+        }
 
         // A soft phosphor halo behind the narrow, brighter trace.
         ctx.strokeStyle = 'rgba(255,143,52,.29)';
@@ -2423,7 +2432,7 @@ ${opts.miniature ? `
         ctx.shadowBlur = 5 + 2 * folding;
         ctx.stroke();
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = intensity;
+        ctx.strokeStyle = this.intensity;
         ctx.lineWidth = 1.15;
         ctx.stroke();
       }
@@ -3337,16 +3346,32 @@ function drawOrganicRotary(signal){
     const active=!!data?.characterActive && (!neonSelected || (type===5 && characterState.character_bypass<.5));
     const values=Array.isArray(data?.characterDevice)?data.characterDevice:[];
     const input=Math.max(0,Math.min(1,Number(data?.characterInput||0)*4));
-    win.style.setProperty('--audio-glow',String(data.characterActive?input:0));
+    const tubeSelected=card.classList.contains('tube');
+    const layered=tubeSelected || neonSelected;
+    if(layered){
+      // Keep the artwork and the radial gradient static. Only the alpha varies.
+      let glow=win.querySelector('.signal-glow');
+      if(!glow){
+        glow=document.createElement('div');
+        glow.className='signal-glow';
+        win.append(glow);
+      }
+      glow.style.opacity=String(active && type===(tubeSelected?1:5) ? input*.35 : 0);
+    }else win.style.setProperty('--audio-glow',String(data.characterActive?input:0));
     const conduction=clamp(Number(values[0])||0);
     const folding=clamp(Number(values[7])||0);
     const label=neonSelected?'FOLDING':type===2?'CONDUCTION':'SIGNAL';
     const amount=neonSelected?folding:type===2?conduction:input;
     const caption=characterMeter.querySelector('span');
     if(caption.textContent!==label)caption.textContent=label;
-    characterMeter.querySelector('i').style.width=(active?amount*100:0)+'%';
+    const bar=characterMeter.querySelector('i');
+    const level=active?amount:0;
+    bar.style.width=layered?'100%':level*100+'%';
+    bar.style.transform=layered?'scaleX('+level+')':'';
     const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-characterVisualLast)/1000));characterVisualLast=now;
     win.classList.toggle('is-inactive',!active && !card.classList.contains('rotary'));
+    // Tube has no procedural drawing. Avoid allocating and clearing a blank canvas.
+    if (tubeSelected) return;
     if (neonSelected) {
       neonScope.setTrace(data?.characterWetTrace, {active:active && input>=.001, folding});
       return;
@@ -3807,7 +3832,10 @@ body.juce-hosted .character-panel{overflow-y:auto}
 body.juce-hosted .character-rotary-warning{color:#ffb47a;font:700 9px monospace;padding:6px;border:1px solid #884a31;background:#291912}
 body.juce-hosted .character-signal-meter{display:flex;align-items:center;gap:8px;padding:5px 6px;border:1px solid #222731;background:#0a0c10;color:#aab4c3;font:700 8px monospace;letter-spacing:.1em}
 body.juce-hosted .character-signal-meter div{height:5px;flex:1;background:#141820;border-radius:3px;overflow:hidden}
-body.juce-hosted .character-signal-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#ff7b38,#ff4238)}
+body.juce-hosted .character-fx:is(.tube,[data-character-type="5"]) .character-window::after{content:none}
+body.juce-hosted .character-fx:is(.tube,[data-character-type="5"]) .character-window{isolation:isolate}
+.signal-glow{position:absolute;inset:8%;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse,#ff5a19,transparent 70%);will-change:opacity}
+body.juce-hosted .character-signal-meter i{transform-origin:left center;display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#ff7b38,#ff4238)}
 body.juce-hosted .rotary .character-window:before,body.juce-hosted .rotary .character-window:after{display:none}
 
 </style>

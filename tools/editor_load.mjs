@@ -16,8 +16,9 @@ const [, , exe, bundle] = process.argv;
 import {isolate} from './dsp27.mjs';
 import {glassReference} from './dsp28.mjs';
 const glassStudy=process.argv[4]==='--dsp28';
-const audit=glassStudy || process.argv[4]==='--dsp27';
-const folder=glassStudy?'dsp28':'dsp27';
+const paired=process.argv[4]==='--dsp29';
+const audit=paired || glassStudy || process.argv[4]==='--dsp27';
+const folder=paired?'dsp29':glassStudy?'dsp28':'dsp27';
 const stress=audit || process.argv[4]==='--dsp26';
 let mode='live';
 let instances=1, pass=1, serial=0;
@@ -78,7 +79,8 @@ async function runCase(type,playing,open,attempt){
     env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port='+port;
     env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+port);
   }
-  const args=stress ? [type,+open,instances,audio,bundle,'--dsp26'] : [type,+open,+playing,audio,bundle||'local'];
+  const target=paired && mode==='baseline' ? process.argv[5] : bundle;
+  const args=stress ? [type,+open,instances,audio,target,'--dsp26'] : [type,+open,+playing,audio,bundle||'local'];
   const child=spawn(exe,args,{env,stdio:['pipe','pipe','inherit']});
   const exit=once(child,'exit');
   const timeout=setTimeout(()=>child.kill(),stress?105000:60000);
@@ -146,6 +148,11 @@ async function runCase(type,playing,open,attempt){
     assert.deepEqual(errors,[]);
     const hash=createHash('sha256').update(readFileSync(audio)).digest('hex');
     if(audit){
+      if(paired){
+        assert.equal(stats.hidden,0);
+        assert.ok(stats.meter>0 && (mode==='static'?stats.skipped>0:stats.fx>0));
+        if(type===5 && mode!=='static') assert.ok(stats.trace>0);
+      }
       const name=[devices[type],mode,pass].join('_');
       copyFileSync(audio+'.csv',join(folder,name+'.csv'));
       console.log([devices[type],mode,pass,result,cpu,updates,stats.meter,stats.trace,stats.fx,stats.skipped,stats.hidden,hash].join(','));
@@ -172,6 +179,7 @@ async function runCase(type,playing,open,attempt){
 try{
   if(audit){
     assert.ok(bundle);
+    const hashes=new Map();
     instances=4;
     mkdirSync(folder,{recursive:true});
     console.log('device,mode,pass,cpu_ms_raw,elapsed_ms,renderer_pct,updates,meter,trace,fx_checks,skipped,hidden,sha256');
@@ -182,9 +190,14 @@ try{
         modes.splice(0,modes.length,'baseline','optimized');
         if(t===5)modes.push('reference','skipLeds','skipDb','skipNeedles','skipMidi','noLayer','isolated');
       }
+      if(paired) modes.splice(0,modes.length,'baseline','optimized',...(t===6?[]:['static']));
       for(mode of (pass===1?modes:modes.reverse())){
         ++serial;
-        await measure(t,true,mode!=='closed');
+        const hash=await measure(t,true,mode!=='closed');
+        if(paired){
+          if(hashes.has(t)) assert.equal(hash,hashes.get(t),'Audio changed for '+devices[t]);
+          hashes.set(t,hash);
+        }
       }
     }
   }else if(stress){
