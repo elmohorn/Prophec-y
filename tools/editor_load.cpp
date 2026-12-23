@@ -67,6 +67,7 @@ struct Render {
 };
 #else
 #include "vst3_render.h"
+#include "dsp25_vst3.h"
 #endif
 
 struct Measurement {
@@ -125,6 +126,9 @@ struct Measurement {
 };
 
 int main(int argc,char** argv) try {
+#ifdef P6_LOAD_VST3
+    if(argc==4 && std::string(argv[1])=="--dsp25") return dsp25::windowsRun(argv[2],argv[3]);
+#endif
     if(argc!=6) return 2;
     const int type=std::stoi(argv[1]);
     const bool visible=std::stoi(argv[2])!=0, playing=std::stoi(argv[3])!=0;
