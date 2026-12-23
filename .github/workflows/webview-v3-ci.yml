@@ -127,6 +127,13 @@ jobs:
           if ($bundles.Count -ne 1) { throw "Expected a single tested bundle" }
           node tools/editor_load.mjs "$PWD/host/Release/p6_vst3_load.exe" $bundles[0].FullName --dsp26 > dsp26-summary.csv
           exit $LASTEXITCODE
+      - name: DSP-27 isolate live editor, meters and Neon scope
+        if: contains(github.event.head_commit.message, '[dsp27]')
+        run: |
+          $bundles = @(Get-ChildItem tested -Directory -Recurse -Filter 'P6 Core.vst3')
+          if ($bundles.Count -ne 1) { throw "Expected a single tested bundle" }
+          node tools/editor_load.mjs "$PWD/host/Release/p6_vst3_load.exe" $bundles[0].FullName --dsp27 > dsp27-summary.csv
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -136,4 +143,6 @@ jobs:
             dsp25-windows.csv
             dsp26-summary.csv
             dsp26/*.csv
+            dsp27-summary.csv
+            dsp27/*.csv
           if-no-files-found: warn

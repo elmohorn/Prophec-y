@@ -13,7 +13,10 @@ import {setTimeout as pause} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 
 const [, , exe, bundle] = process.argv;
-const stress=process.argv[4]==='--dsp26';
+import {isolate} from './dsp27.mjs';
+const audit=process.argv[4]==='--dsp27';
+const stress=audit || process.argv[4]==='--dsp26';
+let mode='live';
 let instances=1, pass=1, serial=0;
 const temp = mkdtempSync(join(tmpdir(),'p6-editor-'));
 const devices=['','Tube','Plasma','Spring','Ferrofluid','Neon','Rotary'];
@@ -77,6 +80,7 @@ async function runCase(type,playing,open,attempt){
   const exit=once(child,'exit');
   const timeout=setTimeout(()=>child.kill(),stress?105000:60000);
   const lines=createInterface({input:child.stdout,crlfDelay:Infinity})[Symbol.asyncIterator]();
+  let stats={meter:0,trace:0,fx:0,skipped:0,hidden:0};
   let page, result, cpu='NA', updates=0;
   const errors=[];
   try {
@@ -90,6 +94,10 @@ async function runCase(type,playing,open,attempt){
       if(!bundle) await page.locator(picker).click();
       await page.locator(picker+'.active').waitFor({state:'visible',timeout:10000});
       await page.waitForFunction(()=>!document.hidden && document.querySelector('#character-panel').dataset.mode==='fx');
+      if(audit && mode==='synth'){
+        await page.locator('#character-close').evaluate(el=>el.click());
+        await page.waitForFunction(()=>document.querySelector('#character-panel').classList.contains('is-hidden'));
+      }
       await page.evaluate(()=>document.fonts.ready);
       await pause(400);
       const cdp=await page.context().newCDPSession(page);
@@ -102,6 +110,7 @@ async function runCase(type,playing,open,attempt){
             ++window.measuredUpdates;
         });
       },type);
+      if(audit) await page.evaluate(isolate,mode);
       before=await metrics();
     }
     child.stdin.write('GO\n');
@@ -110,6 +119,7 @@ async function runCase(type,playing,open,attempt){
         const after=await metrics();
         cpu=(100*(after.ThreadTime-before.ThreadTime)/(after.Timestamp-before.Timestamp)).toFixed(2);
         updates=await page.evaluate(()=>window.measuredUpdates);
+        if(audit) stats=await page.evaluate(()=>window.dsp27);
         assert.ok(updates>=10,'Too few native updates for active Character FX at 2x');
         child.stdin.end('ACK\n');
       }
@@ -131,6 +141,12 @@ async function runCase(type,playing,open,attempt){
     if(open) assert.ok(Number.isFinite(Number(cpu)));
     assert.deepEqual(errors,[]);
     const hash=createHash('sha256').update(readFileSync(audio)).digest('hex');
+    if(audit){
+      const name=[devices[type],mode,pass].join('_');
+      copyFileSync(audio+'.csv',join('dsp27',name+'.csv'));
+      console.log([devices[type],mode,pass,result,cpu,updates,stats.meter,stats.trace,stats.fx,stats.skipped,stats.hidden,hash].join(','));
+      return hash;
+    }
     if(stress){
       const name=[devices[type],instances,+open,pass].join('_');
       copyFileSync(audio+'.csv',join('dsp26',name+'.csv'));
@@ -150,7 +166,20 @@ async function runCase(type,playing,open,attempt){
   }
 }
 try{
-  if(stress){
+  if(audit){
+    assert.ok(bundle);
+    instances=4;
+    mkdirSync('dsp27',{recursive:true});
+    console.log('device,mode,pass,cpu_ms_raw,elapsed_ms,renderer_pct,updates,meter,trace,fx_checks,skipped,hidden,sha256');
+    for(pass of [1,2]) for(const t of (pass===1?[5,1,6]:[6,1,5])){
+      const modes=['closed','live','synth','static','half','still'];
+      if(t===5) modes.splice(3,0,'noScope');
+      for(mode of (pass===1?modes:modes.reverse())){
+        ++serial;
+        await measure(t,true,mode!=='closed');
+      }
+    }
+  }else if(stress){
     assert.ok(bundle);
     mkdirSync('dsp26',{recursive:true});
     console.log('device,instances,editor,pass,cpu_ms,elapsed_ms,renderer_pct,updates,sha256');
