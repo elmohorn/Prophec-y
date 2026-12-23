@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {once} from 'node:events';
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, copyFileSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -13,6 +13,8 @@ import {setTimeout as pause} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 
 const [, , exe, bundle] = process.argv;
+const stress=process.argv[4]==='--dsp26';
+let instances=1, pass=1, serial=0;
 const temp = mkdtempSync(join(tmpdir(),'p6-editor-'));
 const devices=['','Tube','Plasma','Spring','Ferrofluid','Neon','Rotary'];
 class AttachmentError extends Error {}
@@ -65,14 +67,15 @@ async function runCase(type,playing,open,attempt){
   const env={...process.env};
   // A previous WebView process can outlive its host on Windows.
   // Use a different endpoint for every visible editor in this run.
-  const port=19291+12*attempt+2*(type-1)+Number(playing);
+  const port=stress ? 19600+serial*3+attempt : 19291+12*attempt+2*(type-1)+Number(playing);
   if(bundle && open){
     env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port='+port;
     env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+port);
   }
-  const child=spawn(exe,[type,+open,+playing,audio,bundle||'local'],{env,stdio:['pipe','pipe','inherit']});
+  const args=stress ? [type,+open,instances,audio,bundle,'--dsp26'] : [type,+open,+playing,audio,bundle||'local'];
+  const child=spawn(exe,args,{env,stdio:['pipe','pipe','inherit']});
   const exit=once(child,'exit');
-  const timeout=setTimeout(()=>child.kill(),60000);
+  const timeout=setTimeout(()=>child.kill(),stress?105000:60000);
   const lines=createInterface({input:child.stdout,crlfDelay:Infinity})[Symbol.asyncIterator]();
   let page, result, cpu='NA', updates=0;
   const errors=[];
@@ -128,6 +131,12 @@ async function runCase(type,playing,open,attempt){
     if(open) assert.ok(Number.isFinite(Number(cpu)));
     assert.deepEqual(errors,[]);
     const hash=createHash('sha256').update(readFileSync(audio)).digest('hex');
+    if(stress){
+      const name=[devices[type],instances,+open,pass].join('_');
+      copyFileSync(audio+'.csv',join('dsp26',name+'.csv'));
+      console.log([devices[type],instances,+open,pass,result,cpu,updates,hash].join(','));
+      return hash;
+    }
     const [startup,peak]=result.split(',').slice(-2).map(Number);
     if(playing) assert.ok(peak>0);
     if(type===5 && !playing)
@@ -141,6 +150,17 @@ async function runCase(type,playing,open,attempt){
   }
 }
 try{
+  if(stress){
+    assert.ok(bundle);
+    mkdirSync('dsp26',{recursive:true});
+    console.log('device,instances,editor,pass,cpu_ms,elapsed_ms,renderer_pct,updates,sha256');
+    for(pass of [1,2]) for(const t of (pass===1?[5,1,6]:[6,1,5]))
+      for(instances of (pass===1?[1,4]:[4,1]))
+        for(const open of (pass===1?[false,true]:[true,false])){
+          ++serial;
+          await measure(t,true,open);
+        }
+  }else{
   console.log('target,device,playing,editor,p50_us,p99_us,max_us,late,startup_peak,peak,renderer_thread_pct,sha256');
   const mismatch=[];
   for(const t of [6,1,2,3,4,5]) for(const playing of [true,false]){
@@ -150,4 +170,5 @@ try{
     if(a!==b) mismatch.push([devices[t],playing]);
   }
   assert.deepEqual(mismatch,[],'Editor comparison differs: '+JSON.stringify(mismatch));
+  }
 }finally{rmSync(temp,{recursive:true,force:true,maxRetries:3});}
