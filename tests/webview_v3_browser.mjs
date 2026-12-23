@@ -311,7 +311,9 @@ try {
   await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
     characterType:5, characterActive:false, characterDevice:[0,0,0,0,0,0,0,.25]
   }));
-  assert.equal(await characterMeter.locator('i').evaluate(el => el.style.width), '0%');
+  assert.equal(await characterMeter.locator('i').evaluate(el => el.getBoundingClientRect().width), 0);
+  assert.equal(await glow.evaluate(el=>Number(el.style.opacity)),0);
+  assert.equal(await neonScope.evaluate(el=>Number(el.shadowRoot.querySelector('.rim-light').style.opacity)),0);
   await page.locator('#character-position').selectOption('1');
   assert.equal(await page.evaluate(() => window.__nativeEvents.some(e =>
     e.name === 'prophecyParameter' && e.payload.id === 'character_position' && e.payload.value === 1)), true);
