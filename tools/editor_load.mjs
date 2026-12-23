@@ -103,13 +103,13 @@ async function runCase(type,playing,open,attempt){
       const cdp=await page.context().newCDPSession(page);
       await cdp.send('Performance.enable');
       metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
-      if(bundle) await page.evaluate(t=>{
+      if(bundle) await page.evaluate(({t,synth})=>{
         window.measuredUpdates=0;
         window.__JUCE__.backend.addEventListener('prophecyTelemetry',data=>{
-          if(data.characterType===t && data.characterActive && data.activeOversampling===2)
+          if(data.activeOversampling===2 && (synth ? data.characterType==null : data.characterType===t && data.characterActive))
             ++window.measuredUpdates;
         });
-      },type);
+      },{t:type,synth:audit && mode==='synth'});
       if(audit) await page.evaluate(isolate,mode);
       before=await metrics();
     }
@@ -120,7 +120,7 @@ async function runCase(type,playing,open,attempt){
         cpu=(100*(after.ThreadTime-before.ThreadTime)/(after.Timestamp-before.Timestamp)).toFixed(2);
         updates=await page.evaluate(()=>window.measuredUpdates);
         if(audit) stats=await page.evaluate(()=>window.dsp27);
-        assert.ok(updates>=10,'Too few native updates for active Character FX at 2x');
+        assert.ok(updates>=10,'Too few native panel updates at 2x');
         child.stdin.end('ACK\n');
       }
       if(line.startsWith('RESULT ')) result=line.slice(7);
