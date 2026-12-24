@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <optional>
 
@@ -41,9 +42,9 @@ class PolyBLEPOscillator {
 public:
     void prepare(double sampleRate);
     void reset(double phase01 = 0.0);
-    void setFrequency(double hz);
-    void setShape(double shape01);       // 0 triangle -> 0.5 saw -> 1 pulse
-    void setPulseWidth(double width01);  // centre = square
+    void setFrequency(double hz) { frequency_ = std::clamp(hz, 0.01, sampleRate_ * 0.45); }
+    void setShape(double shape01) { shape_ = std::clamp(shape01, 0.0, 1.0); }       // 0 triangle -> 0.5 saw -> 1 pulse
+    void setPulseWidth(double width01) { pulseWidth_ = std::clamp(width01, kDutyMin, 1.0 - kDutyMin); }  // centre = square
     // Amount of the legacy duty-dependent peak normalization. 1.0 reproduces
     // the Phosphor-derived candidate; 0.0 removes that extra attenuation while
     // still removing DC. Calibration only until Reference A supports a value.
@@ -74,6 +75,7 @@ public:
     double lastWrapOvershoot() const noexcept { return wrapOvershoot_; }
 
 private:
+    static constexpr double kDutyMin = 0.04;
     struct Shape {
         double rise{};
         double high{};

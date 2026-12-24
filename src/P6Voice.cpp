@@ -294,6 +294,82 @@ void P6Voice::configureDecimator()
     decimatorNonZeroSamples_ = 0;
 }
 
+inline void P6Voice::mixAndFilter(double a, double b, double sub, VoiceSample& out)
+{
+    const double hpHz = out.highPassCutoffHz;
+    const double lpHz = out.lowPassCutoffHz;
+    const double noiseSample = noise();
+    switch (diagnostics_.mix) {
+    case VoiceDiagnosticMix::OscillatorsOnly:
+        out.preFilter = a * params_.osc1.level + b * params_.osc2.level * params_.osc2MixerPolarity;
+        break;
+    case VoiceDiagnosticMix::Osc1Only:
+        out.preFilter = a;
+        break;
+    case VoiceDiagnosticMix::Osc2Only:
+        out.preFilter = b;
+        break;
+    case VoiceDiagnosticMix::Full:
+    default:
+        out.preFilter = a * params_.osc1.level +
+                        b * params_.osc2.level * params_.osc2MixerPolarity +
+                        sub * params_.subLevel + noiseSample * params_.noiseLevel;
+        break;
+    }
+
+    if (diagnostics_.bypassFilters) {
+        out.highPass = out.preFilter;
+        out.lowPass = out.preFilter;
+    } else {
+        // Asymmetric soft knee at the internal rate, before HPF to reject DC.
+        // Trim the small-signal lift against the loss around nominal peaks.
+        double input = out.preFilter;
+        if (analog_.warmth > 0.) {
+            const double x = input;
+            const double square = x*x;
+            const double shaped = (1.12*x + .095*square + .08*x*square)/(1.+.48*square);
+            input += analog_.warmth*(shaped-x);
+        }
+        if (mixerBlend_ > 0.)
+            input += .5 * mixerBlend_ * (sonicMixer(input) - input);
+        out.highPass = highPass_.process(input, hpHz, params_.highPass.resonance);
+        out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive * analog_.drive);
+    }
+}
+
+inline bool P6Voice::canReuseIdleControls() const noexcept
+{
+    return retriggerPhase_ >= 1.0 && decimatorNonZeroSamples_ == 0 &&
+           ampEnv_.isIdle() && filterEnv_.isIdle() && glideNote_ == targetNote_ &&
+           params_.slopDepthCents == 0.0 && params_.polyMod.osc2Amount == 0.0;
+}
+
+VoiceSample P6Voice::processIdle(double lfoSignal, double pressure, double hpOct, double lpOct)
+{
+    VoiceSample last{};
+    // A silent VCA alone is insufficient: drain the restart bridge and FIR,
+    // and require constant controls across this host sample. The first step
+    // still picks up automation, pressure, LFO and analog offsets each time.
+    processInternal(lfoSignal, pressure, hpOct, lpOct, last);
+    for (int os = 1; os < oversampleFactor_; ++os) {
+        // Preserve free-running state, including slop for later edits.
+        slop1_.process();
+        slop2_.process();
+        const auto syncAt = (params_.sync || diagnostics_.forceSync)
+            ? osc2_.nextPhaseCrossingFraction(params_.syncTriggerPhase) : std::nullopt;
+        last.osc2 = osc2_.process();
+        last.polyModSource = last.filterEnvelope * params_.polyMod.filterEnvAmount +
+                             last.osc2 * params_.polyMod.osc2Amount;
+        const double a = osc1_.process(syncAt);
+        mixAndFilter(a, last.osc2, sub_.process(), last);
+    }
+    // Advancing over an all-zero FIR leaves its contents unchanged.
+    decimatorWrite_ += oversampleFactor_;
+    if (decimatorWrite_ >= decimatorHistory_.size())
+        decimatorWrite_ -= decimatorHistory_.size();
+    return last;
+}
+
 VoiceSample P6Voice::process(double lfoSignal, double pressure01)
 {
     // LFO, pressure and shared supply are sampled at the host rate.
@@ -312,6 +388,9 @@ VoiceSample P6Voice::process(double lfoSignal, double pressure01)
         processInternal(lfoSignal, pressure, hpOct, lpOct, last);
         return last;
     }
+
+    if (!active_ && canReuseIdleControls())
+        return processIdle(lfoSignal, pressure, hpOct, lpOct);
 
     for (int os = 0; os < oversampleFactor_; ++os) {
         processInternal(lfoSignal, pressure, hpOct, lpOct, last);
@@ -427,25 +506,6 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
     sub_.setFrequency(std::max(0.01, f1 * 0.5));
     const double sub = sub_.process();
 
-    const double noiseSample = noise();
-    switch (diagnostics_.mix) {
-    case VoiceDiagnosticMix::OscillatorsOnly:
-        out.preFilter = a * params_.osc1.level + b * params_.osc2.level * params_.osc2MixerPolarity;
-        break;
-    case VoiceDiagnosticMix::Osc1Only:
-        out.preFilter = a;
-        break;
-    case VoiceDiagnosticMix::Osc2Only:
-        out.preFilter = b;
-        break;
-    case VoiceDiagnosticMix::Full:
-    default:
-        out.preFilter = a * params_.osc1.level +
-                        b * params_.osc2.level * params_.osc2MixerPolarity +
-                        sub * params_.subLevel + noiseSample * params_.noiseLevel;
-        break;
-    }
-
     const double hpHz = filterCutoffHz(params_.highPass, highPassControl_, true,
                                        out.filterEnvelope, polySource, hpOct);
     const double lpHz = filterCutoffHz(params_.lowPass, lowPassControl_, false,
@@ -453,24 +513,7 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
     out.highPassCutoffHz = hpHz;
     out.lowPassCutoffHz = lpHz;
 
-    if (diagnostics_.bypassFilters) {
-        out.highPass = out.preFilter;
-        out.lowPass = out.preFilter;
-    } else {
-        // Asymmetric soft knee at the internal rate, before HPF to reject DC.
-        // Trim the small-signal lift against the loss around nominal peaks.
-        double input = out.preFilter;
-        if (analog_.warmth > 0.) {
-            const double x = input;
-            const double square = x*x;
-            const double shaped = (1.12*x + .095*square + .08*x*square)/(1.+.48*square);
-            input += analog_.warmth*(shaped-x);
-        }
-        if (mixerBlend_ > 0.)
-            input += .5 * mixerBlend_ * (sonicMixer(input) - input);
-        out.highPass = highPass_.process(input, hpHz, params_.highPass.resonance);
-        out.lowPass = lowPass_.process(out.highPass, lpHz, params_.lowPass.resonance, params_.filterDrive * analog_.drive);
-    }
+    mixAndFilter(a, b, sub, out);
 
     // Use the existing 3 ms time constant at the internal sample rate.
     // Filter velocity still follows the incoming note directly.

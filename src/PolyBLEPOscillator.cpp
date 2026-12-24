@@ -6,7 +6,6 @@
 namespace p6 {
 namespace {
 constexpr double kEdgeMin = 1.0e-6;
-constexpr double kDutyMin = 0.04;
 }
 
 void PolyBLEPOscillator::prepare(double sampleRate)
@@ -22,21 +21,6 @@ void PolyBLEPOscillator::reset(double phase01)
     wrapped_ = false;
     wrapOvershoot_ = 0.0;
     lastHardSyncTrace_ = {};
-}
-
-void PolyBLEPOscillator::setFrequency(double hz)
-{
-    frequency_ = std::clamp(hz, 0.01, sampleRate_ * 0.45);
-}
-
-void PolyBLEPOscillator::setShape(double shape01)
-{
-    shape_ = std::clamp(shape01, 0.0, 1.0);
-}
-
-void PolyBLEPOscillator::setPulseWidth(double width01)
-{
-    pulseWidth_ = std::clamp(width01, kDutyMin, 1.0 - kDutyMin);
 }
 
 void PolyBLEPOscillator::setMeanNormalizationAmount(double amount01)
@@ -317,10 +301,21 @@ double PolyBLEPOscillator::process(std::optional<double> syncAt)
         wrapped_ = false;
         wrapOvershoot_ = 0.0;
     } else {
-        walk(currentShape, Stretch{phase_, dt, 0.0, 1.0}, dt, correction);
+        // Away from the wrap, only the falling edge and pending ramp ends
+        // can contribute. Near any boundary use the original distance law
+        // (including its phase + 1 rounding) and both BLAMP corrections.
+        const double next = phase_ + dt;
+        constexpr double guard = 1.e-12;
+        const auto touches = [&](double edge) {
+            return edge >= phase_ - guard && edge <= next + guard;
+        };
+        if (phase_ <= guard || next >= 1.0 - guard ||
+            touches(currentShape.rise + currentShape.high) ||
+            (closing_[0] && touches(closing_[0]->phase)) ||
+            (closing_[1] && touches(closing_[1]->phase)))
+            walk(currentShape, Stretch{phase_, dt, 0.0, 1.0}, dt, correction);
         // The frequency limit is 0.45 cycles/sample. Keep the general
         // wrap for the first sample after a sample-rate change.
-        const double next = phase_ + dt;
         endPhase = next < 1.0 ? next : wrapPhase(next);
         wrapped_ = next >= 1.0;
         wrapOvershoot_ = wrapped_ ? endPhase : 0.0;

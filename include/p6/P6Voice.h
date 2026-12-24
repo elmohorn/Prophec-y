@@ -180,6 +180,9 @@ public:
 
 private:
     AnalogOffsets analog_{};
+    bool canReuseIdleControls() const noexcept;
+    VoiceSample processIdle(double lfoSignal, double pressure, double hpOct, double lpOct);
+    void mixAndFilter(double a, double b, double sub, VoiceSample& out);
     void processInternal(double lfoSignal, double pressure, double hpOct, double lpOct, VoiceSample& out);
     static double midiToHz(double note);
     static double phaseFromSeed(std::uint32_t seed);
