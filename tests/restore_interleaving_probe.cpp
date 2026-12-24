@@ -75,6 +75,16 @@ static int checkSessionIdentity()
     auto second = std::make_unique<P6AudioProcessor>();
     auto& processor = *first;
     auto& reference = *second;
+    const auto initial=processor.presetSnapshot();
+    if(!initial.character.autoLevel || !initial.character.matchedLevel)return 26;
+    auto historical=initial;
+    historical.character.matchedLevel=false;
+    historical.character.autoLevel=false;
+    const auto previous=p6plugin::encodeState(historical);
+    reference.setStateInformation(previous.data(),static_cast<int>(previous.size()));
+    reference.loadMusicalPreset(initial,"test","Profile");
+    const auto retained=reference.presetSnapshot();
+    if(retained.character.matchedLevel || retained.character.autoLevel)return 27;
     // No library access is needed, even if the original user entry has gone.
     // Use the same display name for two IDs and restore into another instance.
     for (int trim : {0, 35}) {

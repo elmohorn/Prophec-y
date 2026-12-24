@@ -74,6 +74,18 @@ int main()
     auto restored=b;
     P6_CHECK(p6plugin::decodeState(v13,restored) && restored.analog==extended.analog);
     P6_CHECK(restored.presetAttenuation==15);
+    P6_CHECK(!restored.character.matchedLevel);
+    for(bool enabled : {false,true}) {
+        auto current=b;
+        current.character.matchedLevel=true;
+        current.character.autoLevel=enabled;
+        auto session=p6plugin::encodeState(current);
+        P6_CHECK(session[4]==14 && session.size()==p6plugin::kEncodedStateBytes);
+        p6plugin::appendSessionPreset(session,{"alpha","Matched",bytes});
+        P6_CHECK(p6plugin::readSessionPreset(session).has_value());
+        P6_CHECK(p6plugin::decodeState(session,restored) && restored.character.matchedLevel);
+        P6_CHECK(restored.character.autoLevel==enabled);
+    }
     auto corrupt=v13;
     corrupt.back()=255;
     P6_CHECK(!p6plugin::decodeState(corrupt,restored));

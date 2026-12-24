@@ -311,7 +311,7 @@ P6AudioProcessor::createParameterLayout (const p6::P6PatchState& defaults)
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{p6plugin::kRotaryEnableID,1},"Rotary Selected",false));
     for(size_t i=0;i<5;++i)layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kRotaryIDs[i],1},p6plugin::kRotaryIDs[i],juce::NormalisableRange<float>{0.f,1.f,.001f},p6plugin::kFactoryRotary[i]));
     layout.add(std::make_unique<juce::AudioParameterBool>(
-        juce::ParameterID{p6plugin::kCharacterAutoLevelID,1},"Character Auto Level",false));
+        juce::ParameterID{p6plugin::kCharacterAutoLevelID,1},"Character Auto Level",true));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{p6plugin::kArpTensionID,1},
         "Arp Tension",juce::NormalisableRange<float>{0.f,1.f,.001f},0.f));
     juce::StringArray keys{"Auto"};
@@ -759,6 +759,7 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             characterState.position=static_cast<int>(characterParameters_[1]->load());
             characterState.bypass=characterParameters_[2]->load()>=.5f;
             characterState.autoLevel=characterParameters_[3]->load()>=.5f;
+            characterState.matchedLevel=matchedLevel_;
             characterState.plasmaMode=static_cast<int>(plasmaMode_->load());
             for(std::size_t i=0;i<tubeParameters_.size();++i)characterState.tube[i]=tubeParameters_[i]->load();
             for(std::size_t d=0;d<4;++d)for(std::size_t i=0;i<7;++i)characterState.custom[d][i]=customParameters_[d][i]->load();
@@ -874,6 +875,7 @@ std::vector<std::uint8_t> P6AudioProcessor::captureSound()
         const juce::SpinLock::ScopedLockType lock (patchLock_);
         state.patch = patch_;
         state.presetAttenuation = presetAttenuation_;
+        state.character.matchedLevel=matchedLevel_;
         // Capture automation/editor changes even if the transport is stopped and
         // processBlock() has not yet consumed them. Untouched out-of-range raw
         // bytes remain byte-exact because only values differing from the cached
@@ -970,6 +972,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
         const juce::SpinLock::ScopedLockType lock (patchLock_);
         patch_ = std::move (state.patch);
         presetAttenuation_ = state.presetAttenuation;
+        matchedLevel_=state.character.matchedLevel;
         hostSnapshot = patch_;
     }
     syncHostParametersFromPatch (hostSnapshot);
@@ -1108,11 +1111,13 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     const std::lock_guard<std::recursive_mutex> writer(stateWriterMutex_);
     auto current=presetSnapshot();
     const bool autoLevel=current.character.autoLevel;
+    const bool matchedLevel=current.character.matchedLevel;
     current.patch=source.patch;current.sequenceControls=source.sequenceControls;
     current.presetAttenuation=source.presetAttenuation;
     current.character=source.character;
     current.analog=source.analog;
     current.character.autoLevel=autoLevel;
+    current.character.matchedLevel=matchedLevel;
     current.arpCharacterEnabled=source.arpCharacterEnabled;current.arpCharacterFreeze=source.arpCharacterFreeze;
     current.arpStyle=source.arpStyle;
     current.arpKey=source.arpKey;

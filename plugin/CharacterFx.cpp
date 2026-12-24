@@ -1,4 +1,5 @@
 #include "CharacterFx.h"
+#include "CharacterMeter.h"
 #include "CustomCharacter.h"
 #include "adapter.h"
 #include "Effects/TubePreamp.h"
@@ -26,6 +27,9 @@ struct CharacterFx::Impl {
     float step{1.f/480.f};
     double inputPower{}, outputPower{}, changePower{}, meterAlpha{};
     // Linked stereo meter, independent of the visual and manual output trims.
+    CharacterMeter weighted;
+    double acquireAlpha{}, lastBlend{};
+    int acquireSamples{}, acquireLeft{};
     double dryLevel{}, mixedLevel{}, inputEnvelope{}, levelGain{1.}, targetGain{1.}, levelAmount{};
     double envelopeDecay{}, gainAlpha{}, referenceTrim{1.};
     std::array<double,7> levelAlpha{};
@@ -56,6 +60,9 @@ struct CharacterFx::Impl {
         levelGain=targetGain=1.;
         ferroReferencePeak=0.;
         ferroGainLimit=4.;
+        lastBlend=0.;
+        weighted.reset();
+        acquireLeft=acquireSamples;
         levelTick=0;
     }
 };
@@ -77,6 +84,9 @@ void CharacterFx::prepare(double sr)
     p.inputPower=p.outputPower=p.changePower=0.;
     p.meterAlpha=1.-std::exp(-1./(sr*.02));
     p.envelopeDecay=std::exp(-1./(sr*.025));
+    p.weighted.prepare(sr);
+    p.acquireAlpha=-std::expm1(-1./(sr*.015));
+    p.acquireSamples=static_cast<int>(sr*.14);
     p.gainAlpha=1.-std::exp(-1./(sr*.2));
     p.rotaryGainAlpha=-std::expm1(-1./(sr*.01));
     p.ferroRecoveryAlpha=-std::expm1(-1./(sr*.04));
@@ -94,6 +104,7 @@ void CharacterFx::prepare(double sr)
 void CharacterFx::setState(const CharacterState& state) noexcept
 {
     auto& p=*impl_;
+    if(p.requested.matchedLevel!=state.matchedLevel)p.resetLevel();
     p.requested=state;
     p.requested.type=std::clamp(state.type,0,kCharacterTypes-1);
     p.requested.position=std::clamp(state.position,0,1);
@@ -221,12 +232,17 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     if(levelEnabled || p.levelAmount>0.) {
         p.levelAmount+=std::clamp((levelEnabled?1.:0.)-p.levelAmount,-double(p.step),double(p.step));
         if(levelEnabled) {
+            p.lastBlend=p.blend;
             if(p.levelTick==0) {
                 const int type=p.active.type;
                 // Refer the wet measurement to its factory trim so manual Output remains audible.
+                const bool matched=p.requested.matchedLevel;
+                const auto& rotaryRef=matched?kFactoryRotary:kRotaryDefaults;
+                const auto& tubeRef=matched?kFactoryTube:kTubeDefaults;
+                const auto& customRef=matched?kFactoryCustom:kCustomDefaults;
                 const double deltaDb=type==6
-                    ? 24.*(p.requested.rotary[4]-kRotaryDefaults[4])
-                    : 36.*(selected[6]-(type==1?kTubeDefaults[6]:kCustomDefaults[static_cast<std::size_t>(type-2)][6]));
+                    ? 24.*(p.requested.rotary[4]-rotaryRef[4])
+                    : 36.*(selected[6]-(type==1?tubeRef[6]:customRef[static_cast<std::size_t>(type-2)][6]));
                 p.referenceTrim=std::pow(10.,-deltaDb/20.);
                 p.levelTick=p.levelInterval;
                 if(p.inputEnvelope>0.000316 && p.dryLevel>1.e-7 && p.mixedLevel>1.e-9)
@@ -238,9 +254,18 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 const double alpha=p.levelAlpha[static_cast<std::size_t>(p.active.type)];
                 const double refL=dry.left+(wet.left*p.referenceTrim-dry.left)*p.blend;
                 const double refR=dry.right+(wet.right*p.referenceTrim-dry.right)*p.blend;
-                p.dryLevel+=alpha*(.5*(dry.left*dry.left+dry.right*dry.right)-p.dryLevel);
-                p.mixedLevel+=alpha*(.5*(refL*refL+refR*refR)-p.mixedLevel);
-                p.levelGain+=p.gainAlpha*(p.targetGain-p.levelGain);
+                if(p.requested.matchedLevel) {
+                    const double d=.5*(p.weighted.energy(0,dry.left)+p.weighted.energy(1,dry.right));
+                    const double m=.5*(p.weighted.energy(2,refL)+p.weighted.energy(3,refR));
+                    p.dryLevel+=alpha*(d-p.dryLevel);
+                    p.mixedLevel+=alpha*(m-p.mixedLevel);
+                    p.levelGain+=(p.acquireLeft>0?p.acquireAlpha:p.gainAlpha)*(p.targetGain-p.levelGain);
+                    if(p.acquireLeft>0)--p.acquireLeft;
+                } else {
+                    p.dryLevel+=alpha*(.5*(dry.left*dry.left+dry.right*dry.right)-p.dryLevel);
+                    p.mixedLevel+=alpha*(.5*(refL*refL+refR*refR)-p.mixedLevel);
+                    p.levelGain+=p.gainAlpha*(p.targetGain-p.levelGain);
+                }
                 if (p.active.type == 4) {
                     // Do not carry quiet-note makeup into a newly opened filter.
                     p.ferroReferencePeak = std::max({std::abs(refL), std::abs(refR),
@@ -256,7 +281,13 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
         }
         const double levelGain = p.active.type == 4
             ? std::min(p.levelGain, p.ferroGainLimit) : p.levelGain;
-        const double correction=1.+p.levelAmount*(levelGain-1.);
+        // Follow the existing dry/wet ramp to exact unity on bypass. The
+        // reciprocal interpolation avoids boosting dry audio as wet fades.
+        double correction=1.+p.levelAmount*(levelGain-1.);
+        if(p.requested.matchedLevel && target==0.f && p.lastBlend>0.) {
+            const double fraction=std::min(1.,p.blend/p.lastBlend);
+            correction=1./(1.+fraction*(1./levelGain-1.));
+        }
         out.left*=correction;
         out.right*=correction;
         if(p.levelAmount==0.)

@@ -63,6 +63,7 @@ struct CharacterState {
     int position{1}; // 0 start; 1 end
     bool bypass{};
     bool autoLevel{};
+    bool matchedLevel{}; // DSP-33 session profile, independent of the on/off switch
     int plasmaMode{1}; // 0 Legacy, 1 Hybrid
     std::array<float,5> rotary{kRotaryDefaults};
     std::array<float, 7> tube{kTubeDefaults};
