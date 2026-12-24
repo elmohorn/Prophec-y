@@ -1,3 +1,5 @@
+#include "FactoryVoicing.h"
+#include "p6/ProgramLayout.h"
 #include "PresetBankCodec.h"
 #include "p6/SysexCodec.h"
 #include <iostream>
@@ -21,6 +23,27 @@ int main()
     WrapperState saved;
     CHECK(decodeState(musicalPresetBytes(trimmed),saved) && saved.presetAttenuation==20);
     CHECK(programs[0].state.presetAttenuation==0);
+    for (int id : {0,1,5}) {
+        auto p=programs[0].state.patch;
+        p.bank=0;
+        p.program=static_cast<std::uint8_t>(id);
+        p.name=id==0?"Tuba AB":id==1?"Jarre AB":"Ghost Raid AB";
+        const auto original=p.rawPayload;
+        voiceBundledPreset("sequential-factory",p);
+        CHECK(p.rawPayload==original);
+        auto otherName=p;
+        otherName.name="Custom";
+        voiceBundledPreset("sequential-omom",otherName);
+        CHECK(otherName.rawPayload==original);
+        voiceBundledPreset("sequential-omom",p);
+        auto expected=original;
+        if(id==1)expected[p6::findSerializedByNrpn(62)->sysexOffset]=112;
+        else {
+            expected[p6::findSerializedByNrpn(45)->sysexOffset]=id==0?30:82;
+            expected[p6::findSerializedByNrpn(47)->sysexOffset]=id==0?1:2;
+        }
+        CHECK(p.rawPayload==expected);
+    }
     auto globals=state;globals.extras={3,2,1,1,1,1,1,1};globals.masterOutputDb=-60;globals.midiInputChannel=7;
     globals.character.autoLevel=true;
     CHECK(musicalPresetBytes(globals)==baseline);

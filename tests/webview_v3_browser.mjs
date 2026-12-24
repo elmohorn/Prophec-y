@@ -268,6 +268,26 @@ try {
     assert.equal(await page.locator('.character-fx.tube canvas.character-visual').count(),0);
     assert.equal(await characterMeter.locator('i').evaluate(el=>el.style.transform),on?'scaleX(0.5)':'scaleX(0)');
   }
+  for(const [type,name] of [[1,'Tube'],[3,'Spring'],[4,'Ferro']]){
+    await selectFx(type);
+    const socket=page.locator('.character-fx.char-active .character-window');
+    assert.equal(await socket.evaluate(el=>getComputedStyle(el,'::before').maskComposite),'exclude');
+    for(const active of [false,true]){
+      await page.evaluate(async ([characterType,characterActive])=>{
+        for(let i=0;i<12;i++){
+          window.__nativeListeners.prophecyTelemetry({characterType,characterActive,characterInput:.125,
+            characterChange:.15,characterDevice:[0,0,.09,.06,.04,750,.17,0]});
+          await new Promise(resolve=>setTimeout(resolve,30));
+        }
+      },[type,active]);
+      if(type===3){
+        assert.equal(await socket.locator('canvas').count(),0);
+        assert.equal(await socket.evaluate(el=>getComputedStyle(el.firstElementChild).filter===
+          getComputedStyle(el.querySelector('.character-spring-coils')).filter),true);
+      }
+      if(process.env.CI)await socket.screenshot({path:'sockets/'+name+(active?'-on':'-off')+'.png'});
+    }
+  }
   await selectFx(2);
   await page.evaluate(() => window.__nativeListeners.prophecyTelemetry({
     characterType:2, characterActive:true, characterInput:.02, characterDevice:[.5]

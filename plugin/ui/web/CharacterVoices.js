@@ -295,15 +295,37 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
       .juce-hosted .character-fx .character-window > img:first-child,
       .juce-hosted .character-fx .character-window > .character-visual,
       .juce-hosted .character-fx .character-window > .character-spring-coils {scale:1.08}
-      .juce-hosted .character-fx[data-character-type="4"] .character-window > img,
-      .juce-hosted .character-fx[data-character-type="4"] .character-visual {
-        scale:1.42; transform-origin:50% 69%;
+      /* One capsule defines both the machined lip and its glass aperture.
+         Crop the photographed surrounds out of the clear opening. */
+      body.juce-hosted .character-fx:is(.tube,.spring,[data-character-type="4"]) .character-window {
+        border:0; isolation:isolate; box-sizing:border-box; border-radius:999px;
+        background:#101114; box-shadow:0 -1px 2px #000,0 1px 1px #ffffff45;
       }
-      .juce-hosted .character-fx[data-character-type="4"] .character-visual {
-        transform:scaleY(1.55);transform-origin:50% 77%;filter:brightness(1.4);
+      body.juce-hosted .character-fx:is(.tube,.spring,[data-character-type="4"]) .character-window::before {
+        content:""; position:absolute; inset:0; border-radius:inherit; z-index:5;
+        padding:5px; pointer-events:none;
+        background:conic-gradient(from -36deg,#64646a,#e1e3e3 12%,#77797d 18%,#35373c 24%,#f3f4f4 32%,#747678 38%,#202327 49%,#85878b 60%,#373a3d 69%,#b9bcc0 78%,#434549 86%,#d6d8db 95%,#64646a);
+        mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
+        mask-composite:exclude;
+        box-shadow:inset 0 0 0 1px #141416,inset 0 0 0 2px #ffffff40,inset 0 0 0 3px #0004;
       }
-      .juce-hosted .character-fx .character-spring-coils {
-        mask-image:linear-gradient(90deg,transparent 20%,black 42% 58%,transparent 80%);
+      body.juce-hosted .character-fx:is(.tube,.spring,[data-character-type="4"]) .character-window::after {
+        content:""; position:absolute; inset:4px; border-radius:inherit; z-index:4;
+        opacity:1; pointer-events:none; background:none;
+        box-shadow:inset 0 0 0 2px #101114,inset 0 3px 7px #000e,inset 0 -2px 2px #ffffff30;
+      }
+      body.juce-hosted .character-fx.tube .character-window > img:first-child {scale:1.23}
+      body.juce-hosted .character-fx.spring .character-window > img {
+        scale:1.42; transition:filter .22s ease;
+      }
+      body.juce-hosted .character-fx.spring .character-window.is-inactive > img {
+        filter:brightness(.54) saturate(.12);
+      }
+      body.juce-hosted .character-fx.spring .character-spring-coils {
+        clip-path:inset(28% 18% 26%); mask-image:linear-gradient(90deg,transparent 18%,black 38% 62%,transparent 82%);
+      }
+      body.juce-hosted .character-fx[data-character-type="4"] .character-window > :is(img,canvas) {
+        scale:1.34; transform-origin:50% 64%;
       }
       .juce-hosted .character-fx details summary:focus-visible,
       .juce-hosted .character-main-knob:focus-within {outline:1px solid #e7b487;outline-offset:2px}
@@ -349,7 +371,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
       const colors = ['255,132,38','133,179,255','226,175,91','151,215,232','255,167,61','228,182,118'];
       const centers = ['50% 66%','50% 49%','42% 56%','54% 73%','50% 53%','53% 48%'];
       light.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity 85ms linear;background:radial-gradient(ellipse at ' + centers[index] + ',rgba(' + colors[index] + ',.42),transparent 54%)';
-      if (device !== 'rotary') chamber.append(light);
+      if (!['rotary','spring','ferro'].includes(device)) chamber.append(light);
       if (device === 'tube') light.style.transitionDuration = '280ms';
       panels[index] = {card, light, coil:chamber.querySelector('.character-spring-coils')};
     }
@@ -370,7 +392,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
           const phase = performance.now() * .031;
           coil.style.transform = 'skewY(' + (.7 * excitation * Math.sin(phase)) + 'deg) scaleY('
             + (1 + .022 * excitation * Math.cos(phase)) + ')';
-          if (!active) card.querySelector('.character-window').style.setProperty('--spring-energy','0');
+
         }
         light.style.opacity = String(Math.min(0.84, Math.sqrt(Math.max(0,power)) * 1.5));
       });

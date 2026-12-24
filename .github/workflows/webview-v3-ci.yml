@@ -35,6 +35,12 @@ jobs:
       - name: Exercise HTML native bridge in Chromium
         shell: pwsh
         run: node tests/webview_v3_browser.mjs
+      - name: Archive Character socket regression views
+        uses: actions/upload-artifact@v6
+        with:
+          name: Character-sockets
+          path: sockets/*.png
+          retention-days: 7
       - name: Install Microsoft WebView2 SDK (JUCE 9 requirement)
         shell: pwsh
         run: |
