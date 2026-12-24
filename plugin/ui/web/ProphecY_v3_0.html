@@ -3176,49 +3176,84 @@ function drawOrganicRotary(signal){
     ctx.restore();
   }
 
-  // A staggered field of rounded peaks shares a single reservoir. Reflections
-  // follow the curved flanks, with the cooler window at the upper right.
+  // Orthographic view of one height field. Rasterize back to front, shading
+  // the surface normal against cool glass, an overhead strip and a warm edge.
   const ferroHeights = new Float32Array(27);
+  const liquidWidth=300, liquidDepth=104;
+  const surface=new Float32Array(liquidWidth*liquidDepth);
+  const reservoir=surface.map((_,index)=>{
+    const x=(index%liquidWidth-150)/144,z=(Math.floor(index/liquidWidth)-52)/50;
+    return 21*Math.sqrt(Math.max(0,1-x*x-z*z));
+  });
+  let liquidFrame;
   function drawFerrofluid(dt, now, signal, flux, response, mix) {
-    const ctx=fxCtx;
     const field=Math.min(1,Math.sqrt(signal)*(0.42+flux)*(.65+.35*mix));
     const ease=1-Math.exp(-dt/(.045+.18*response));
-    const metal=ctx.createLinearGradient(0,210,0,259);
-    for(const [at,color] of [[0,'#050609'],[.52,'#111419'],[.69,'#383e43'],[.74,'#090b0e'],[1,'#020304']])
-      metal.addColorStop(at,color);
-    ctx.fillStyle=metal;
-    ctx.beginPath();ctx.ellipse(240,235,139,20,0,0,Math.PI*2);ctx.fill();
+    liquidFrame??=fxCtx.createImageData(liquidWidth,190);
+    const pixels=liquidFrame.data;
+    pixels.fill(0);
+    surface.set(reservoir);
+    let moving=false, k=0;
     for(let row=0;row<3;row++){
-      const count=10-row, pitch=264/count, base=215+row*12;
-      for(let i=0;i<count;i++){
-        const k=row*10-(row===2?1:0)+i, u=(i+.5)/count;
-        const arch=Math.pow(Math.sin(Math.PI*u),.63);
+      const count=10-row;
+      for(let i=0;i<count;i++,k++){
+        const u=(i+.5)/count, arch=Math.pow(Math.sin(Math.PI*u),.62);
         const phase=now*.003+k*2.4;
-        const target=arch*field*(1+.14*Math.sin(phase)+.09*Math.cos(2.7*k));
+        const target=arch*field*(1+.13*Math.sin(phase)+.12*Math.cos(2.7*k));
         ferroHeights[k]+=(target-ferroHeights[k])*ease;
         const level=ferroHeights[k];
-        const h=5+arch*6+level*[98,80,48][row];
-        const x=108+264*u, w=pitch*.77, lean=Math.sin(phase*.7)*level*4;
-        ctx.save();ctx.translate(x,base);ctx.transform(w,0,-lean,h,0,0);
-        const skin=ctx.createLinearGradient(-1,0,1,0);
-        skin.addColorStop(0,'#0a0a0c');skin.addColorStop(.29,'#25201e');
-        skin.addColorStop(.49,'#030407');skin.addColorStop(.64,'#14191e');
-        skin.addColorStop(.83,'#060708');skin.addColorStop(1,'#09090a');
-        ctx.fillStyle=skin;
-        ctx.beginPath();ctx.moveTo(-1,0);
-        ctx.bezierCurveTo(-.29,-.06,-.21,-1,0,-1);
-        ctx.bezierCurveTo(.21,-1,.29,-.06,1,0);
-        ctx.bezierCurveTo(.72,.14,-.72,.14,-1,0);ctx.fill();
-        ctx.fillStyle='#b7d8ec88';ctx.beginPath();ctx.moveTo(-.04,-.96);
-        ctx.bezierCurveTo(.14,-1.01,.19,-.52,.58,-.19);
-        ctx.bezierCurveTo(.23,-.32,.11,-.9,-.04,-.96);ctx.fill();
-        ctx.fillStyle='#e4f6ff';ctx.beginPath();ctx.ellipse(.06,-.9,.065,.058,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#c8825266';ctx.beginPath();ctx.moveTo(-.13,-.75);
-        ctx.quadraticCurveTo(-.32,-.23,-.66,-.16);
-        ctx.quadraticCurveTo(-.37,-.32,-.13,-.75);ctx.fill();
-        ctx.restore();
+        if(level<.003)continue;
+        moving=true;
+        const h=level*(row===2?49:row===1?96:76);
+        const cx=150+(u-.5)*(row===1?265:227)+Math.sin(phase*.7)*level*3;
+        const cz=29+row*23+4*Math.sin(k*4.4);
+        const radius=22+3*Math.sin(k*5);
+        for(let z=Math.floor(cz-radius);z<=cz+radius;z++){
+          for(let x=Math.floor(cx-radius);x<=cx+radius;x++){
+            const j=z*liquidWidth+x;
+            if(!reservoir[j])continue;
+            const r=Math.sqrt((x-cx)**2+(z-cz)**2+4)/radius;
+            if(r<1)surface[j]+=h*(1-r)**2*(1+1.35*r)*Math.min(1,reservoir[j]*.12);
+          }
+        }
       }
     }
+    const sq=x=>x*x;
+    for(let z=1;z<liquidDepth-1;z++){
+      for(let x=1;x<liquidWidth-1;x++){
+        const j=z*liquidWidth+x;
+        if(!surface[j])continue;
+        const dx=(surface[j-1]-surface[j+1])*.5;
+        const dz=(surface[j-liquidWidth]-surface[j+liquidWidth])*.5;
+        const inv=1/Math.sqrt(1+dx*dx+dz*dz);
+        const nx=dx*inv, ny=inv, nz=dz*inv;
+        const facing=.31*ny+.95*nz;
+        if(facing<=0)continue;
+        const rx=2*facing*nx, ry=2*facing*ny-.31;
+        const edge=36*sq(sq(1-facing));
+        const strip=180/(1+sq((ry-.78)*21)+sq((rx-.14)*3));
+        const cold=215/(1+sq((rx-.72)*14)+sq((ry-.39)*4));
+        const amber=105/(1+sq((rx+.78)*12)+sq((ry-.33)*5));
+        const grey=3+edge+strip+12*sq(ry);
+        const from=Math.round(149+.31*z-surface[j]);
+        const end=surface[j+liquidWidth] ? Math.round(149+.31*(z+1)-surface[j+liquidWidth]) : from;
+        for(let y=Math.max(0,from);y<=end;y++){
+          const p=4*(y*liquidWidth+x);
+          pixels[p]=grey+.74*cold+amber;
+          pixels[p+1]=grey+.92*cold+.59*amber;
+          pixels[p+2]=grey*1.05+cold+.32*amber;
+          pixels[p+3]=255;
+        }
+      }
+    }
+    fxCtx.putImageData(liquidFrame,90,72);
+    // Close the underside at the silhouette where the grid turns away.
+    fxCtx.save();
+    fxCtx.globalCompositeOperation='destination-over';
+    fxCtx.fillStyle='#050609';
+    fxCtx.beginPath();fxCtx.ellipse(240,237,141,17,0,0,Math.PI*2);fxCtx.fill();
+    fxCtx.restore();
+    return !moving;
   }
 
   const springWindow=document.querySelector('.character-fx.spring .character-window');
@@ -3293,13 +3328,17 @@ function drawOrganicRotary(signal){
       if(!canvas.dataset.hasRotor)canvas.dataset.hasRotor='1';
       return;
     }
+    if(type===4){
+      if(!active)ferroHeights.fill(0);
+      if(canvas._resting && (!active || !values[6]))return;
+    }
     fxCtx.clearRect(0,0,480,311);
     canvas.style.mixBlendMode=type===4?'normal':'screen';
-    if(type===4 && !active)ferroHeights.fill(0);
+
     if(!active && type!==4)return;
     const param=id=>Number(genericControls.get(id)?.value||0)/1000;
     if(type===2)drawPlasmaArcs(conduction);
-    else if(type===4)drawFerrofluid(dt,now,active && Math.max(0,Math.min(1,Number(values[6]||0)*4)),param('character_ferro_sensitivity'),param('character_ferro_response'),param('character_ferro_mix'));
+    else if(type===4)canvas._resting=drawFerrofluid(dt,now,active && Math.max(0,Math.min(1,Number(values[6]||0)*4)),param('character_ferro_sensitivity'),param('character_ferro_response'),param('character_ferro_mix'));
 
   }
   backend.addEventListener('prophecyTelemetry',data=>{
