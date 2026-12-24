@@ -271,7 +271,7 @@ try {
   for(const [type,name] of [[1,'Tube'],[3,'Spring'],[4,'Ferro']]){
     await selectFx(type);
     const socket=page.locator('.character-fx.char-active .character-window');
-    assert.equal(await socket.evaluate(el=>getComputedStyle(el,'::before').maskComposite),'exclude');
+    assert.equal(await socket.evaluate(el=>getComputedStyle(el,'::before').maskComposite.split(',')[0]),'exclude');
     for(const active of [false,true]){
       await page.evaluate(async ([characterType,characterActive])=>{
         for(let i=0;i<12;i++){

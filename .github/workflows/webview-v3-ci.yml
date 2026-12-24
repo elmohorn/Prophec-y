@@ -36,6 +36,7 @@ jobs:
         shell: pwsh
         run: node tests/webview_v3_browser.mjs
       - name: Archive Character socket regression views
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: Character-sockets
