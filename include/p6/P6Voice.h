@@ -172,6 +172,9 @@ public:
     void setAnalogOffsets(AnalogOffsets value) noexcept { analog_ = value; }
     VoiceSample process(double lfoSignal = 0.0, double pressure01 = 0.0);
 
+    bool hasOutputTail() const noexcept {
+        return retriggerPhase_ < 1.0 || decimatorNonZeroSamples_ != 0;
+    }
     bool active() const noexcept { return active_; }
     // Diagnostic/calibration accessor: current per-voice pitch after glide,
     // before oscillator coarse/fine/slop/modulation.
@@ -238,6 +241,7 @@ private:
     double ampVelocityCurrent_{1.0};
     int midiNote_{69};
     bool active_{};
+    double openingPhase_{1.0};
     double previousDry_{};
     double retriggerOrigin_{};
     double retriggerPhase_{1.0};

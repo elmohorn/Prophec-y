@@ -167,6 +167,7 @@ jobs:
           path: |
             editor-load.csv
             dsp25-windows.csv
+            dsp25-windows.csv.parity.csv
             dsp26-summary.csv
             dsp26/*.csv
             dsp27-summary.csv

@@ -588,17 +588,21 @@ void P6Engine::updatePanGains() noexcept
     // A one-voice stack always occupies slot zero. Keep its source centered
     // while leaving the spatial layout of release tails and FX intact.
     const bool center = unison_ && unisonVoiceCount_ == 1 && !chordMode_;
-    const double target = center ? 0.0 : panPosition(0, panSpread_);
-    if (!rendered_ || !voices_[0].voice.active()) {
-        firstPanRemaining_ = 0;
-    } else if (center != firstCentered_ && target != firstPan_) {
-        firstPanRemaining_ = static_cast<int>(std::lround(sampleRate_ * 0.005));
-    }
-    firstCentered_ = center;
-    firstPanTarget_ = target;
-    if (!firstPanRemaining_) firstPan_ = target;
+    panMoving_ = false;
     for (std::size_t i = 0; i < kVoiceCount; ++i) {
-        const double pan = i == 0 ? firstPan_ : panPosition(i, panSpread_);
+        const double target = i == 0 && center ? 0.0 : panPosition(i, panSpread_);
+        const auto& voice = voices_[i].voice;
+        // Repeated host refreshes must not extend a ramp. Newly prepared
+        // or silent slots can take the requested position immediately.
+        if (!rendered_ || (!voice.active() && !voice.hasOutputTail())) {
+            panRemaining_[i] = 0;
+        } else if (target != panTarget_[i]) {
+            panRemaining_[i] = std::max(1, static_cast<int>(std::lround(sampleRate_ * .005)));
+        }
+        panTarget_[i] = target;
+        if (panRemaining_[i] == 0) panCurrent_[i] = target;
+        else panMoving_ = true;
+        const double pan = panCurrent_[i];
         const double angle = (pan + 1.0) * (pi * 0.25);
         panGainLeft_[i] = std::cos(angle);
         panGainRight_[i] = std::sin(angle);
@@ -645,16 +649,21 @@ StereoSample P6Engine::process()
 {
     StereoSample out;
 
-    // The wheel adds modulation on top of Initial Amount, but its useful travel
-    // is the remaining range so full wheel always reaches 100%.
-    if (firstPanRemaining_ > 0) {
-        firstPan_ += (firstPanTarget_ - firstPan_) / firstPanRemaining_;
-        if (--firstPanRemaining_ == 0) firstPan_ = firstPanTarget_;
+    if (panMoving_) {
+        panMoving_ = false;
         constexpr double quarterPi = 0.78539816339744830962;
-        const double angle = (firstPan_ + 1.0) * quarterPi;
-        panGainLeft_[0] = std::cos(angle);
-        panGainRight_[0] = std::sin(angle);
+        for (std::size_t i = 0; i < kVoiceCount; ++i) {
+            auto& remaining = panRemaining_[i];
+            if (remaining == 0) continue;
+            panCurrent_[i] += (panTarget_[i] - panCurrent_[i]) / remaining;
+            if (--remaining == 0) panCurrent_[i] = panTarget_[i];
+            else panMoving_ = true;
+            const double angle = (panCurrent_[i] + 1.0) * quarterPi;
+            panGainLeft_[i] = std::cos(angle);
+            panGainRight_[i] = std::sin(angle);
+        }
     }
+    // Wheel travel covers the remaining range above Initial Amount.
     const double lfoSignal = lfo_.process() * effectiveLfoDepth();
 
     if (behavior_.active()) {

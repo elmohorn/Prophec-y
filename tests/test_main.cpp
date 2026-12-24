@@ -2994,8 +2994,56 @@ static void testModulatedVcaEnd()
     }
 }
 
+static void testModulatedOpeningAndPan()
+{
+    for (int rate : {44100, 48000, 96000}) for (int os : {1, 2, 4, 8}) {
+        for (bool pressure : {true, false}) {
+            VoiceParams p;
+            p.ampEnvAmount = 0.;
+            p.lfo.amp = !pressure;
+            p.aftertouch.amp = pressure;
+            p.aftertouch.amount = 1.;
+            P6Voice voice;
+            voice.prepare(rate, 123, os);
+            voice.setParams(p);
+            for (int i=0; i<1733; ++i) voice.process(.75, .75);
+            voice.noteOn(48);
+            const auto first = voice.process(.75, .75).dry;
+            // At higher rates the first output includes later internal steps via the FIR.
+            assert(os == 1 ? first == 0. : std::abs(first) < 1.e-4);
+            double peak=0.;
+            for (int i=0; i<256; ++i)
+                peak=std::max(peak,std::abs(voice.process(.75,.75).dry));
+            assert(peak > .001);
+        }
+        for (int count : {1, 6}) {
+            P6Engine a,b;
+            for (auto* engine : {&a,&b}) {
+                engine->prepare(rate,os);
+                VoiceParams p;
+                p.ampSustain=1.;
+                p.ampAttack=.001;
+                engine->setVoiceParams(p);
+                for (int j=0;j<count;++j) engine->noteOn(48+3*j,1.);
+            }
+            for (int i=0;i<rate/10;++i) { a.process(); b.process(); }
+            a.setPanSpread(1.);
+            double peak=0.;
+            for (int i=0;i<rate/40;++i) {
+                if (i%16==0) a.setPanSpread(1.);
+                const auto x=a.process(), y=b.process();
+                const double delta=std::max(std::abs(x.left-y.left),std::abs(x.right-y.right));
+                if (i==0) assert(delta<.02);
+                if (i>rate/100) peak=std::max(peak,delta);
+            }
+            assert(peak>.1);
+        }
+    }
+}
+
 int main()
 {
+    testModulatedOpeningAndPan();
     testModulatedVcaEnd();
     {
         for(int i=0;i<=5000;++i) {

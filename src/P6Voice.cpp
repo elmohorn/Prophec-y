@@ -112,6 +112,8 @@ void P6Voice::noteOn(int midiNote, double velocity01,
     // envelope needs a continuous VCA gain when its voice is reassigned.
     if (ampEnv_.value() == 0.0)
         ampVelocityCurrent_ = velocity_;
+    if (!ringing)
+        openingPhase_ = (params_.lfo.amp || params_.aftertouch.amp) ? 0.0 : 1.0;
     active_ = true;
 }
 
@@ -129,6 +131,7 @@ void P6Voice::silence()
     // does not acquire an artificial phase reset that the analog VCOs lack.
     ampEnv_.reset(0.0);
     filterEnv_.reset(0.0);
+    openingPhase_ = 1.0;
     previousDry_ = 0.0;
     retriggerPhase_ = 1.0;
     active_ = false;
@@ -136,6 +139,7 @@ void P6Voice::silence()
 
 void P6Voice::reset()
 {
+    openingPhase_ = 1.0;
     previousDry_ = 0.0;
     retriggerPhase_ = 1.0;
     osc1_.reset(initialPhase1_);
@@ -521,11 +525,21 @@ void P6Voice::processInternal(double lfoSignal, double pressure, double hpOct, d
         ampVelocityCurrent_ = smooth(ampVelocityCurrent_, velocity_);
     const double velocityGain = params_.ampVelocity ? ampVelocityCurrent_ : 1.0;
     double vca = out.ampEnvelope * params_.ampEnvAmount * velocityGain;
+    const double envelopeGain = vca;
     if (params_.lfo.amp)
         vca += lfoSignal;
     if (params_.aftertouch.amp)
         vca += pressure;
     vca = std::clamp(vca, 0.0, 1.0);
+    // The free-running filter may be far from zero on a fresh gate.
+    // Ease only gain added above the envelope, preserving its attack and
+    // negative modulation. A ringing voice already has a continuous VCA.
+    if (openingPhase_ < 1.0) {
+        const double t = openingPhase_;
+        if (vca > envelopeGain)
+            vca = std::lerp(envelopeGain, vca, t*t*(3.0 - 2.0*t));
+        openingPhase_ += retriggerStep_;
+    }
     out.dry = active_ ? out.lowPass * vca * params_.voiceGain : 0.0;
 
     // Bridge hard restarts and nonzero modulation tails before decimation. Keep both
