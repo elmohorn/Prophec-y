@@ -14,3 +14,5 @@ Ejecutar p6_character_match_tests con argumento 0 (apagado), 1 (anterior) o 2 (n
 | Último segundo | 12/72 | 35/72 | 72/72 |
 
 La mayor desviación estable fue 0,30 dB. El ataque varió entre −2,08 y +2,24 dB. Los resultados no garantizan igualdad en transitorios, colas, otras mezclas o al automatizar. Output y Master siguen permitiendo sobrecarga.
+
+Prueba adicional a 220 Hz con Mix al 25, 50, 75 y 100 %. Las 24 combinaciones quedaron a menos de 0,15 dB en el último segundo. En Spring se limita la ganancia inicial durante 50 ms en función de la mezcla para evitar amplificar el intervalo previo a los primeros retornos. Con Mix al 100 % el desvío de los primeros 200 ms bajó de +4,08 a +2,04 dB.

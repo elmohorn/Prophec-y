@@ -19,6 +19,26 @@ struct K {
 };
 
 int main(int argc,char** argv) {
+    if(argc==1) {
+        CharacterFx spring;
+        spring.prepare(48000);
+        CharacterState s;
+        applyFactoryCharacterVoicings(s);
+        s.type=3;
+        s.autoLevel=s.matchedLevel=true;
+        s.custom[1][5]=1.f;
+        spring.setState(s);
+        double energy=0,reference=0;
+        for(int n=0;n<9600;++n) {
+            const double phase=n*220.*6.2831853/48000;
+            const double x=.5*(.8*std::sin(phase)+.2*std::sin(3*phase));
+            spring.advanceRoute();
+            const auto y=spring.process({x,x});
+            reference+=x*x;
+            energy+=.5*(y.left*y.left+y.right*y.right);
+        }
+        if(!std::isfinite(energy) || energy>2*reference || energy<=0)return 3;
+    }
     const int mode=argc>1?argv[1][0]-'0':2; // 0 off, 1 legacy, 2 matched
     for(int type=1;type<=6;++type) for(double amp:{.05,.25,1.,3.}) for(double hz:{110.,440.,1760.}) {
         if(argc==1 && (amp!=1. || hz!=440.))continue;

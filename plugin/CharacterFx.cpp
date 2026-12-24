@@ -247,6 +247,10 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 p.levelTick=p.levelInterval;
                 if(p.inputEnvelope>0.000316 && p.dryLevel>1.e-7 && p.mixedLevel>1.e-9)
                     p.targetGain=std::sqrt(std::clamp(p.dryLevel/p.mixedLevel,.0630957,15.8489));
+                // Before the spring taps arrive a mostly wet insert looks silent.
+                // Avoid boosting that gap and overshooting the first reflection.
+                if (p.requested.matchedLevel && type==3 && p.acquireLeft>p.acquireSamples-5*p.levelInterval)
+                    p.targetGain=std::min(1.+std::clamp(2.-2.*p.blend,0.,1.),p.targetGain);
             }
             --p.levelTick;
             p.inputEnvelope=std::max({std::abs(dry.left),std::abs(dry.right),p.inputEnvelope*p.envelopeDecay});
