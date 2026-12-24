@@ -120,6 +120,8 @@ jobs:
         run: |
           $bundles = @(Get-ChildItem tested -Directory -Recurse -Filter 'P6 Core.vst3')
           if ($bundles.Count -ne 1) { throw "Expected a single tested bundle" }
+          & "$PWD/host/Release/p6_vst3_load.exe" --pitch $bundles[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$PWD/host/Release/p6_vst3_load.exe" --dsp25 $bundles[0].FullName dsp25-windows.csv
           exit $LASTEXITCODE
       - name: Compare closed and visible WebView2 with six Character inserts

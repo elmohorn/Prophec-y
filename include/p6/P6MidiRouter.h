@@ -36,9 +36,16 @@ struct MidiMonitorEvent {
 // non-realtime because SysexCodec allocates strings/vectors.
 class P6MidiRouter {
 public:
-    void reset() noexcept
+    void resetNrpn() noexcept
     {
         for (auto& decoder : nrpn_) decoder.reset();
+    }
+
+    void reset() noexcept
+    {
+        resetNrpn();
+        for(auto& value:bendTrace_)value.store(0,std::memory_order_relaxed);
+        traceIndex_.store(0,std::memory_order_release);
         pitchBendRaw14_.store(8192, std::memory_order_relaxed);
         pitchBendRevision_.fetch_add(1, std::memory_order_relaxed);
     }
@@ -56,6 +63,19 @@ public:
                             P6PatchState& patch,
                             P6PerformanceScheduler& scheduler,
                             const MapperCalibration& calibration = {});
+
+    // Newest first. Pack channel and value together, so even a concurrent
+    // update cannot attribute one controller's value to another channel.
+    struct BendPoint { int channel{},raw{}; bool controllerReset{}; };
+    std::array<BendPoint,8> bendTrace() const noexcept {
+        std::array<BendPoint,8> result{};
+        const auto next=traceIndex_.load(std::memory_order_acquire);
+        for(unsigned i=0;i<result.size();++i){
+            const auto v=bendTrace_[(next-1-i)%result.size()].load(std::memory_order_relaxed);
+            result[i]={int((v>>16)&31),int(v&16383),bool(v&0x4000)};
+        }
+        return result;
+    }
 
     // UI/debug telemetry only. The audio path still consumes the decoded bend
     // directly in the scheduler/engine; these atomics simply let the editor
@@ -82,6 +102,13 @@ private:
     int inputChannel_{};
     std::array<std::atomic<std::uint32_t>,4> monitorEvents_{};
     std::atomic<unsigned> monitorRevision_{};
+    std::array<std::atomic<unsigned>,8> bendTrace_{};
+    std::atomic<unsigned> traceIndex_{};
+    void recordBend(unsigned channel,unsigned raw,bool reset) noexcept {
+        const auto i=traceIndex_.load(std::memory_order_relaxed);
+        bendTrace_[i%bendTrace_.size()].store((channel<<16)|raw|(reset?0x4000u:0u),std::memory_order_relaxed);
+        traceIndex_.store(i+1,std::memory_order_release);
+    }
     std::atomic<int> pitchBendRaw14_{8192};
     std::atomic<unsigned> pitchBendRevision_{};
 };

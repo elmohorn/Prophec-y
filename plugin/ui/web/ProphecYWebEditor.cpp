@@ -357,6 +357,19 @@ void ProphecYWebEditor::timerCallback()
         if (event.filtered) line += " · filtered";
         midiActivity.add(line);
     }
+    const auto bends=processor_.bendTrace();
+    if (bends.front().channel!=0) {
+        midiActivity.add("BEND  " + juce::String(processor_.appliedBend(),3)
+            + " st   /   ±" + juce::String(processor_.bendRange(),0) + " st");
+        midiActivity.add("Recent bend · oldest first");
+        for(auto it=bends.rbegin();it!=bends.rend();++it) {
+            if(!it->channel)continue;
+            auto line=juce::String("Ch ")+juce::String(it->channel)+"   "+juce::String(it->raw);
+            if(it->controllerReset)line+="   CC 121 reset";
+            else line+="   L "+juce::String(it->raw&127)+"   H "+juce::String(it->raw>>7);
+            midiActivity.add(line);
+        }
+    }
     meter->setProperty("midiActivity",midiActivity.joinIntoString("\n"));
     meter->setProperty("playStep",processor_.arpPlaybackStep());
     meter->setProperty("sequenceStep",processor_.sequencePlaybackStep());

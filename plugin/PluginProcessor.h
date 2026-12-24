@@ -106,6 +106,9 @@ public:
     void setSequenceTrackMask(unsigned mask) noexcept { sequenceMask_.store(mask & 63u, std::memory_order_relaxed); }
     bool editSequenceCell(int track,int step,int note,int velocity);
     std::array<p6::MidiMonitorEvent,2> recentMidiEvents() const noexcept { return midiRouter_.recentMidiEvents(); }
+    auto bendTrace() const noexcept { return midiRouter_.bendTrace(); }
+    float appliedBend() const noexcept { return appliedBend_.load(std::memory_order_relaxed); }
+    float bendRange() const noexcept { return bendRange_.load(std::memory_order_relaxed); }
     int midiPitchBendRaw14() const noexcept { return midiRouter_.pitchBendRaw14(); }
     unsigned midiPitchBendRevision() const noexcept { return midiRouter_.pitchBendRevision(); }
 
@@ -222,6 +225,7 @@ private:
 
     // Cached wrapper-only controls. Hardware-program bytes remain canonical in
     // patch_; these values intentionally live outside the SysEx payload.
+    std::atomic<float> appliedBend_{},bendRange_{};
     std::atomic<int> activeOversampling_{0};
     ClockSource clockSource_{ClockSource::Host};
     bool midiStartStop_{true};

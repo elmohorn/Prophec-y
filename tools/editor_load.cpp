@@ -67,6 +67,7 @@ struct Render {
 };
 #else
 #include "vst3_render.h"
+#include "pitch_vst3.h"
 #include "dsp25_vst3.h"
 #include "dsp26_vst3.h"
 #endif
@@ -128,6 +129,7 @@ struct Measurement {
 
 int main(int argc,char** argv) try {
 #ifdef P6_LOAD_VST3
+    if(argc==3 && std::string(argv[1])=="--pitch") return pitchSweep(argv[2]);
     if(argc==4 && std::string(argv[1])=="--dsp25") return dsp25::windowsRun(argv[2],argv[3]);
 #endif
     if(argc!=6 && argc!=7) return 2;

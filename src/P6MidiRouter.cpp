@@ -208,6 +208,7 @@ MidiRouteResult P6MidiRouter::process(std::span<const std::uint8_t> message,
         }
         else if (d1 == 121) {
             scheduler.resetMidiControllers();
+            recordBend(channel,8192,true);
             pitchBendRaw14_.store(8192, std::memory_order_relaxed);
             pitchBendRevision_.fetch_add(1, std::memory_order_relaxed);
         }
@@ -233,6 +234,7 @@ MidiRouteResult P6MidiRouter::process(std::span<const std::uint8_t> message,
         pitchBendRaw14_.store(raw14, std::memory_order_relaxed);
         pitchBendRevision_.fetch_add(1, std::memory_order_relaxed);
         scheduler.setPitchBend(bipolar);
+        recordBend(channel,raw14,false);
         out.consumed = true;
         return out;
     }

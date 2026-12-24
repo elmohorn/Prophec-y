@@ -736,7 +736,8 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             const bool fullLoad=fullPatchLoadPending_.exchange(false,std::memory_order_acq_rel);
             const bool hardwareChanged=applyHostParameterChangesToPatch(patch_,true,&audioPatch_);
             if(fullLoad) {
-                copyPatchIntoRealtimeStorage(audioPatch_,patch_);midiRouter_.reset();
+                // A patch changes the range, but the engine retains the physical bend.
+                copyPatchIntoRealtimeStorage(audioPatch_,patch_);midiRouter_.resetNrpn();
                 scheduler_.loadPatch(audioPatch_,audioCalibration_);
             } else if(hardwareChanged) scheduler_.updatePatch(audioPatch_,audioCalibration_);
             if (!fullLoad && sequenceEditPending_.exchange(false,std::memory_order_acq_rel)) {
@@ -804,6 +805,8 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
         left[sample]=final[0];right[sample]=final[1];
 
     }
+    appliedBend_.store(static_cast<float>(engine_.pitchBendSemitones()),std::memory_order_relaxed);
+    bendRange_.store(static_cast<float>(engine_.pitchBendRangeSemitones()),std::memory_order_relaxed);
     const auto readings=output_.readings();
     arpPlaybackStep_.store(scheduler_.arpCharacterStep(),std::memory_order_relaxed);
     const auto len=scheduler_.sequenceLength();
