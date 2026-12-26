@@ -51,7 +51,9 @@ public:
         return false;
     }
     bool pageAboutToLoad(const juce::String& url) override {
-        return url=="about:blank" || url.startsWith(getResourceProviderRoot());
+        const auto root=getResourceProviderRoot();
+        return url=="about:blank" || url.startsWith(root)
+            || (root.endsWithChar('/') && url==root.dropLastCharacters(1));
     }
 };
 

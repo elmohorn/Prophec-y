@@ -105,6 +105,7 @@ async function runCase(type,playing,open,attempt){
     if(open){
       page=bundle ? await attach(port,child) : await standalone(type);
       page.on('pageerror',e=>errors.push(String(e)));
+      page.on('framenavigated',frame=>console.error('Editor navigation',frame.url().slice(0,100)));
       await page.locator('#fx').evaluate(el=>el.click());
       const picker='.character-device-picker [data-character-type="'+type+'"]';
       if(!bundle) await page.locator(picker).click();
@@ -233,4 +234,17 @@ try{
   }
   assert.deepEqual(mismatch,[],'Editor comparison differs: '+JSON.stringify(mismatch));
   }
-}finally{rmSync(temp,{recursive:true,force:true,maxRetries:3});}
+} catch (error) {
+  console.error('Editor measurement failed', error);
+  throw error;
+} finally {
+  // WebView2 may still be flushing its profile after the host exits.
+  // Retry from the root so newly created files are enumerated again.
+  for(let retry=0; ;++retry){
+    try { rmSync(temp,{recursive:true,force:true}); break; }
+    catch(error){
+      if(retry>=20 || !['ENOTEMPTY','EPERM','EBUSY','EACCES'].includes(error.code)) throw error;
+      await pause(500);
+    }
+  }
+}
