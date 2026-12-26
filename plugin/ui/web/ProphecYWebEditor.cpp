@@ -1,6 +1,7 @@
 #include "ProphecYWebEditor.h"
 #include "WebParameters.h"
 #include "../../PluginProcessor.h"
+#include "../../PluginEditor.h"
 #include "BinaryData.h"
 #include "../../CharacterFx.h"
 #include "../../PresetLibrary.h"
@@ -18,11 +19,46 @@ juce::String property(const juce::var& object,const char* name){
     if(auto* o=object.getDynamicObject())return o->getProperty(name).toString();
     return {};
 }
+#if JUCE_WINDOWS
+// Avoid the default profile beside the DAW executable. Hosts with different
+// WebView2 settings must not contend for the same browser process.
+juce::File profileForAttempt(int attempt)
+{
+    const auto root=juce::SystemStats::getEnvironmentVariable(
+        attempt==0 ? "LOCALAPPDATA" : "TEMP", {});
+    if(!juce::File::isAbsolutePath(root))return {};
+    const auto host=juce::File::getSpecialLocation(juce::File::currentExecutableFile)
+                         .getFullPathName().toLowerCase();
+    const auto folder=juce::File(root).getChildFile("Prophec-Y/WebView2")
+                        .getChildFile(juce::String::toHexString(host.hashCode64()));
+    if(folder.createDirectory().failed())return {};
+    // Test real write access even if the directory already exists.
+    const auto probe=folder.getChildFile(juce::Uuid().toString()+".tmp");
+    if(probe.create().failed() || !probe.deleteFile())return {};
+    return folder;
+}
+#endif
 } // namespace
+
+class ProphecYWebEditor::PanelBrowser final : public juce::WebBrowserComponent
+{
+public:
+    explicit PanelBrowser(const Options& options):WebBrowserComponent(options) {}
+    bool failed{};
+    bool pageLoadHadNetworkError(const juce::String&) override {
+        // Recreate outside the platform callback, on the next UI timer tick.
+        failed=true;
+        return false;
+    }
+    bool pageAboutToLoad(const juce::String& url) override {
+        return url=="about:blank" || url.startsWith(getResourceProviderRoot());
+    }
+};
 
 juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
 {
     auto options=juce::WebBrowserComponent::Options{}
+        .withKeepPageLoadedWhenBrowserIsHidden()
         .withNativeIntegrationEnabled()
         .withUserScript(juce::String::fromUTF8(BinaryData::CharacterVoices_js,
                                               BinaryData::CharacterVoices_jsSize))
@@ -41,7 +77,7 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
             if(result.failed()){
                 auto* error=new juce::DynamicObject;
                 error->setProperty("message",result.getErrorMessage());
-                browser_.emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));
+                browser_->emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));
             }
         })
         .withEventListener("prophecyPresetLoad",[this](juce::var v){handlePresetLoad(v);})
@@ -66,7 +102,7 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
         })
         .withEventListener("prophecySequenceEdit",[this](juce::var v){handleSequenceEdit(v);})
         .withEventListener("prophecySequenceRequest",[this](juce::var){emitSequenceState();})
-        .withEventListener("prophecyReady",[this](juce::var){ready_=true;forceFullState_=true;});
+        .withEventListener("prophecyReady",[this](juce::var){ready_=true;forceFullState_=true;repaint();});
 #if JUCE_WINDOWS
     options=options.withBackend(juce::WebBrowserComponent::Options::Backend::webview2);
 #endif
@@ -83,27 +119,88 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
 }
 
 ProphecYWebEditor::ProphecYWebEditor(P6AudioProcessor& p)
-    :juce::AudioProcessorEditor(p),processor_(p),browser_(makeOptions())
+    :juce::AudioProcessorEditor(p),processor_(p)
 {
     presetLibrary_=std::make_unique<p6plugin::PresetLibrary>(
         p6plugin::PresetLibrary::defaultRoot(),P6AudioProcessor::factoryInitPreset());
     (void)presetLibrary_->scan();
-    addAndMakeVisible(browser_);
     setSize(1670,865);
-    browser_.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
     bindParameters();
-    startTimerHz(20);
+    openPanel();
+}
+
+void ProphecYWebEditor::openPanel()
+{
+    while(attempts_<2) {
+        ++attempts_;
+        auto options=makeOptions();
+#if JUCE_WINDOWS
+        const auto folder=profileForAttempt(attempts_-1);
+        if(folder==juce::File{})continue;
+        options=options.withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}
+            .withUserDataFolder(folder)
+            .withBackgroundColour(juce::Colour{0xff17191c})
+            .withBuiltInErrorPageDisabled());
+        if(!juce::WebBrowserComponent::areOptionsSupported(options))continue;
+#endif
+        visibleTicks_=0;
+        browser_=std::make_unique<PanelBrowser>(options);
+        browser_->setBounds(getLocalBounds());
+        addAndMakeVisible(*browser_);
+        browser_->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
+        startTimerHz(20);
+        return;
+    }
+    openNativeEditor();
+}
+
+void ProphecYWebEditor::closePanel()
+{
+    stopTimer();
+    presetManager_.reset();
+    browser_.reset();
+    processor_.setSequenceTrackMask(63u);
+    for(const auto& id:gestures_)
+        if(auto* p=processor_.parameters().getParameter(id))p->endChangeGesture();
+    gestures_.clear();
+    drawer_=Drawer::closed;
+    ready_=false;
+    lastSequenceRevision_=0;
+    lastPresetId_.clear();
+}
+
+void ProphecYWebEditor::openNativeEditor()
+{
+    presetLibrary_.reset();
+    native_=std::make_unique<P6PluginEditor>(processor_);
+    native_->setComponentID("prophecy-native-fallback");
+    addAndMakeVisible(*native_);
+    setSize(native_->getWidth(),native_->getHeight());
+    resized();
 }
 
 ProphecYWebEditor::~ProphecYWebEditor()
 {
-    stopTimer();
-    processor_.setSequenceTrackMask(63u);
-    for(const auto& id:gestures_)
-        if(auto* p=processor_.parameters().getParameter(id))p->endChangeGesture();
+    closePanel();
 }
 
-void ProphecYWebEditor::resized(){browser_.setBounds(getLocalBounds());if(presetManager_)presetManager_->setBounds(getLocalBounds().reduced(24));}
+void ProphecYWebEditor::paint(juce::Graphics& g)
+{
+    g.fillAll(juce::Colour{0xff17191c});
+}
+
+void ProphecYWebEditor::childBoundsChanged(juce::Component* child)
+{
+    if(child==native_.get() && child!=nullptr)
+        setSize(child->getWidth(),child->getHeight());
+}
+
+void ProphecYWebEditor::resized()
+{
+    if(browser_)browser_->setBounds(getLocalBounds());
+    if(native_)native_->setBounds(getLocalBounds());
+    if(presetManager_)presetManager_->setBounds(getLocalBounds().reduced(24));
+}
 
 void ProphecYWebEditor::openPresetManager()
 {
@@ -193,7 +290,7 @@ void ProphecYWebEditor::emitPresetCatalog()
         item->setProperty("favorite",entry.favorite);
         list.add(juce::var(item));
     }
-    browser_.emitEventIfBrowserIsVisible("prophecyPresetCatalog",juce::var(list));
+    browser_->emitEventIfBrowserIsVisible("prophecyPresetCatalog",juce::var(list));
 }
 
 void ProphecYWebEditor::handlePresetLoad(const juce::var& payload)
@@ -206,20 +303,20 @@ void ProphecYWebEditor::loadPresetSafely(const juce::String& id)
 {
     const juce::Component::SafePointer<ProphecYWebEditor> safe(this);
     auto load=[safe,id]{
-        if(!safe||!safe->presetLibrary_)return;
+        if(!safe||!safe->browser_||!safe->presetLibrary_)return;
         if(const auto* preset=safe->presetLibrary_->find(id)){
             safe->processor_.loadMusicalPreset(preset->state,preset->id,preset->name);
             safe->forceFullState_=true;safe->lastPresetId_.clear();return;
         }
         auto* error=new juce::DynamicObject;error->setProperty("message","Preset not found; refresh the library");
-        safe->browser_.emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));
+        safe->browser_->emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));
     };
     if(!processor_.presetDirty()){load();return;}
     juce::AlertWindow::showAsync(juce::MessageBoxOptions{}.withIconType(juce::MessageBoxIconType::WarningIcon)
         .withTitle("Unsaved preset edits").withMessage("Cancel to save your changes, or discard them and load the selected preset.")
         .withButton("Discard and load").withButton("Cancel"),[safe,load=std::move(load)](int result){
-            if(!safe)return;
-            if(result==1)load();else {auto* error=new juce::DynamicObject;error->setProperty("message","Preset load cancelled; edits retained");safe->browser_.emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));}
+            if(!safe||!safe->browser_)return;
+            if(result==1)load();else {auto* error=new juce::DynamicObject;error->setProperty("message","Preset load cancelled; edits retained");safe->browser_->emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));}
         });
 }
 
@@ -235,7 +332,7 @@ void ProphecYWebEditor::handlePresetFavorite(const juce::var& payload)
     else{
         auto* error=new juce::DynamicObject;
         error->setProperty("message",result.getErrorMessage());
-        browser_.emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));
+        browser_->emitEventIfBrowserIsVisible("prophecyPresetError",juce::var(error));
         emitPresetCatalog();
     }
 }
@@ -269,7 +366,7 @@ void ProphecYWebEditor::emitSequenceState()
     }
     auto* state=new juce::DynamicObject;
     state->setProperty("tracks",juce::var(tracks));
-    browser_.emitEventIfBrowserIsVisible("prophecySequenceState",juce::var(state));
+    browser_->emitEventIfBrowserIsVisible("prophecySequenceState",juce::var(state));
     lastSequenceRevision_=processor_.sequenceRevision();
 }
 
@@ -297,7 +394,15 @@ juce::String ProphecYWebEditor::linkedPresetId() const
 
 void ProphecYWebEditor::timerCallback()
 {
-    if(!ready_ || !browser_.isShowing())return;
+    if(!browser_ || !isShowing())return;
+    // Wait only while visible. A failed WebView may never report a network
+    // error. The HTML bridge handshake is the actual startup signal.
+    if(browser_->failed || (!ready_ && ++visibleTicks_>=120)) {
+        closePanel();
+        openPanel();
+        return;
+    }
+    if(!ready_ || !browser_->isShowing())return;
     juce::DynamicObject::Ptr changes;
     for(auto& binding:bindings_){
         const float value=binding.parameter->getValue();
@@ -328,7 +433,7 @@ void ProphecYWebEditor::timerCallback()
             }
             state->setProperty("index",index);
             state->setProperty("total",total);
-            browser_.emitEventIfBrowserIsVisible("prophecyPresetState",juce::var(state));
+            browser_->emitEventIfBrowserIsVisible("prophecyPresetState",juce::var(state));
             lastPresetId_=presetId;
             lastPresetName_=presetName;
             lastDirty_=dirty;
@@ -336,7 +441,7 @@ void ProphecYWebEditor::timerCallback()
     }
     forceFullState_=false;
     if(lastSequenceRevision_!=processor_.sequenceRevision())emitSequenceState();
-    if(changes!=nullptr)browser_.emitEventIfBrowserIsVisible("prophecyHostState",juce::var(changes.get()));
+    if(changes!=nullptr)browser_->emitEventIfBrowserIsVisible("prophecyHostState",juce::var(changes.get()));
     const auto levels=processor_.consumeOutputReadings();
     auto* meter=new juce::DynamicObject;
     meter->setProperty("leftPeak",levels.peak[0]);
@@ -402,5 +507,5 @@ void ProphecYWebEditor::timerCallback()
             meter->setProperty("characterWetTrace",wetTrace);
         }
     }
-    browser_.emitEventIfBrowserIsVisible("prophecyTelemetry",juce::var(meter));
+    browser_->emitEventIfBrowserIsVisible("prophecyTelemetry",juce::var(meter));
 }

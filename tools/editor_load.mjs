@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {once} from 'node:events';
-import {mkdtempSync, copyFileSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, writeFileSync, mkdtempSync, copyFileSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -75,9 +75,20 @@ async function runCase(type,playing,open,attempt){
   // A previous WebView process can outlive its host on Windows.
   // Use a different endpoint for every visible editor in this run.
   const port=stress ? 19600+serial*3+attempt : 19291+12*attempt+2*(type-1)+Number(playing);
+  let expectedProfile;
   if(bundle && open){
     env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port='+port;
-    env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+port);
+    if(!audit && !stress && type===1) {
+      // The original test always supplied a working host override, masking
+      // failures in plugin-managed profiles. Test both paths on the real VST3.
+      delete env.WEBVIEW2_USER_DATA_FOLDER;
+      env.LOCALAPPDATA=join(temp,'local'+port);
+      env.TEMP=join(temp,'temp'+port);
+      mkdirSync(env.LOCALAPPDATA);
+      mkdirSync(env.TEMP);
+      if(!playing)writeFileSync(join(env.LOCALAPPDATA,'Prophec-Y'),'blocked');
+      expectedProfile=join(playing?env.LOCALAPPDATA:env.TEMP,'Prophec-Y','WebView2');
+    } else env.WEBVIEW2_USER_DATA_FOLDER=join(temp,'wv'+port);
   }
   const target=paired && mode==='baseline' ? process.argv[5] : bundle;
   const args=stress ? [type,+open,instances,audio,target,'--dsp26'] : [type,+open,+playing,audio,bundle||'local'];
@@ -103,6 +114,7 @@ async function runCase(type,playing,open,attempt){
         await page.locator('#character-close').evaluate(el=>el.click());
         await page.waitForFunction(()=>document.querySelector('#character-panel').classList.contains('is-hidden'));
       }
+      if(expectedProfile)assert.ok(existsSync(expectedProfile),'Missing profile '+expectedProfile);
       await page.evaluate(()=>document.fonts.ready);
       await pause(400);
       const cdp=await page.context().newCDPSession(page);

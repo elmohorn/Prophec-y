@@ -15,6 +15,8 @@ public:
     explicit ProphecYWebEditor(P6AudioProcessor&);
     ~ProphecYWebEditor() override;
     void resized() override;
+    void paint(juce::Graphics&) override;
+    void childBoundsChanged(juce::Component*) override;
 private:
     void bindParameters();
     void timerCallback() override;
@@ -31,7 +33,13 @@ private:
     void handleSequenceEdit(const juce::var&);
     juce::WebBrowserComponent::Options makeOptions();
     P6AudioProcessor& processor_;
-    juce::WebBrowserComponent browser_;
+    class PanelBrowser;
+    void openPanel();
+    void closePanel();
+    void openNativeEditor();
+    std::unique_ptr<PanelBrowser> browser_;
+    std::unique_ptr<juce::AudioProcessorEditor> native_;
+    int attempts_{}, visibleTicks_{};
     std::unique_ptr<p6plugin::PresetLibrary> presetLibrary_;
     std::unique_ptr<PresetBrowser> presetManager_;
     juce::String linkedPresetId() const;

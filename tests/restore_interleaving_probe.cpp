@@ -115,10 +115,28 @@ static int checkSessionIdentity()
     return 0;
 }
 
-int main()
+int main(int argc, char** argv)
 {
     Watchdog watchdog;
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2 && juce::String(argv[1])=="--blocked-profiles") {
+        auto synth=std::make_unique<P6AudioProcessor>();
+        synth->prepareToPlay(48000,128);
+        auto* master=synth->parameters().getParameter(p6plugin::kMasterOutputID);
+        if(!master)return 40;
+        master->setValueNotifyingHost(.42f);
+        const float before=master->getValue();
+        for(int pass=0;pass<2;++pass) {
+            std::unique_ptr<juce::AudioProcessorEditor> panel(synth->createEditor());
+            if(!panel)return 41;
+            auto* child=panel->findChildWithID("prophecy-native-fallback");
+            if(!child || !child->isVisible() || child->getNumChildComponents()<5)return 42;
+            panel->setSize(1500,900);
+            if(child->getBounds()!=panel->getLocalBounds() || master->getValue()!=before)return 43;
+        }
+        std::cout<<"Native editor opened twice with both profile paths blocked"<<std::endl;
+        return 0;
+    }
     if (!checkWebParameters()) return 25;
     if (const int result = checkSessionIdentity()) {
         std::cerr << "Session identity regression " << result << std::endl;

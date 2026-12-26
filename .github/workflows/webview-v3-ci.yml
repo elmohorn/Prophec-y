@@ -64,6 +64,14 @@ jobs:
       - name: Verify processor restoration and sequence edit ordering
         shell: pwsh
         run: ./build-web/plugin/P6RestoreProbe_artefacts/Release/P6RestoreProbe.exe
+      - name: Verify native fallback with both WebView2 profile roots blocked
+        shell: pwsh
+        run: |
+          $isolated = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ('profile-blocked-'+[guid]::NewGuid()))
+          Set-Content -LiteralPath (Join-Path $isolated.FullName 'Prophec-Y') -Value 'Simulated unavailable directory'
+          $env:LOCALAPPDATA = $isolated.FullName
+          $env:TEMP = $isolated.FullName
+          ./build-web/plugin/P6RestoreProbe_artefacts/Release/P6RestoreProbe.exe --blocked-profiles
       - name: Assert embedded approved HTML in VST3 binary
         shell: pwsh
         run: |
