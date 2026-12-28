@@ -18,7 +18,37 @@ struct K {
     }
 };
 
+// A matched overall level can hide a notch at the actual note. Measure
+// both channels independently so stereo spread cannot cancel in the test.
+static bool springKeepsFundamental()
+{
+    CharacterFx fx;
+    fx.prepare(48000);
+    CharacterState state;
+    applyFactoryCharacterVoicings(state);
+    state.type=3;
+    state.autoLevel=state.matchedLevel=true;
+    fx.setState(state);
+    double lCos=0,lSin=0,rCos=0,rSin=0;
+    constexpr double amplitude=.14;
+    for(int i=0;i<144000;++i){
+        const double phase=i*110.*6.283185307179586/48000.;
+        double x=0;
+        for(int k=1;k<=16;++k)x+=amplitude*std::sin(k*phase)/k;
+        fx.advanceRoute();
+        const auto y=fx.process({x,x});
+        if(i<96000)continue;
+        lCos+=y.left*std::cos(phase);
+        lSin+=y.left*std::sin(phase);
+        rCos+=y.right*std::cos(phase);
+        rSin+=y.right*std::sin(phase);
+    }
+    const double ratio=std::sqrt(.5*(lCos*lCos+lSin*lSin+rCos*rCos+rSin*rSin))/(24000.*amplitude);
+    return ratio>.7079 && ratio<1.413; // +/-3 dB
+}
+
 int main(int argc,char** argv) {
+    if(argc==1 && !springKeepsFundamental())return 4;
     if(argc==1) {
         CharacterFx spring;
         spring.prepare(48000);

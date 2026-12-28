@@ -42,15 +42,16 @@ inline constexpr std::array<std::array<float,7>,4> kCustomDefaults{{
 inline constexpr const char* kRotaryEnableID="character_rotary_enable";
 inline constexpr std::array<const char*,5> kRotaryIDs{"character_rotary_motion","character_rotary_wheel_depth","character_rotary_speed","character_rotary_mix","character_rotary_output"};
 inline constexpr std::array<float,5> kRotaryDefaults{.3f,1.f,0.f,.75f,.5f};
-// Factory voicings. Legacy state decoding retains the original defaults above.
-inline constexpr std::array<float, 7> kFactoryTube { .55f, .66f, .54f, .58f, .47f, .74f, .575f };
+// DSP-36 factory voicings. Keep output trims unchanged (matched level references)
+// and retain the original defaults above for legacy state decoding.
+inline constexpr std::array<float, 7> kFactoryTube { .44f, .40f, .54f, .58f, .47f, .48f, .575f };
 inline constexpr std::array<std::array<float, 7>, 4> kFactoryCustom {{
-    { .72f, .39f, .26f, .68f, .67f, .62f, .745f }, // Plasma
-    { .64f, .76f, .72f, .57f, .39f, .46f, .72f },  // Optical Spring
-    { .32f, .57f, .82f, .36f, 1.f, .72f, .565f },  // Ferrofluid
-    { .48f, .48f, .62f, .54f, .68f, .57f, .30f }   // Neon
+    { .60f, .39f, .26f, .68f, .67f, .43f, .745f }, // Plasma
+    { .64f, .76f, .72f, .57f, .39f, .24f, .72f },  // Optical Spring
+    { .32f, .44f, .82f, .36f, 1.f, .51f, .565f },  // Ferrofluid
+    { .37f, .40f, .62f, .54f, .68f, .34f, .30f }   // Neon
 }};
-inline constexpr std::array<float, 5> kFactoryRotary { .71f, .68f, 1.f, .78f, .49f };
+inline constexpr std::array<float, 5> kFactoryRotary { .71f, .68f, 1.f, .42f, .49f };
 
 struct DeviceTelemetry {
     std::array<float,8> values{};
