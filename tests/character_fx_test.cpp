@@ -1,3 +1,4 @@
+#include "TubeHeadroom.h"
 #include "CharacterFx.h"
 #include "CustomCharacter.h"
 #include <algorithm>
@@ -23,6 +24,51 @@ static p6::StereoSample scale(void*,p6::StereoSample x) noexcept {return {x.left
 
 int main()
 {
+    // The gain pair must be transparent without the nonlinear stage, even
+    // as the input changes and the oversampler's delay wraps around.
+    for(double rate:{44100.,48000.,96000.}) {
+        p6plugin::TubeHeadroom h;
+        h.prepare(rate);
+        constexpr int lag=29;
+        double original[512][2]{};
+        for(int n=0;n<12000;++n){
+            float l=static_cast<float>((n<6000?3.:.05)*std::sin(n*.017));
+            float r=static_cast<float>(.1*std::cos(n*.031));
+            original[n%512][0]=l;
+            original[n%512][1]=r;
+            h.input(l,r,n%512);
+            static double delayed[512][2]{};
+            delayed[n%512][0]=l;
+            delayed[n%512][1]=r;
+            if(n<lag)continue;
+            const auto index=(n-lag)%512;
+            for(int c=0;c<2;++c)
+                CHECK(std::abs(h.post(delayed[index][c]*h.restore[index],c)-original[index][c])<1.e-6);
+        }
+    }
+    {
+        p6plugin::CharacterState s;
+        p6plugin::applyFactoryCharacterVoicings(s);
+        s.type=1;
+        s.tube[5]=1.f;
+        s.matchedLevel=s.autoLevel=true;
+        p6plugin::CharacterFx fx;
+        fx.prepare(48000);
+        fx.setState(s);
+        for(int n=0;n<48000;++n){
+            fx.advanceRoute();
+            const double x=2.*std::sin(n*.041);
+            auto y=fx.process({x,x});
+            CHECK(std::isfinite(y.left) && std::abs(y.left-y.right)<1.e-6);
+        }
+        const auto t=fx.telemetry();
+        CHECK(t.device.values[4]==1 && t.device.values[3]>1.1f);
+        CHECK(t.device.values[0]>0 && t.device.values[1]==t.outputRms && t.device.values[2]>0);
+        s.bypass=true;
+        fx.setState(s);
+        for(int n=0;n<1200;++n){fx.advanceRoute();fx.process({.1,-.1});}
+        CHECK(!fx.telemetry().active && fx.telemetry().device.values[2]==1.f);
+    }
     for (double rate : {44100.,48000.,96000.}) {
         for (float bias : {0.f,p6plugin::kFactoryCustom[3][3],1.f}) {
             p6plugin::CharacterFx fx;

@@ -150,6 +150,85 @@
       for (const [id, apply] of sync) if (id in state) apply(state[id]);
     });
   }
+  // Read-only 20 Hz envelope display. No parameter or audio writes.
+  function tubeMonitor(chamber) {
+    const root=document.createElement('div');
+    root.className='tube-monitor';
+    root.innerHTML=`
+      <div class="tm-display" hidden>
+        <div class="tm-title">12AX7 &nbsp; / &nbsp; RMS · dB</div>
+        <div class="tm-readings">
+          <span>IN <b>—</b></span><span>WET <b>—</b></span><span>OUT <b>—</b></span>
+        </div>
+        <canvas width="480" height="118" aria-label="Recent input and output RMS levels"></canvas>
+        <div class="tm-trim"><span title="Gain before the valve, restored after it">PRE <b>—</b></span>
+          <span title="Auto Level correction after Mix">AUTO <b>—</b></span></div>
+      </div>
+      <div class="tm-switch">
+        <button type="button" aria-pressed="false" title="Show input, wet and output levels">SCOPE</button>
+        <button type="button" aria-pressed="false" title="Freeze display only" hidden>HOLD</button>
+      </div>`;
+    chamber.append(root);
+    const face=root.firstElementChild, [scope,hold]=root.querySelectorAll('button');
+    const labels=root.querySelectorAll('b'), ctx=root.querySelector('canvas').getContext('2d');
+    const history=[new Float32Array(96),new Float32Array(96)];
+    let frozen=false, last=0;
+    const db=x=>20*Math.log10(Math.max(1e-5,x||0));
+    const level=x=>x<=-80?'—':x.toFixed(1);
+    function reset(){
+      history.forEach(a=>a.fill(-100));
+      labels.forEach(e=>e.textContent='—');
+      ctx.clearRect(0,0,480,118);
+      last=0;
+    }
+    function trace(values,color){
+      ctx.strokeStyle=color;
+      ctx.beginPath();
+      values.forEach((v,i)=>{
+        const y=3+112*Math.max(0,Math.min(1,(12-v)/60));
+        if(i)ctx.lineTo(i*5+2,y);else ctx.moveTo(2,y);
+      });
+      ctx.stroke();
+    }
+    scope.onclick=()=>{
+      face.hidden=!face.hidden;
+      scope.setAttribute('aria-pressed',String(!face.hidden));
+      scope.textContent=face.hidden?'SCOPE':'TUBE';
+      hold.hidden=face.hidden;
+      frozen=false;
+      hold.setAttribute('aria-pressed','false');
+      reset();
+    };
+    hold.onclick=()=>{
+      frozen=!frozen;
+      hold.setAttribute('aria-pressed',String(frozen));
+      if(!frozen)reset();
+    };
+    reset();
+    return data=>{
+      if(face.hidden || frozen)return;
+      const v=data.characterDevice;
+      if(!data.characterActive || data.characterType!==1 || !v || v.length<5){
+        if(last)reset();
+        return;
+      }
+      const now=performance.now();
+      if(now-last>350)reset();
+      const input=db(data.characterInput), output=db(v[1]);
+      if(!last || Math.floor(now/150)!==Math.floor(last/150)){
+        const values=[level(input),level(db(v[0])),level(output),v[4]?level(-db(v[3])):'OLD',level(db(v[2]))];
+        labels.forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});
+      }
+      last=now;
+      history.forEach((a,i)=>{a.copyWithin(0,1);a[95]=i?output:input});
+      ctx.clearRect(0,0,480,118);
+      ctx.lineWidth=3;
+      trace(history[0],'#9edae8');
+      ctx.setLineDash([6,3]);
+      trace(history[1],'#ffad58');
+      ctx.setLineDash([]);
+    };
+  }
   const devices = ['tube', 'plasma', 'spring', 'ferro', 'neon', 'rotary'];
   function mountPanels(backend) {
     const style=document.createElement("style");
@@ -289,6 +368,19 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
     const backend = window.__JUCE__.backend;
     const style = document.createElement('style');
     style.textContent = `
+      .tube-monitor{position:absolute;inset:0;z-index:3;pointer-events:none;font:11px monospace;letter-spacing:.4px;color:#ddd4bd;text-shadow:0 1px 2px black}
+      .tube-monitor [hidden]{display:none!important}
+      .tm-display{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding-bottom:21px;background:radial-gradient(ellipse,#131818f7,#060808fc 74%)}
+      .tm-title{font:10px Panel,sans-serif;letter-spacing:1.4px;color:#c6c2ac}
+      .tm-readings,.tm-trim{display:flex;justify-content:space-between;width:74%;white-space:nowrap}
+      .tm-readings span:first-child{color:#9edae8}
+      .tm-readings span:last-child{color:#ffad58}
+      .tm-trim{width:55%;color:#bcb9ae;font-size:10px}
+      .tm-display canvas{display:block;width:77%;height:31%;border-block:1px solid #56605d80;background:linear-gradient(#63838024 1px,transparent 1px) 0 0/100% 20%,linear-gradient(90deg,#63838024 1px,transparent 1px) 0 0/10% 100%}
+      .tm-switch{position:absolute;bottom:8%;inset-inline:0;display:flex;justify-content:center;gap:5px}
+      .tm-switch button{pointer-events:auto;cursor:pointer;border-radius:4px;font:600 10px monospace;letter-spacing:1px;padding:4px 9px;color:#ffe0ab;background:linear-gradient(#31302c,#121212);border:1px solid #777164;box-shadow:inset 0 1px #ffffff24,0 2px 3px #000b}
+      .tm-switch button:hover,.tm-switch button:focus-visible{outline:1px solid #f1bc76}
+      .tm-switch button[aria-pressed=true]{color:#ffb661;box-shadow:inset 0 2px 4px #000;text-shadow:0 0 5px #ef803e}
       .juce-hosted .character-fx .character-window {
         border:0; border-radius:999px; background:transparent; box-shadow:0 2px 3px #050608a6;
       }
@@ -336,6 +428,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
     `;
     document.head.append(style);
     const panels = [];
+    let monitor;
     for (const [index, device] of devices.entries()) {
       const card = document.querySelector('.character-fx.' + device)
         || document.querySelector('.character-fx[data-character-type="' + (index + 1) + '"]');
@@ -372,7 +465,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
       const centers = ['50% 66%','50% 49%','42% 56%','54% 73%','50% 53%','53% 48%'];
       light.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity 85ms linear;background:radial-gradient(ellipse at ' + centers[index] + ',rgba(' + colors[index] + ',.42),transparent 54%)';
       if (!['rotary','spring','ferro'].includes(device)) chamber.append(light);
-      if (device === 'tube') light.style.transitionDuration = '280ms';
+      if (device === 'tube') { light.style.transitionDuration = '280ms'; monitor=tubeMonitor(chamber); }
       panels[index] = {card, light, coil:chamber.querySelector('.character-spring-coils')};
     }
     const panel = document.getElementById('character-panel');
@@ -381,6 +474,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
     let previous = -1;
     backend.addEventListener('prophecyTelemetry', data => {
       if (document.hidden || panel.dataset.mode !== 'fx' || panel.classList.contains('is-hidden') || data?.characterType == null) return;
+      if (monitor && panels[0].card.classList.contains('char-active')) monitor(data);
       const selected = data.characterActive ? data.characterType - 1 : -1;
       panels.forEach(({card,light,coil}, index) => {
         if (index !== selected && index !== previous) return;

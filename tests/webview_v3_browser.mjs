@@ -268,6 +268,29 @@ try {
     assert.equal(await page.locator('.character-fx.tube canvas.character-visual').count(),0);
     assert.equal(await characterMeter.locator('i').evaluate(el=>el.style.transform),on?'scaleX(0.5)':'scaleX(0)');
   }
+  const monitor=page.locator('.tube-monitor');
+  const scope=monitor.locator('.tm-switch button').first();
+  const hold=monitor.locator('.tm-switch button').last();
+  await scope.click();
+  await page.evaluate(()=>{
+    const emit=window.__nativeListeners.prophecyTelemetry;
+    for(let n=0;n<96;n++){
+      const x=.35*Math.exp(-.12*(n%24))+.01;
+      emit({characterType:1,characterActive:true,characterInput:x,
+        characterDevice:[x*.86,Math.pow(x, .83),1.25,2,1,0,0,0]});
+    }
+  });
+  await hold.click();
+  const readouts=monitor.locator('.tm-display b');
+  const held=await readouts.allTextContents();
+  assert.equal(held[3],'-6.0');
+  assert.equal(held[4],'1.9');
+  await page.evaluate(()=>window.__nativeListeners.prophecyTelemetry({characterType:1,characterActive:false}));
+  assert.deepEqual(await readouts.allTextContents(),held);
+  if(process.env.CI)await page.locator('.character-fx.tube').screenshot({path:'sockets/Tube-scope.png'});
+  await hold.click();
+  await scope.click();
+  assert.equal(await monitor.locator('.tm-display').isVisible(),false);
   for(const [type,name] of [[1,'Tube'],[3,'Spring'],[4,'Ferro']]){
     await selectFx(type);
     const socket=page.locator('.character-fx.char-active .character-window');

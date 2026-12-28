@@ -42,9 +42,9 @@ inline constexpr std::array<std::array<float,7>,4> kCustomDefaults{{
 inline constexpr const char* kRotaryEnableID="character_rotary_enable";
 inline constexpr std::array<const char*,5> kRotaryIDs{"character_rotary_motion","character_rotary_wheel_depth","character_rotary_speed","character_rotary_mix","character_rotary_output"};
 inline constexpr std::array<float,5> kRotaryDefaults{.3f,1.f,0.f,.75f,.5f};
-// DSP-36 factory voicings. Keep output trims unchanged (matched level references)
+// DSP-37 factory voicings. Keep output trims unchanged (matched level references)
 // and retain the original defaults above for legacy state decoding.
-inline constexpr std::array<float, 7> kFactoryTube { .44f, .40f, .54f, .58f, .47f, .48f, .575f };
+inline constexpr std::array<float, 7> kFactoryTube { .55f, .66f, .54f, .58f, .47f, .74f, .575f };
 inline constexpr std::array<std::array<float, 7>, 4> kFactoryCustom {{
     { .60f, .39f, .26f, .68f, .67f, .43f, .745f }, // Plasma
     { .64f, .76f, .72f, .57f, .39f, .24f, .72f },  // Optical Spring
@@ -64,6 +64,7 @@ struct CharacterState {
     int position{1}; // 0 start; 1 end
     bool bypass{};
     bool autoLevel{};
+    bool tubeHeadroom{};
     bool matchedLevel{}; // DSP-33 session profile, independent of the on/off switch
     int plasmaMode{1}; // 0 Legacy, 1 Hybrid
     std::array<float,5> rotary{kRotaryDefaults};
@@ -73,6 +74,7 @@ struct CharacterState {
 
 inline void applyFactoryCharacterVoicings(CharacterState& state) noexcept
 {
+    state.tubeHeadroom = true;
     state.tube = kFactoryTube;
     state.custom = kFactoryCustom;
     state.rotary = kFactoryRotary;

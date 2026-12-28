@@ -1,5 +1,6 @@
 #include "CharacterFx.h"
 #include "CharacterMeter.h"
+#include "TubeHeadroom.h"
 #include "CustomCharacter.h"
 #include "adapter.h"
 #include "Effects/TubePreamp.h"
@@ -9,6 +10,8 @@
 namespace p6plugin {
 struct CharacterFx::Impl {
     dspark::TubePreamp<float> tube;
+    TubeHeadroom headroom;
+    double wetPower{}, correction{1.};
     int tubeQuiet{}, tubeSleepAfter{};
     CustomCharacter custom;
     RotarySetBfree rotary; bool rotaryReady{}; float wheel{},rotaryGain{1.f}; int rotarySpeedMode{-1};
@@ -76,6 +79,8 @@ void CharacterFx::prepare(double sr)
     p.tube.setStages(1);
     p.tube.setOversampling(2);
     p.tube.prepare({sr, 1, 2});
+    p.headroom.prepare(sr);
+    p.wetPower=0.; p.correction=1.;
     p.delay=p.tube.getLatency();p.custom.prepare(sr,p.delay); p.rotaryReady=p.rotary.prepare(sr);p.rotarySpeedMode=-1;
     p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0; p.gain=1; p.blend=0; p.hold=0; p.meter=0;
     p.fadeSamples=std::max(1, static_cast<int>(sr*.01));
@@ -140,6 +145,7 @@ bool CharacterFx::advanceRoute() noexcept
     const int desired=(p.requested.type>0 && !p.requested.bypass && (p.requested.type==6?p.requested.rotary[3]:selected[5])>0.f)
         ? p.requested.position : 1;
     if(desired!=p.active.position || p.active.type!=p.requested.type ||
+       (p.active.type==1 && p.active.tubeHeadroom!=p.requested.tubeHeadroom) ||
        (p.active.type==2 && p.active.plasmaMode!=p.requested.plasmaMode)) {
         p.gain=std::max(0.f,p.gain-p.step);
         if(p.gain==0.f) {
@@ -148,6 +154,8 @@ bool CharacterFx::advanceRoute() noexcept
             const bool keepSpring = p.active.type == 3 && p.requested.type == 3 &&
                                     !p.requested.bypass && selected[5] > 0.f && p.blend > 0.f;
             p.active.position=desired;p.active.type=p.requested.type;p.active.plasmaMode=p.requested.plasmaMode;
+            p.active.tubeHeadroom=p.requested.tubeHeadroom;
+            p.headroom.reset(); p.wetPower=0.;
             p.tubeQuiet=0; p.tube.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0;
             if (!keepSpring) {
                 p.custom.reset();
@@ -173,7 +181,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     const float target=enabled?(p.active.type==6?p.requested.rotary[3]:selected[5]):0.f;
     // 10 ms linear crossfade, aligned to the wet latency. Finish the fade
     // before suspending the tube; reset on the stream thread before reuse.
-    if(enabled && p.blend==0.f && target>0.f){p.tubeQuiet=0;p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
+    if(enabled && p.blend==0.f && target>0.f){p.headroom.reset();p.wetPower=0.;p.tubeQuiet=0;p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
     p.blend+=std::clamp(target-p.blend,-p.step,p.step);
     p6::StereoSample wet=dry;
     if(enabled || p.blend>0.f) {
@@ -213,11 +221,15 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 wet={};
             } else {
                 // Seed the current controls, including automation during sleep.
-                if (asleep) p.tube.reset();
+                if (asleep) { p.tube.reset(); p.headroom.reset(); }
                 float l=static_cast<float>(x.left),r=static_cast<float>(x.right);
+                if(p.active.tubeHeadroom) p.headroom.input(l,r,(p.write+p.dry.size()-1)%p.dry.size());
                 float* channels[]{&l,&r};
                 p.tube.processBlock(dspark::AudioBufferView<float>(channels,2,1));
-                wet={l,r};
+                if(p.active.tubeHeadroom) {
+                    const auto gain=p.headroom.restore[index];
+                    wet={p.headroom.post(l*gain,0),p.headroom.post(r*gain,1)};
+                } else wet={l,r};
                 if (silent && std::abs(l)<1.e-9f && std::abs(r)<1.e-9f)
                     ++p.tubeQuiet;
                 else
@@ -227,6 +239,9 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     }
     p.meter=std::max(static_cast<float>(std::max(std::abs(x.left),std::abs(x.right))), p.meter*.9995f);
     p6::StereoSample out{dry.left+(wet.left-dry.left)*p.blend, dry.right+(wet.right-dry.right)*p.blend};
+    if(p.active.type==1)
+        p.wetPower+=p.meterAlpha*(.5*(wet.left*wet.left+wet.right*wet.right)-p.wetPower);
+    p.correction=1.;
     const bool levelEnabled=p.requested.autoLevel && enabled && target>0.f
         && (p.active.type!=6 || p.rotaryReady);
     if(levelEnabled || p.levelAmount>0.) {
@@ -292,6 +307,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
             const double fraction=std::min(1.,p.blend/p.lastBlend);
             correction=1./(1.+fraction*(1./levelGain-1.));
         }
+        p.correction=correction;
         out.left*=correction;
         out.right*=correction;
         if(p.levelAmount==0.)
@@ -311,7 +327,13 @@ float CharacterFx::excitation() const noexcept { return impl_->requested.type>0&
 CharacterTelemetry CharacterFx::telemetry() const noexcept
 {
     const auto& p=*impl_;
-    auto device=p.custom.telemetry();
+    auto device=p.active.type==1 ? DeviceTelemetry{} : p.custom.telemetry();
+    if(p.active.type==1) {
+        device.values={static_cast<float>(std::sqrt(std::max(0.,p.wetPower))),
+                       static_cast<float>(std::sqrt(std::max(0.,p.outputPower))),
+                       static_cast<float>(p.correction),static_cast<float>(p.headroom.factor),
+                       p.active.tubeHeadroom ? 1.f : 0.f};
+    }
     if(p.active.type==6){device.values[0]=static_cast<float>(p.rotary.hornAngle());device.values[1]=static_cast<float>(p.rotary.drumAngle());}
     return {static_cast<float>(std::sqrt(std::max(0.,p.inputPower))),
             static_cast<float>(std::sqrt(std::max(0.,p.outputPower))),
