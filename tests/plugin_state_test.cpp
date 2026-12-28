@@ -92,6 +92,13 @@ int main()
         p6plugin::appendSessionPreset(v15,{"alpha","Headroom",bytes});
         P6_CHECK(p6plugin::readSessionPreset(v15).has_value());
         P6_CHECK(p6plugin::decodeState(v15,restored) && restored.character.tubeHeadroom);
+        P6_CHECK(!restored.character.tubeAttack);
+        current.character.tubeAttack=true;
+        auto v16=p6plugin::encodeState(current);
+        P6_CHECK(v16[4]==16 && v16.size()==p6plugin::kEncodedStateBytes);
+        p6plugin::appendSessionPreset(v16,{"alpha","Attack",bytes});
+        P6_CHECK(p6plugin::readSessionPreset(v16).has_value());
+        P6_CHECK(p6plugin::decodeState(v16,restored) && restored.character.tubeHeadroom && restored.character.tubeAttack);
         P6_CHECK(restored.character.autoLevel==enabled);
     }
     auto corrupt=v13;

@@ -45,7 +45,7 @@ std::vector<std::uint8_t> encodeState(const WrapperState& state)
     out.insert(out.end(), kStateMagic.begin(), kStateMagic.end());
     // Quantize before checking defaults to tolerate host normalization.
     std::array<std::uint16_t,Behavior::Count> analog{};
-    bool extended = state.character.matchedLevel; // v14 and v15 retain the v13 layout.
+    bool extended = state.character.matchedLevel; // v14 to v16 retain the v13 layout.
     for (std::size_t i=0; i<analog.size(); ++i) {
         float value = std::isfinite(state.analog[i]) ? state.analog[i] : Behavior::defaults[i];
         if (i==Behavior::Enabled) value = value>=.5f ? 1.f : 0.f;
@@ -53,7 +53,7 @@ std::vector<std::uint8_t> encodeState(const WrapperState& state)
         extended |= analog[i] != std::lround(1000.f*Behavior::defaults[i]);
     }
     const bool needsTrim = state.presetAttenuation != 0;
-    putU16(out, state.character.matchedLevel ? (state.character.tubeHeadroom ? kStateVersion : 14) : extended ? 13 : needsTrim ? 12 : 11);
+    putU16(out, state.character.matchedLevel ? (state.character.tubeHeadroom ? (state.character.tubeAttack ? kStateVersion : 15) : 14) : extended ? 13 : needsTrim ? 12 : 11);
     putU16(out, static_cast<std::uint16_t>(static_cast<std::int16_t>(state.patch.bank)));
     putU16(out, static_cast<std::uint16_t>(static_cast<std::int16_t>(state.patch.program)));
     out.insert(out.end(), state.patch.rawPayload.begin(), state.patch.rawPayload.end());
@@ -106,13 +106,14 @@ bool decodeState(std::span<const std::uint8_t> bytes, WrapperState& state)
     constexpr std::array<std::size_t, kStateVersion> sizes{
         kV1StateBytes, kV2StateBytes, kV3StateBytes, kV4StateBytes,
         kV5StateBytes, kV6StateBytes, kV7StateBytes, kV8StateBytes,
-        kV9StateBytes, kV10StateBytes, kV11StateBytes, kV12StateBytes, kEncodedStateBytes, kEncodedStateBytes, kEncodedStateBytes};
+        kV9StateBytes, kV10StateBytes, kV11StateBytes, kV12StateBytes, kEncodedStateBytes, kEncodedStateBytes, kEncodedStateBytes, kEncodedStateBytes};
     if (version < 1 || version > kStateVersion || bytes.size() < sizes[version - 1])
         return false;
 
     WrapperState decoded;
     decoded.character.matchedLevel=version>=14;
     decoded.character.tubeHeadroom=version>=15;
+    decoded.character.tubeAttack=version>=16;
     decoded.character.plasmaMode=0; // Historical Plasma sessions retain Legacy DSP.
     decoded.masterOutputDb=0.f; // v1/v2 must retain the historical unity output
 

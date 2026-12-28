@@ -26,16 +26,27 @@ const temp = mkdtempSync(join(tmpdir(),'p6-editor-'));
 const devices=['','Tube','Plasma','Spring','Ferrofluid','Neon','Rotary'];
 class AttachmentError extends Error {}
 async function attach(port,child) {
-  let lastError;
+  let lastError,browser;
   const end=Date.now()+30000;
+  // READY reports host creation. The WebView target may still be blank
+  // or be replaced by JUCE while recovering the default user profile.
   while(Date.now()<end && child.exitCode===null){
     try {
-      const browser=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:1000});
-      const context=browser.contexts()[0];
-      return context.pages()[0] ?? await context.waitForEvent('page',{timeout:5000});
-    } catch (error) { lastError=error; await pause(150); }
+      if(!browser?.isConnected())
+        browser=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:4000});
+      for(const context of browser.contexts()){
+        for(const page of context.pages()){
+          if(page.isClosed() || page.url()==='about:blank')continue;
+          if(await page.evaluate(()=>document.readyState==='complete' &&
+            !!document.querySelector('#fx') && !!window.__JUCE__?.backend))
+            return page;
+          lastError=new Error('Editor not mounted at '+page.url().slice(0,90));
+        }
+      }
+    } catch(error){lastError=error;}
+    await pause(150);
   }
-  throw new AttachmentError('WebView2 connection failed on port '+port,{cause:lastError});
+  throw new AttachmentError('WebView2 editor unavailable on port '+port+' exit='+child.exitCode,{cause:lastError});
 }
 async function standalone(type){
   const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
@@ -106,7 +117,12 @@ async function runCase(type,playing,open,attempt){
       page=bundle ? await attach(port,child) : await standalone(type);
       page.on('pageerror',e=>errors.push(String(e)));
       page.on('framenavigated',frame=>console.error('Editor navigation',frame.url().slice(0,100)));
-      await page.locator('#fx').evaluate(el=>el.click());
+      try {
+        await page.locator('#fx').evaluate(el=>el.click());
+      } catch(error){
+        if(bundle && page.isClosed())throw new AttachmentError('Editor replaced before GO',{cause:error});
+        throw error;
+      }
       const picker='.character-device-picker [data-character-type="'+type+'"]';
       if(!bundle) await page.locator(picker).click();
       await page.locator(picker+'.active').waitFor({state:'visible',timeout:10000});

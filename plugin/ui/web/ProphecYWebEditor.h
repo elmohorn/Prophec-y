@@ -46,6 +46,8 @@ private:
     int presetTicks_{};
     bool lastDirty_{};
     juce::String lastPresetId_, lastPresetName_;
+    bool scopeRequested_{};
+    std::uint32_t scopeRevision_{};
     bool ready_{false};
     bool forceFullState_{true};
     std::uint32_t lastSequenceRevision_{0};

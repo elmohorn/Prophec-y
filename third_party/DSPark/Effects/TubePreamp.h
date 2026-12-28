@@ -992,9 +992,22 @@ public:
         // reduces to the constant, bit-identically).
         const T mixTarget = mix_.load(std::memory_order_relaxed);
         const T mixStart  = currentMix_;
-        const double trim = std::pow(10.0,
-            static_cast<double>(outputDb_.load(std::memory_order_relaxed)) / 20.0);
-        const std::array<double, 2> outGain { mScale_[0] * trim, mScale_[1] * trim };
+        // Prophec-Y invokes processBlock per sample. Retain the exact gain
+        // and log targets between parameter changes, including during ramps.
+        const auto output = outputDb_.load(std::memory_order_relaxed);
+        if (!cacheValid_ || output != cachedOutput_)
+        {
+            cachedOutput_ = output;
+            cachedTrim_ = std::pow(10.0, static_cast<double>(output) / 20.0);
+            for (size_t st = 0; st < 2; ++st)
+            {
+                cachedGain_[st] = mScale_[st] * cachedTrim_;
+                cachedLogGain_[st] = std::log(cachedGain_[st]);
+            }
+            cachedLogDrive_ = std::log(hScale_);
+            cacheValid_ = true;
+        }
+        const auto& outGain = cachedGain_;
 
         // Dry snapshot.
         for (int ch = 0; ch < nCh; ++ch)
@@ -1020,12 +1033,12 @@ public:
             // internal sample clock. Interpolating between block endpoints
             // changes the trajectory when a host changes its block size.
             // Core's sample-exact one-pole retains the 30 ms time constant.
-            const double driveLog = std::log(hScale_);
+            const double driveLog = cachedLogDrive_;
             if (!gainsInitialized_)
             {
                 driveLogSmoother_.reset(driveLog);
                 for (size_t st = 0; st < 2; ++st)
-                    outputLogSmoothers_[st].reset(std::log(outGain[st]));
+                    outputLogSmoothers_[st].reset(cachedLogGain_[st]);
                 gainsInitialized_ = true;
             }
             driveLogSmoother_.setTargetValue(driveLog);
@@ -1043,7 +1056,7 @@ public:
             std::array<bool, 2> outputRamping {};
             for (size_t st = 0; st < 2; ++st)
             {
-                const double outputLog = std::log(outGain[st]);
+                const double outputLog = cachedLogGain_[st];
                 auto& smoother = outputLogSmoothers_[st];
                 smoother.setTargetValue(outputLog);
                 outputRamping[st] = smoother.isSmoothing();
@@ -2111,6 +2124,7 @@ private:
         const double sag = static_cast<double>(sag_.load(std::memory_order_relaxed));
         const int requestedStages = stages_.load(std::memory_order_relaxed);
 
+        cacheValid_ = false;
         hScale_ = drive;                       // 0 dBFS -> 1 V grid at drive 0
         // Note on physics: a class-A preamp draws near-constant average
         // current, so supply sag shifts the operating point rather than
@@ -2330,6 +2344,10 @@ private:
     static constexpr double kDriveLutMinDb = -12.0;
     static constexpr double kDriveLutStepDb = 4.0;
 
+    bool cacheValid_ = false;
+    T cachedOutput_{};
+    double cachedTrim_{}, cachedLogDrive_{};
+    std::array<double,2> cachedGain_{}, cachedLogGain_{};
     double hScale_ = 1.0;
     std::array<double, 2> mScale_ { 1.0, 1.0 };
     double sagR_ = 0.0;

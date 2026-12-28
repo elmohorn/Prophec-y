@@ -150,25 +150,19 @@
       for (const [id, apply] of sync) if (id in state) apply(state[id]);
     });
   }
-  // Read-only 20 Hz envelope display. No parameter or audio writes.
-  function tubeMonitor(chamber) {
+  function tubeMonitor(chamber,backend) {
     const root=document.createElement('div');
     root.className='tube-monitor';
-    root.innerHTML=`
-      <div class="tm-display" hidden>
-        <div class="tm-title">12AX7 &nbsp; / &nbsp; RMS · dB</div>
-        <div class="tm-readings">
-          <span>IN <b>—</b></span><span>WET <b>—</b></span><span>OUT <b>—</b></span>
-        </div>
-        <canvas width="480" height="118" aria-label="Recent input and output RMS levels"></canvas>
-        <div class="tm-trim"><span title="Gain before the valve, restored after it">PRE <b>—</b></span>
-          <span title="Auto Level correction after Mix">AUTO <b>—</b></span></div>
-      </div>
-      <div class="tm-switch">
-        <button type="button" aria-pressed="false" title="Show input, wet and output levels">SCOPE</button>
-        <button type="button" aria-pressed="false" title="Freeze display only" hidden>HOLD</button>
-      </div>`;
+    root.innerHTML=`<button type="button" class="tm-display" hidden aria-pressed="false"
+      title="Pause / resume display only" aria-label="Pause oscilloscope and meters">
+      <canvas width="640" height="414"></canvas></button>`;
     chamber.append(root);
+    const scope=document.createElement('button');
+    scope.type='button';
+    scope.className='tm-switch';
+    scope.setAttribute('aria-pressed','false');
+    scope.setAttribute('aria-label','Show oscilloscope');
+    scope.innerHTML='<span>TUBE</span><i></i><span>SCOPE</span>';
     const meter=document.createElement('div');
     meter.className='tm-delta';
     meter.innerHTML=`
@@ -176,7 +170,7 @@
       <div title="Crest factor change. Negative values mean less peak contrast."><span>CREST</span><i></i><b>—</b></div>
       <div title="RMS change across the complete insert"><span>LEVEL</span><i></i><b>—</b></div>
       <div class="tm-scale"><span>Δ dB</span><span>−6</span><span>0</span><span>+6</span><span>200 ms</span></div>`;
-    chamber.after(meter);
+    chamber.after(scope,meter);
     const rows=Array.from(meter.querySelectorAll('i'));
     function updateMeter(v){
       rows.forEach((bar,j)=>{
@@ -189,67 +183,92 @@
         bar.classList.toggle('loss',delta<0);
       });
     }
-    const face=root.firstElementChild, [scope,hold]=root.querySelectorAll('button');
-    const labels=root.querySelectorAll('b'), ctx=root.querySelector('canvas').getContext('2d');
-    const history=[new Float32Array(96),new Float32Array(96)];
-    let frozen=false, last=0;
-    const db=x=>20*Math.log10(Math.max(1e-5,x||0));
-    const level=x=>x<=-80?'—':x.toFixed(1);
-    function reset(){
-      history.forEach(a=>a.fill(-100));
-      labels.forEach(e=>e.textContent='—');
-      ctx.clearRect(0,0,480,118);
-      last=0;
+    const face=root.firstElementChild, ctx=face.querySelector('canvas').getContext('2d');
+    const empty=new Float32Array(1200);
+    let frozen=false, grid, values=empty, peak=.005, start=0;
+    function draw(){
+      const w=2;
+      let c=ctx;
+      c.save();c.scale(w,w);c.translate(0,-62);
+      const txt=(s,x,y,size,color,align='center',font='monospace')=>{c.fillStyle=color;c.font='bold '+size+'px '+font;c.textAlign=align;c.fillText(s,x,y)}
+      const grad=(g,...colors)=>{colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));return g}
+      const lin=(y,b,...colors)=>grad(c.createLinearGradient(0,y,0,b),...colors)
+      const rad=(x,y,r,...colors)=>grad(c.createRadialGradient(x,y,0,x,y,r),...colors)
+      const line=(pts,col,l)=>{c.beginPath();pts.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=l;c.stroke()}
+      
+      if(!grid){
+       grid=document.createElement('canvas');
+       grid.width=640; grid.height=414;
+       c=grid.getContext('2d');
+       c.scale(w,w);c.translate(0,-62)
+       c.fillStyle=rad(160,165,167,'#153832','#112e27','#0e241f','#081713','#030908');c.fillRect(0,55,320,220)
+       let seed=14
+       for(let j=0;j<32000;j++){
+       const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+       c.fillStyle=j%2?'rgba(154,255,194,.04)':'rgba(0,0,0,.1)';c.fillRect(rnd()*320,65+rnd()*200,.7,.7)}
+       const map=(x,y)=>[160+x,165+y]; for(let i=-8;i<=8;i++)line(Array.from({length:31},(_,j)=>map(18*i,(j-15)*6)),i?'#6ba48466':'#98d3a29e',i?.5:.8)
+       for(let i=-5;i<=5;i++)line(Array.from({length:51},(_,j)=>map((j-25)*6,18*i)),i?'#6ba48466':'#98d3a29e',i?.5:.8)
+       for(let i=-39;i<=39;i++){let d=i%5?1.2:2.6;line([map(i*3.6,-d),map(i*3.6,d)],'#a3dab599',.55);if(Math.abs(i)<23)line([map(-d,i*3.6),map(d,i*3.6)],'#a3dab599',.55)}
+      
+      }
+      c=ctx;
+      c.drawImage(grid,0,62,320,207);
+       for(let j=0;j<2;j++){
+       const pts=[]
+      
+       for(let i=0;i<380;i++)pts.push([23.2+i*.72,165-values[2*(start+i)+j]*46/peak])
+       c.save();c.globalCompositeOperation='lighter';c.lineJoin='round'
+       const col=j?'#4aff96':'#ffb452'
+       const fade=(col)=>{const g=c.createLinearGradient(23.2,0,296.8,0);g.addColorStop(0,'transparent');g.addColorStop(.055,col);g.addColorStop(.945,col);g.addColorStop(1,'transparent');return g}
+       for(const [width,alpha] of [[11,'09'],[6,'14'],[3,'2a'],[1.7,'5a']])line(pts,fade(col+alpha),width)
+       c.shadowColor=col;c.shadowBlur=3*w;line(pts,fade(j?'#93ffc1':'#ffcf79'),j?1.24:.88);c.restore()
+       }
+       for(let i=69;i<264;i+=1.65)line([[0,i],[320,i]],'#0000001d',.42)
+       txt('CH I   IN',120,108,9.4,'#efc687');txt('CH II   OUT',200,108,9.4,'#96eec1')
+       txt(frozen?'Ⅱ  PAUSED':'12AX7    •    2.5 ms/div',160,234,9,frozen?'#ffe0a5':'#8bbca2')
+      c.fillStyle=lin(70,130,'#ffffff3d','#fbfcff0c','#ffffff00');c.beginPath();c.moveTo(22,130);c.bezierCurveTo(41,53,145,69,262,78);c.lineTo(236,108);c.quadraticCurveTo(97,95,22,130);c.fill()
+      c.beginPath();c.moveTo(38,109);c.bezierCurveTo(79,56,180,88,232,77);c.strokeStyle='#ffffff44';c.lineWidth=1.1;c.stroke()
+      c.beginPath();c.moveTo(284,110);c.quadraticCurveTo(307,145,298,182);c.strokeStyle='#e8fffa17';c.lineWidth=5;c.stroke()
+      c.beginPath();c.moveTo(78,249);c.quadraticCurveTo(176,261,241,247);c.strokeStyle='#ffffff24';c.lineWidth=1.3;c.stroke()
+      ctx.restore();
     }
-    function trace(values,color){
-      ctx.strokeStyle=color;
-      ctx.beginPath();
-      values.forEach((v,i)=>{
-        const y=3+112*Math.max(0,Math.min(1,(12-v)/60));
-        if(i)ctx.lineTo(i*5+2,y);else ctx.moveTo(2,y);
-      });
-      ctx.stroke();
+    // Lock to a rising edge of the input. Both channels share the same
+    // trigger and scale so phase and amplitude differences remain visible.
+    function capture(frame){
+      let max=0;
+      for(const v of frame)max=Math.max(max,Math.abs(v));
+      peak=Math.max(.005,peak*.85,max);
+      start=110;
+      for(let n=0;n<=220;n++){
+        const i=2*(190+n);
+        if(frame[i-2]<=0 && frame[i]>0){start=n;break;}
+      }
+      values=frame;
+      draw();
+    }
+    function sync(){
+      face.setAttribute('aria-pressed',String(frozen));
+      backend.emitEvent('prophecyTubeScope',{active:!face.hidden&&!frozen});
+      if(!face.hidden)draw();
     }
     scope.onclick=()=>{
       face.hidden=!face.hidden;
       scope.setAttribute('aria-pressed',String(!face.hidden));
-      scope.textContent=face.hidden?'SCOPE':'TUBE';
-      hold.hidden=face.hidden;
       frozen=false;
-      hold.setAttribute('aria-pressed','false');
-      reset();
+      values=empty;peak=.005;
+      sync();
     };
-    hold.onclick=()=>{
-      frozen=!frozen;
-      hold.setAttribute('aria-pressed',String(frozen));
-      if(!frozen)reset();
-    };
-    reset();
+    face.onclick=()=>{frozen=!frozen;sync()};
     return data=>{
       if(frozen)return;
       const v=data.characterDevice;
       if(!data.characterActive || data.characterType!==1 || !v || v.length<5){
         updateMeter(null);
-        if(last)reset();
+        if(!face.hidden && values!==empty)capture(empty);
         return;
       }
       updateMeter(v);
-      if(face.hidden)return;
-      const now=performance.now();
-      if(now-last>350)reset();
-      const input=db(data.characterInput), output=db(v[1]);
-      if(!last || Math.floor(now/150)!==Math.floor(last/150)){
-        const values=[level(input),level(db(v[0])),level(output),v[4]?level(-db(v[3])):'OLD',level(db(v[2]))];
-        labels.forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});
-      }
-      last=now;
-      history.forEach((a,i)=>{a.copyWithin(0,1);a[95]=i?output:input});
-      ctx.clearRect(0,0,480,118);
-      ctx.lineWidth=3;
-      trace(history[0],'#9edae8');
-      ctx.setLineDash([6,3]);
-      trace(history[1],'#ffad58');
-      ctx.setLineDash([]);
+      if(!face.hidden && data.tubeTrace?.length===1200)capture(data.tubeTrace);
     };
   }
   const devices = ['tube', 'plasma', 'spring', 'ferro', 'neon', 'rotary'];
@@ -405,17 +424,18 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
       .tm-delta .tm-scale{font:9px monospace;color:#aaa9a5;letter-spacing:.2px;height:14px}
       .tube-monitor{position:absolute;inset:0;z-index:3;pointer-events:none;font:11px monospace;letter-spacing:.4px;color:#ddd4bd;text-shadow:0 1px 2px black}
       .tube-monitor [hidden]{display:none!important}
-      .tm-display{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding-bottom:21px;background:radial-gradient(ellipse,#131818f7,#060808fc 74%)}
-      .tm-title{font:10px Panel,sans-serif;letter-spacing:1.4px;color:#c6c2ac}
-      .tm-readings,.tm-trim{display:flex;justify-content:space-between;width:74%;white-space:nowrap}
-      .tm-readings span:first-child{color:#9edae8}
-      .tm-readings span:last-child{color:#ffad58}
-      .tm-trim{width:55%;color:#bcb9ae;font-size:10px}
-      .tm-display canvas{display:block;width:77%;height:31%;border-block:1px solid #56605d80;background:linear-gradient(#63838024 1px,transparent 1px) 0 0/100% 20%,linear-gradient(90deg,#63838024 1px,transparent 1px) 0 0/10% 100%}
-      .tm-switch{position:absolute;bottom:8%;inset-inline:0;display:flex;justify-content:center;gap:5px}
-      .tm-switch button{pointer-events:auto;cursor:pointer;border-radius:4px;font:600 10px monospace;letter-spacing:1px;padding:4px 9px;color:#ffe0ab;background:linear-gradient(#31302c,#121212);border:1px solid #777164;box-shadow:inset 0 1px #ffffff24,0 2px 3px #000b}
-      .tm-switch button:hover,.tm-switch button:focus-visible{outline:1px solid #f1bc76}
-      .tm-switch button[aria-pressed=true]{color:#ffb661;box-shadow:inset 0 2px 4px #000;text-shadow:0 0 5px #ef803e}
+      #character-panel .character-fx.tube.char-active{gap:6px}
+      #character-panel .tm-display{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;pointer-events:auto;padding:0;border:none;border-radius:999px;background:#04110e;overflow:hidden}
+      .tm-display canvas{display:block;width:100%;height:100%}
+      #character-panel .tm-switch{align-self:center;display:flex;align-items:center;justify-content:center;gap:9px;height:26px;flex:none;padding:0;margin:0 auto;background:none;box-shadow:none;cursor:pointer;border:0;font:700 13px Panel,sans-serif;color:#bcbab6}
+      .tm-switch span{width:52px;text-align:left}
+      .tm-switch span:first-child{text-align:right}
+      .tm-switch[aria-pressed=false] span:first-child{color:#ffcb87}
+      .tm-switch[aria-pressed=true] span:last-child{color:#b2f8d6}
+      .tm-switch i{position:relative;width:46px;height:21px;border-radius:12px;background:#09090a;box-shadow:0 1px 1px #888,inset 0 3px 4px #000,inset 0 0 0 4px #151516}
+      .tm-switch i::before{content:"";position:absolute;top:1px;left:3px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffb858 18%,#201f1d 23%,transparent 30%),linear-gradient(#faf4e6,#777,#ddd,#434343);box-shadow:0 2px 4px #000;transition:transform .12s}
+      .tm-switch[aria-pressed=true] i::before{transform:translateX(22px);background:radial-gradient(circle,#9ffbd0 18%,#201f1d 23%,transparent 30%),linear-gradient(#faf4e6,#777,#ddd,#434343)}
+      #character-panel .tm-switch:focus-visible,#character-panel .tm-display:focus-visible{outline:1px solid #ffca82;outline-offset:-2px}
       .juce-hosted .character-fx .character-window {
         border:0; border-radius:999px; background:transparent; box-shadow:0 2px 3px #050608a6;
       }
@@ -500,7 +520,7 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
       const centers = ['50% 66%','50% 49%','42% 56%','54% 73%','50% 53%','53% 48%'];
       light.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity 85ms linear;background:radial-gradient(ellipse at ' + centers[index] + ',rgba(' + colors[index] + ',.42),transparent 54%)';
       if (!['rotary','spring','ferro'].includes(device)) chamber.append(light);
-      if (device === 'tube') { light.style.transitionDuration = '280ms'; monitor=tubeMonitor(chamber); }
+      if (device === 'tube') { light.style.transitionDuration = '280ms'; monitor=tubeMonitor(chamber,backend); }
       panels[index] = {card, light, coil:chamber.querySelector('.character-spring-coils')};
     }
     const panel = document.getElementById('character-panel');

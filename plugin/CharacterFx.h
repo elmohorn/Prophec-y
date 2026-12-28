@@ -1,5 +1,6 @@
 #pragma once
 #include "p6/P6Engine.h"
+#include "TubeScope.h"
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -65,6 +66,7 @@ struct CharacterState {
     bool bypass{};
     bool autoLevel{};
     bool tubeHeadroom{};
+    bool tubeAttack{};
     bool matchedLevel{}; // DSP-33 session profile, independent of the on/off switch
     int plasmaMode{1}; // 0 Legacy, 1 Hybrid
     std::array<float,5> rotary{kRotaryDefaults};
@@ -75,6 +77,7 @@ struct CharacterState {
 inline void applyFactoryCharacterVoicings(CharacterState& state) noexcept
 {
     state.tubeHeadroom = true;
+    state.tubeAttack = true;
     state.tube = kFactoryTube;
     state.custom = kFactoryCustom;
     state.rotary = kFactoryRotary;
@@ -101,6 +104,8 @@ public:
     ~CharacterFx();
     void prepare(double sampleRate);
     void setState(const CharacterState&) noexcept;
+    void setTubeView(unsigned mode) noexcept; // Audio thread: 0 hidden, 1 meters, 2 scope
+    bool readTubeFrame(TubeFrame&,std::uint32_t&) const noexcept; // UI thread
     void setModWheel(float amount) noexcept;
     p6::StereoSample process(p6::StereoSample) noexcept;
     // Route changes fade the complete output to silence, swap at zero, then

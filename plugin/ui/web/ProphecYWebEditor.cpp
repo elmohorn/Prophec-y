@@ -67,6 +67,9 @@ juce::WebBrowserComponent::Options ProphecYWebEditor::makeOptions()
         .withEventListener("prophecyParameter",[this](juce::var v){handleParameter(v);})
         .withEventListener("prophecyResetClips",[this](juce::var){processor_.resetOutputClips();})
         .withEventListener("prophecyGesture",[this](juce::var v){handleGesture(v);})
+        .withEventListener("prophecyTubeScope",[this](juce::var v){
+            scopeRequested_=static_cast<bool>(v.getProperty("active",false));
+        })
         .withEventListener("prophecyResize",[this](juce::var v){handleResize(v);})
         .withEventListener("prophecyPresetNavigate",[this](juce::var v){handlePresetNavigate(v);})
         .withEventListener("prophecyPresetCatalogRequest",[this](juce::var){
@@ -165,6 +168,8 @@ void ProphecYWebEditor::closePanel()
     for(const auto& id:gestures_)
         if(auto* p=processor_.parameters().getParameter(id))p->endChangeGesture();
     gestures_.clear();
+    processor_.setTubeView(0);
+    scopeRequested_=false;
     drawer_=Drawer::closed;
     ready_=false;
     lastSequenceRevision_=0;
@@ -396,7 +401,7 @@ juce::String ProphecYWebEditor::linkedPresetId() const
 
 void ProphecYWebEditor::timerCallback()
 {
-    if(!browser_ || !isShowing())return;
+    if(!browser_ || !isShowing()){processor_.setTubeView(0);return;}
     // Wait only while visible. A failed WebView may never report a network
     // error. The HTML bridge handshake is the actual startup signal.
     if(browser_->failed || (!ready_ && ++visibleTicks_>=120)) {
@@ -482,6 +487,7 @@ void ProphecYWebEditor::timerCallback()
     meter->setProperty("sequenceStep",processor_.sequencePlaybackStep());
     // Panel visibility only controls transport to the editor. The audio
     // insert and the main meters keep running while the drawer is closed.
+    if(drawer_ != Drawer::fx)processor_.setTubeView(0);
     if(drawer_ == Drawer::analog){
         const auto c=processor_.characterTelemetry();
         meter->setProperty("analogDrop",c.analogDrop);
@@ -491,6 +497,22 @@ void ProphecYWebEditor::timerCallback()
         meter->setProperty("analogDrift",drift);
     } else if(drawer_ == Drawer::fx){
         const auto c=processor_.characterTelemetry();
+        const bool tube=c.active && c.type==1;
+        processor_.setTubeView(tube ? (scopeRequested_?2u:1u) : 0u);
+        if(tube && scopeRequested_){
+            p6plugin::TubeFrame frame;
+            std::uint32_t revision{};
+            if(processor_.readTubeFrame(frame,revision) && revision!=scopeRevision_){
+                scopeRevision_=revision;
+                juce::Array<juce::var> trace;
+                trace.ensureStorageAllocated(2*p6plugin::TubeFrame::bins);
+                for(int i=0;i<p6plugin::TubeFrame::bins;++i){
+                    trace.add(frame.input[i]);
+                    trace.add(frame.output[i]);
+                }
+                meter->setProperty("tubeTrace",trace);
+            }
+        }
         meter->setProperty("characterInput",c.inputRms);
         meter->setProperty("characterChange",c.changeRms);
         meter->setProperty("characterActive",c.active);

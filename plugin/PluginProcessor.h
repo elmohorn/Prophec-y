@@ -76,6 +76,9 @@ public:
     {
         return {selectedCalibration(),apvts_.getRawParameterValue("nrpn_0091")->load()>=.5f};
     }
+    void setTubeView(unsigned mode) noexcept { tubeView_.store(mode,std::memory_order_relaxed); }
+    bool readTubeFrame(p6plugin::TubeFrame& frame,std::uint32_t& generation) const noexcept
+    { return character_.readTubeFrame(frame,generation); }
     float characterExcitation() const noexcept { return characterExcitation_.load(std::memory_order_relaxed); }
     // Never return a torn audio frame: all 8 device meters and 64 scope
     // samples come from the same completed processBlock publication.
@@ -155,6 +158,8 @@ private:
     // thread so MIDI NRPN edits never race state save/load or the editor.
     p6::P6PatchState patch_;
     std::uint8_t presetAttenuation_{}; // protected by patchLock_
+    bool tubeAttack_{true}; // v16, protected by patchLock_
+    std::atomic<unsigned> tubeView_{};
     bool tubeHeadroom_{true}; // v15, protected by patchLock_
     bool matchedLevel_{true}; // protected by patchLock_
     p6::P6PatchState audioPatch_;

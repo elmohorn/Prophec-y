@@ -512,6 +512,32 @@ int main()
         if(type==2)CHECK(t.values[0]>.01f);
         if(type==4){CHECK(t.values[5]>20.f);CHECK(t.values[6]>.01f);}
     }
+    for(int rate:{44100,48000,96000}){
+        p6plugin::CharacterFx hidden,visible;
+        p6plugin::CharacterState state;
+        p6plugin::applyFactoryCharacterVoicings(state);
+        state.type=1;
+        hidden.prepare(rate);visible.prepare(rate);
+        hidden.setState(state);visible.setState(state);
+        hidden.setTubeView(0);visible.setTubeView(2);
+        p6plugin::TubeFrame frame;
+        std::uint32_t revision{};
+        allocations=0;counting=true;
+        for(int n=0;n<rate/5;++n){
+            p6::StereoSample x{.12,.08};
+            hidden.advanceRoute();visible.advanceRoute();
+            auto a=hidden.process(x),b=visible.process(x);
+            CHECK(a.left==b.left && a.right==b.right);
+        }
+        counting=false;
+        CHECK(allocations==0);
+        CHECK(visible.readTubeFrame(frame,revision) && revision);
+        for(auto sample:frame.input)CHECK(std::abs(sample-.1f)<1e-5f);
+        const auto last=revision;
+        visible.setTubeView(1);
+        for(int n=0;n<rate/10;++n){visible.advanceRoute();(void)visible.process({.2,.2});}
+        CHECK(!visible.readTubeFrame(frame,revision) || revision==last);
+    }
     // The unchanged engine and the None wrapper must null after exactly the
     // declared delay; do not compare only RMS/spectrum.
     p6::P6Engine a,b;a.prepare(48000,1);b.prepare(48000,1);

@@ -13,6 +13,8 @@ struct CharacterFx::Impl {
     dspark::TubePreamp<float> tube;
     TubeHeadroom headroom;
     TubeMeter tubeMeter;
+    TubeScope scope;
+    unsigned tubeView{1};
     double wetPower{}, correction{1.};
     int tubeQuiet{}, tubeSleepAfter{};
     CustomCharacter custom;
@@ -33,7 +35,7 @@ struct CharacterFx::Impl {
     double inputPower{}, outputPower{}, changePower{}, meterAlpha{};
     // Linked stereo meter, independent of the visual and manual output trims.
     CharacterMeter weighted;
-    double acquireAlpha{}, lastBlend{};
+    double tubeAttack{}, transientDry{}, transientWet{}, acquireAlpha{}, lastBlend{};
     int acquireSamples{}, acquireLeft{};
     double dryLevel{}, mixedLevel{}, inputEnvelope{}, levelGain{1.}, targetGain{1.}, levelAmount{};
     double envelopeDecay{}, gainAlpha{}, referenceTrim{1.};
@@ -67,6 +69,7 @@ struct CharacterFx::Impl {
         ferroGainLimit=4.;
         lastBlend=0.;
         weighted.reset();
+        transientDry=transientWet=0.;
         acquireLeft=acquireSamples;
         levelTick=0;
     }
@@ -83,6 +86,7 @@ void CharacterFx::prepare(double sr)
     p.tube.prepare({sr, 1, 2});
     p.headroom.prepare(sr);
     p.tubeMeter.prepare(sr);
+    p.scope.prepare(sr);
     p.wetPower=0.; p.correction=1.;
     p.delay=p.tube.getLatency();p.custom.prepare(sr,p.delay); p.rotaryReady=p.rotary.prepare(sr);p.rotarySpeedMode=-1;
     p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0; p.gain=1; p.blend=0; p.hold=0; p.meter=0;
@@ -93,6 +97,7 @@ void CharacterFx::prepare(double sr)
     p.meterAlpha=1.-std::exp(-1./(sr*.02));
     p.envelopeDecay=std::exp(-1./(sr*.025));
     p.weighted.prepare(sr);
+    p.tubeAttack=-std::expm1(-1./(sr*.006));
     p.acquireAlpha=-std::expm1(-1./(sr*.015));
     p.acquireSamples=static_cast<int>(sr*.14);
     p.gainAlpha=1.-std::exp(-1./(sr*.2));
@@ -148,7 +153,7 @@ bool CharacterFx::advanceRoute() noexcept
     const int desired=(p.requested.type>0 && !p.requested.bypass && (p.requested.type==6?p.requested.rotary[3]:selected[5])>0.f)
         ? p.requested.position : 1;
     if(desired!=p.active.position || p.active.type!=p.requested.type ||
-       (p.active.type==1 && p.active.tubeHeadroom!=p.requested.tubeHeadroom) ||
+       (p.active.type==1 && (p.active.tubeHeadroom!=p.requested.tubeHeadroom || p.active.tubeAttack!=p.requested.tubeAttack)) ||
        (p.active.type==2 && p.active.plasmaMode!=p.requested.plasmaMode)) {
         p.gain=std::max(0.f,p.gain-p.step);
         if(p.gain==0.f) {
@@ -158,7 +163,8 @@ bool CharacterFx::advanceRoute() noexcept
                                     !p.requested.bypass && selected[5] > 0.f && p.blend > 0.f;
             p.active.position=desired;p.active.type=p.requested.type;p.active.plasmaMode=p.requested.plasmaMode;
             p.active.tubeHeadroom=p.requested.tubeHeadroom;
-            p.headroom.reset(); p.tubeMeter.reset(); p.wetPower=0.;
+            p.active.tubeAttack=p.requested.tubeAttack;
+            p.headroom.reset(); p.tubeMeter.reset(); p.scope.reset(); p.wetPower=0.;
             p.tubeQuiet=0; p.tube.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0;
             if (!keepSpring) {
                 p.custom.reset();
@@ -184,7 +190,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     const float target=enabled?(p.active.type==6?p.requested.rotary[3]:selected[5]):0.f;
     // 10 ms linear crossfade, aligned to the wet latency. Finish the fade
     // before suspending the tube; reset on the stream thread before reuse.
-    if(enabled && p.blend==0.f && target>0.f){p.headroom.reset();p.tubeMeter.reset();p.wetPower=0.;p.tubeQuiet=0;p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
+    if(enabled && p.blend==0.f && target>0.f){p.headroom.reset();p.tubeMeter.reset();p.scope.reset();p.wetPower=0.;p.tubeQuiet=0;p.tube.reset();p.custom.reset();if(p.active.type==6){p.rotary.resetAudio();p.rotaryWetDelay.fill({});p.resetRotaryCorrection();}}
     p.blend+=std::clamp(target-p.blend,-p.step,p.step);
     p6::StereoSample wet=dry;
     if(enabled || p.blend>0.f) {
@@ -242,7 +248,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     }
     p.meter=std::max(static_cast<float>(std::max(std::abs(x.left),std::abs(x.right))), p.meter*.9995f);
     p6::StereoSample out{dry.left+(wet.left-dry.left)*p.blend, dry.right+(wet.right-dry.right)*p.blend};
-    if(p.active.type==1)
+    if(p.active.type==1 && p.tubeView)
         p.wetPower+=p.meterAlpha*(.5*(wet.left*wet.left+wet.right*wet.right)-p.wetPower);
     p.correction=1.;
     const bool levelEnabled=p.requested.autoLevel && enabled && target>0.f
@@ -250,6 +256,7 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
     if(levelEnabled || p.levelAmount>0.) {
         p.levelAmount+=std::clamp((levelEnabled?1.:0.)-p.levelAmount,-double(p.step),double(p.step));
         if(levelEnabled) {
+            const bool startingTube=p.active.type==1 && p.active.tubeAttack && p.acquireLeft>0 && p.requested.matchedLevel;
             p.lastBlend=p.blend;
             if(p.levelTick==0) {
                 const int type=p.active.type;
@@ -262,9 +269,17 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                     ? 24.*(p.requested.rotary[4]-rotaryRef[4])
                     : 36.*(selected[6]-(type==1?tubeRef[6]:customRef[static_cast<std::size_t>(type-2)][6]));
                 p.referenceTrim=std::pow(10.,-deltaDb/20.);
-                p.levelTick=p.levelInterval;
+                p.levelTick=startingTube ? std::max(1,p.levelInterval/3) : p.levelInterval;
                 if(p.inputEnvelope>0.000316 && p.dryLevel>1.e-7 && p.mixedLevel>1.e-9)
                     p.targetGain=std::sqrt(std::clamp(p.dryLevel/p.mixedLevel,.0630957,15.8489));
+                // A small amount of broadband energy during acquisition
+                // limits overreaction to a low note's first few harmonics.
+                // Fade back to the original K-only target by 140 ms.
+                if(startingTube && p.transientWet>1.e-9 && p.dryLevel>1.e-7) {
+                    const double weight=.12*std::min(1.,4.*p.acquireLeft/p.acquireSamples);
+                    p.targetGain=std::sqrt(std::clamp((p.dryLevel+weight*p.transientDry)/
+                        (p.mixedLevel+weight*p.transientWet),.0630957,15.8489));
+                }
                 // Before the spring taps arrive a mostly wet insert looks silent.
                 // Avoid boosting that gap and overshooting the first reflection.
                 if (p.requested.matchedLevel && type==3 && p.acquireLeft>p.acquireSamples-5*p.levelInterval)
@@ -279,9 +294,13 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
                 if(p.requested.matchedLevel) {
                     const double d=.5*(p.weighted.energy(0,dry.left)+p.weighted.energy(1,dry.right));
                     const double m=.5*(p.weighted.energy(2,refL)+p.weighted.energy(3,refR));
+                    if(startingTube) {
+                        p.transientDry+=alpha*(.5*(dry.left*dry.left+dry.right*dry.right)-p.transientDry);
+                        p.transientWet+=alpha*(.5*(refL*refL+refR*refR)-p.transientWet);
+                    }
                     p.dryLevel+=alpha*(d-p.dryLevel);
                     p.mixedLevel+=alpha*(m-p.mixedLevel);
-                    p.levelGain+=(p.acquireLeft>0?p.acquireAlpha:p.gainAlpha)*(p.targetGain-p.levelGain);
+                    p.levelGain+=(startingTube?p.tubeAttack:(p.acquireLeft>0?p.acquireAlpha:p.gainAlpha))*(p.targetGain-p.levelGain);
                     if(p.acquireLeft>0)--p.acquireLeft;
                 } else {
                     p.dryLevel+=alpha*(.5*(dry.left*dry.left+dry.right*dry.right)-p.dryLevel);
@@ -316,13 +335,27 @@ p6::StereoSample CharacterFx::process(p6::StereoSample x) noexcept
         if(p.levelAmount==0.)
             p.resetLevel();
     }
-    if(p.active.type==1 && p.blend>0.f && p.tubeQuiet<p.tubeSleepAfter)
-        p.tubeMeter.push(dry,out);
+    if(p.active.type==1 && p.tubeView && p.blend>0.f) {
+        if(p.tubeQuiet<p.tubeSleepAfter)p.tubeMeter.push(dry,out);
+        if(p.tubeView==2)p.scope.push(dry,out);
+    }
     const double dl=out.left-dry.left, dr=out.right-dry.right;
     p.inputPower+=p.meterAlpha*(.5*(x.left*x.left+x.right*x.right)-p.inputPower);
     p.outputPower+=p.meterAlpha*(.5*(out.left*out.left+out.right*out.right)-p.outputPower);
     p.changePower+=p.meterAlpha*(.5*(dl*dl+dr*dr)-p.changePower);
     return out;
+}
+void CharacterFx::setTubeView(unsigned mode) noexcept
+{
+    auto& p=*impl_;
+    if(p.tubeView==mode)return;
+    if(!mode){p.tubeMeter.reset();p.wetPower=0.;}
+    p.tubeView=mode;
+    p.scope.reset();
+}
+bool CharacterFx::readTubeFrame(TubeFrame& frame,std::uint32_t& revision) const noexcept
+{
+    return impl_->scope.read(frame,revision);
 }
 void CharacterFx::setModWheel(float x) noexcept {impl_->wheel=std::isfinite(x)?std::clamp(x,0.f,1.f):0.f;}
 bool CharacterFx::beforeEffects() const noexcept { return impl_->active.position==0; }

@@ -762,6 +762,7 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             characterState.autoLevel=characterParameters_[3]->load()>=.5f;
             characterState.matchedLevel=matchedLevel_;
             characterState.tubeHeadroom=tubeHeadroom_;
+            characterState.tubeAttack=tubeAttack_;
             characterState.plasmaMode=static_cast<int>(plasmaMode_->load());
             for(std::size_t i=0;i<tubeParameters_.size();++i)characterState.tube[i]=tubeParameters_[i]->load();
             for(std::size_t d=0;d<4;++d)for(std::size_t i=0;i<7;++i)characterState.custom[d][i]=customParameters_[d][i]->load();
@@ -775,6 +776,7 @@ void P6AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
         }
         stateUpdateGate_.exit();
     }
+    character_.setTubeView(tubeView_.load(std::memory_order_relaxed));
     output_.beginBlock();
     applyHostTransport();
     engine_.setCharacterInsert(&character_, [](void* context,p6::StereoSample x) noexcept {
@@ -881,6 +883,7 @@ std::vector<std::uint8_t> P6AudioProcessor::captureSound()
         state.presetAttenuation = presetAttenuation_;
         state.character.matchedLevel=matchedLevel_;
         state.character.tubeHeadroom=tubeHeadroom_;
+        state.character.tubeAttack=tubeAttack_;
         // Capture automation/editor changes even if the transport is stopped and
         // processBlock() has not yet consumed them. Untouched out-of-range raw
         // bytes remain byte-exact because only values differing from the cached
@@ -979,6 +982,7 @@ void P6AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
         presetAttenuation_ = state.presetAttenuation;
         matchedLevel_=state.character.matchedLevel;
         tubeHeadroom_=state.character.tubeHeadroom;
+        tubeAttack_=state.character.tubeAttack;
         hostSnapshot = patch_;
     }
     syncHostParametersFromPatch (hostSnapshot);
@@ -1119,6 +1123,7 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     const bool autoLevel=current.character.autoLevel;
     const bool matchedLevel=current.character.matchedLevel;
     const bool tubeHeadroom=current.character.tubeHeadroom;
+    const bool tubeAttack=current.character.tubeAttack;
     current.patch=source.patch;current.sequenceControls=source.sequenceControls;
     current.presetAttenuation=source.presetAttenuation;
     current.character=source.character;
@@ -1126,6 +1131,7 @@ void P6AudioProcessor::loadMusicalPreset(const p6plugin::WrapperState& source,co
     current.character.autoLevel=autoLevel;
     current.character.matchedLevel=matchedLevel;
     current.character.tubeHeadroom=tubeHeadroom;
+    current.character.tubeAttack=tubeAttack;
     current.arpCharacterEnabled=source.arpCharacterEnabled;current.arpCharacterFreeze=source.arpCharacterFreeze;
     current.arpStyle=source.arpStyle;
     current.arpKey=source.arpKey;
