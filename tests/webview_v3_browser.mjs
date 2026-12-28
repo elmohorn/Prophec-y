@@ -277,12 +277,13 @@ try {
     for(let n=0;n<96;n++){
       const x=.35*Math.exp(-.12*(n%24))+.01;
       emit({characterType:1,characterActive:true,characterInput:x,
-        characterDevice:[x*.86,Math.pow(x, .83),1.25,2,1,0,0,0]});
+        characterDevice:[x*.86,Math.pow(x, .83),1.25,2,1,1.65,.48,1.06]});
     }
   });
   await hold.click();
   const readouts=monitor.locator('.tm-display b');
   const held=await readouts.allTextContents();
+  assert.deepEqual(await page.locator('.tm-delta b').allTextContents(),['+2.2','-3.2','+0.3']);
   assert.equal(held[3],'-6.0');
   assert.equal(held[4],'1.9');
   await page.evaluate(()=>window.__nativeListeners.prophecyTelemetry({characterType:1,characterActive:false}));
@@ -291,6 +292,7 @@ try {
   await hold.click();
   await scope.click();
   assert.equal(await monitor.locator('.tm-display').isVisible(),false);
+  if(process.env.CI)await page.locator(".character-fx.tube").screenshot({path:"sockets/Tube-panel.png"});
   for(const [type,name] of [[1,'Tube'],[3,'Spring'],[4,'Ferro']]){
     await selectFx(type);
     const socket=page.locator('.character-fx.char-active .character-window');

@@ -1,3 +1,4 @@
+#include "TubeMeter.h"
 #include "TubeHeadroom.h"
 #include "CharacterFx.h"
 #include "CustomCharacter.h"
@@ -24,6 +25,17 @@ static p6::StereoSample scale(void*,p6::StereoSample x) noexcept {return {x.left
 
 int main()
 {
+    {
+        p6plugin::TubeMeter meter;
+        meter.prepare(48000);
+        for(int i=0;i<9600;++i){
+            double x=.3*std::sin(i*.041);
+            meter.push({x,-x},{2*x,-2*x});
+        }
+        CHECK(std::abs(meter.body-4.f)<.001f && meter.level==4.f && meter.crest==1.f);
+        for(int i=0;i<9600;++i)meter.push({},{});
+        CHECK(meter.body==0 && meter.level==0 && meter.crest==0);
+    }
     // The gain pair must be transparent without the nonlinear stage, even
     // as the input changes and the oversampler's delay wraps around.
     for(double rate:{44100.,48000.,96000.}) {

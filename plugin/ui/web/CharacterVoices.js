@@ -169,6 +169,26 @@
         <button type="button" aria-pressed="false" title="Freeze display only" hidden>HOLD</button>
       </div>`;
     chamber.append(root);
+    const meter=document.createElement('div');
+    meter.className='tm-delta';
+    meter.innerHTML=`
+      <div title="55–420 Hz band level, output minus input"><span>BODY</span><i></i><b>—</b></div>
+      <div title="Crest factor change. Negative values mean less peak contrast."><span>CREST</span><i></i><b>—</b></div>
+      <div title="RMS change across the complete insert"><span>LEVEL</span><i></i><b>—</b></div>
+      <div class="tm-scale"><span>Δ dB</span><span>−6</span><span>0</span><span>+6</span><span>200 ms</span></div>`;
+    chamber.after(meter);
+    const rows=Array.from(meter.querySelectorAll('i'));
+    function updateMeter(v){
+      rows.forEach((bar,j)=>{
+        const power=v?.[5+j];
+        const delta=power>0?10*Math.log10(power):null;
+        const text=delta===null?'—':(delta>=.05?'+':'')+(Math.abs(delta)<.05?0:delta).toFixed(1);
+        if(bar.nextElementSibling.textContent===text)return;
+        bar.nextElementSibling.textContent=text;
+        bar.style.setProperty('--len',Math.min(50,Math.abs(delta)*50/6)+'%');
+        bar.classList.toggle('loss',delta<0);
+      });
+    }
     const face=root.firstElementChild, [scope,hold]=root.querySelectorAll('button');
     const labels=root.querySelectorAll('b'), ctx=root.querySelector('canvas').getContext('2d');
     const history=[new Float32Array(96),new Float32Array(96)];
@@ -206,12 +226,15 @@
     };
     reset();
     return data=>{
-      if(face.hidden || frozen)return;
+      if(frozen)return;
       const v=data.characterDevice;
       if(!data.characterActive || data.characterType!==1 || !v || v.length<5){
+        updateMeter(null);
         if(last)reset();
         return;
       }
+      updateMeter(v);
+      if(face.hidden)return;
       const now=performance.now();
       if(now-last>350)reset();
       const input=db(data.characterInput), output=db(v[1]);
@@ -368,6 +391,18 @@ body.juce-hosted:has(#character-panel:not(.is-hidden)) .editor-bar{width:2020px!
     const backend = window.__JUCE__.backend;
     const style = document.createElement('style');
     style.textContent = `
+      #character-panel .tm-delta{margin:2px 4px 0;border:1px solid #070709;border-radius:6px;padding:9px 11px 6px;background:linear-gradient(172deg,#191c1e,#0d0f11 60%);box-shadow:inset 0 3px 6px #000c,0 1px 1px #ffffff41;font:600 10px monospace;letter-spacing:1px;color:#d3d1c8;flex:none}
+      #character-panel .tube:has(details[open]) .tm-delta{display:none}
+      .tm-delta>div{display:flex;align-items:center;justify-content:space-between;height:17px}
+      .tm-delta span:first-child{width:47px}
+      .tm-delta b,.tm-delta .tm-scale span:last-child{width:47px;text-align:right}
+      .tm-delta i{flex:1;position:relative;height:7px;background:#333639;box-shadow:inset 0 1px 2px #000}
+      .tm-delta i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(50% - .5px),#ece3cf 50%,transparent calc(50% + 1px)),repeating-linear-gradient(90deg,#0c0d0e 0 1px,transparent 1px 3.125%)}
+      .tm-delta i::before{content:"";position:absolute;left:50%;height:100%;width:var(--len,0%);background:#ffaf57;box-shadow:0 0 5px #ff8d3e75}
+      .tm-delta i.loss::before{left:auto;right:50%;background:#8dd6e8;box-shadow:0 0 5px #8dd6e863}
+      .tm-delta i.loss+b{color:#aee6ef}
+      .tm-delta i:not(.loss)+b{color:#ffd19c}
+      .tm-delta .tm-scale{font:9px monospace;color:#aaa9a5;letter-spacing:.2px;height:14px}
       .tube-monitor{position:absolute;inset:0;z-index:3;pointer-events:none;font:11px monospace;letter-spacing:.4px;color:#ddd4bd;text-shadow:0 1px 2px black}
       .tube-monitor [hidden]{display:none!important}
       .tm-display{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding-bottom:21px;background:radial-gradient(ellipse,#131818f7,#060808fc 74%)}
