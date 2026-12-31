@@ -67,6 +67,7 @@ struct CharacterState {
     bool autoLevel{};
     bool tubeHeadroom{};
     bool tubeAttack{};
+    bool tubeVintage{};
     bool matchedLevel{}; // DSP-33 session profile, independent of the on/off switch
     int plasmaMode{1}; // 0 Legacy, 1 Hybrid
     std::array<float,5> rotary{kRotaryDefaults};
@@ -78,6 +79,7 @@ inline void applyFactoryCharacterVoicings(CharacterState& state) noexcept
 {
     state.tubeHeadroom = true;
     state.tubeAttack = true;
+    state.tubeVintage = true;
     state.tube = kFactoryTube;
     state.custom = kFactoryCustom;
     state.rotary = kFactoryRotary;
@@ -122,4 +124,3 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 } // namespace p6plugin
-

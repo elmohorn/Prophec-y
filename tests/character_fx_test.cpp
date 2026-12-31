@@ -538,6 +538,30 @@ int main()
         for(int n=0;n<rate/10;++n){visible.advanceRoute();(void)visible.process({.2,.2});}
         CHECK(!visible.readTubeFrame(frame,revision) || revision==last);
     }
+    // The session profile belongs to each instance. Interleaving v16 and
+    // v17 must not alter either the stereo bias memory or the selected curve.
+    {
+        p6plugin::CharacterState state;
+        p6plugin::applyFactoryCharacterVoicings(state);
+        CHECK(state.tubeVintage);
+        state.type=1;
+        state.tube[5]=1.f;
+        p6plugin::CharacterFx vintage, legacy, control;
+        vintage.prepare(48000);legacy.prepare(48000);control.prepare(48000);
+        vintage.setState(state);
+        control.setState(state);
+        state.tubeVintage=false;
+        legacy.setState(state);
+        double difference=0.;
+        for(int n=0;n<12000;++n){
+            const p6::StereoSample x{.7*std::sin(.06*n),.2*std::cos(.033*n)};
+            vintage.advanceRoute();legacy.advanceRoute();control.advanceRoute();
+            const auto a=vintage.process(x), b=legacy.process(x), c=control.process(x);
+            CHECK(a.left==c.left && a.right==c.right);
+            difference+=std::abs(a.left-b.left);
+        }
+        CHECK(difference>1.);
+    }
     // The unchanged engine and the None wrapper must null after exactly the
     // declared delay; do not compare only RMS/spectrum.
     p6::P6Engine a,b;a.prepare(48000,1);b.prepare(48000,1);
@@ -562,4 +586,3 @@ int main()
     CHECK(difference>1e-4);
     std::cout<<"Character FX delay, stereo, routing, transitions and ordinary-new checks passed\n";
 }
-

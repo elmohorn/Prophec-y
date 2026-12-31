@@ -99,6 +99,14 @@ int main()
         p6plugin::appendSessionPreset(v16,{"alpha","Attack",bytes});
         P6_CHECK(p6plugin::readSessionPreset(v16).has_value());
         P6_CHECK(p6plugin::decodeState(v16,restored) && restored.character.tubeHeadroom && restored.character.tubeAttack);
+        P6_CHECK(!restored.character.tubeVintage);
+        current.character.tubeVintage=true;
+        auto v17=p6plugin::encodeState(current);
+        P6_CHECK(v17[4]==17 && v17.size()==p6plugin::kEncodedStateBytes);
+        p6plugin::appendSessionPreset(v17,{"alpha","Vintage",bytes});
+        P6_CHECK(p6plugin::readSessionPreset(v17).has_value());
+        P6_CHECK(p6plugin::decodeState(v17,restored) && restored.character.tubeVintage);
+        P6_CHECK(restored.character.tubeAttack && restored.character.tubeHeadroom);
         P6_CHECK(restored.character.autoLevel==enabled);
     }
     auto corrupt=v13;
@@ -173,7 +181,6 @@ int main()
         P6_CHECK(p6plugin::decodeState(session,b) && p6plugin::encodeState(b) == sound);
     }
 
-    std::cout << "p6 wrapper state/layout v0.16 tests passed\n";
+    std::cout << "p6 wrapper state/layout v0.17 tests passed\n";
     return 0;
 }
-

@@ -131,6 +131,7 @@ void CharacterFx::setState(const CharacterState& state) noexcept
     if(p.initial) {
         p.rotaryGainCurrent=p.rotaryGain;
         p.active=p.requested;
+        p.tube.setVintageGrid(p.active.tubeVintage);
         if(p.requested.type==0 || p.requested.bypass || (p.requested.type==6?p.requested.rotary[3]:selected[5])==0.f) p.active.position=1;
         p.initial=false;
     }
@@ -153,7 +154,8 @@ bool CharacterFx::advanceRoute() noexcept
     const int desired=(p.requested.type>0 && !p.requested.bypass && (p.requested.type==6?p.requested.rotary[3]:selected[5])>0.f)
         ? p.requested.position : 1;
     if(desired!=p.active.position || p.active.type!=p.requested.type ||
-       (p.active.type==1 && (p.active.tubeHeadroom!=p.requested.tubeHeadroom || p.active.tubeAttack!=p.requested.tubeAttack)) ||
+       (p.active.type==1 && (p.active.tubeHeadroom!=p.requested.tubeHeadroom || p.active.tubeAttack!=p.requested.tubeAttack ||
+                            p.active.tubeVintage!=p.requested.tubeVintage)) ||
        (p.active.type==2 && p.active.plasmaMode!=p.requested.plasmaMode)) {
         p.gain=std::max(0.f,p.gain-p.step);
         if(p.gain==0.f) {
@@ -164,6 +166,8 @@ bool CharacterFx::advanceRoute() noexcept
             p.active.position=desired;p.active.type=p.requested.type;p.active.plasmaMode=p.requested.plasmaMode;
             p.active.tubeHeadroom=p.requested.tubeHeadroom;
             p.active.tubeAttack=p.requested.tubeAttack;
+            p.active.tubeVintage=p.requested.tubeVintage;
+            p.tube.setVintageGrid(p.active.tubeVintage);
             p.headroom.reset(); p.tubeMeter.reset(); p.scope.reset(); p.wetPower=0.;
             p.tubeQuiet=0; p.tube.reset(); p.dry.fill({}); p.rotaryWetDelay.fill({}); p.write=0;
             if (!keepSpring) {
@@ -381,4 +385,3 @@ CharacterTelemetry CharacterFx::telemetry() const noexcept
             p.active.type,device};
 }
 } // namespace p6plugin
-

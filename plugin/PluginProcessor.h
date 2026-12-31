@@ -158,6 +158,7 @@ private:
     // thread so MIDI NRPN edits never race state save/load or the editor.
     p6::P6PatchState patch_;
     std::uint8_t presetAttenuation_{}; // protected by patchLock_
+    bool tubeVintage_{true}; // v17, protected by patchLock_
     bool tubeAttack_{true}; // v16, protected by patchLock_
     std::atomic<unsigned> tubeView_{};
     bool tubeHeadroom_{true}; // v15, protected by patchLock_

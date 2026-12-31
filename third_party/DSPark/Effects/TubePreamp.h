@@ -726,6 +726,7 @@ public:
         // (the factor is configurable; 1 = off, no resampling).
         fs2_ = static_cast<double>(osFactor_) * sampleRate_;
         numChannels_ = spec.numChannels;
+        gridCharge_.resize(static_cast<size_t>(numChannels_));
         maxBlock_ = std::max(spec.maxBlockSize, 1);
         driveLogSmoother_.prepare(fs2_, 30.0);
         for (auto& smoother : outputLogSmoothers_)
@@ -777,9 +778,13 @@ public:
         reset();
     }
 
+    // Audio thread only. Select the session profile before reset or first use.
+    void setVintageGrid(bool enabled) noexcept { vintageGrid_ = enabled; }
+
     /** @brief Re-settles every stage at its DC operating point. RT-safe. */
     void reset() noexcept
     {
+        std::fill(gridCharge_.begin(), gridCharge_.end(), 0.0);
         if (!prepared_.load(std::memory_order_relaxed)) return;
         const double sagR = static_cast<double>(sag_.load(std::memory_order_relaxed)) * 40e3;
         const int stages = stages_.load(std::memory_order_relaxed);
@@ -1090,7 +1095,8 @@ public:
                 for (int i = 0; i < osN; ++i)
                 {
                     const double h = driveRamping ? gainRamps_[0][static_cast<size_t>(i)] : hScale_;
-                    const double x = h * static_cast<double>(d[i]);
+                    const double driven = h * static_cast<double>(d[i]);
+                    const double x = vintageGrid_ ? applyGrid(driven, static_cast<size_t>(ch)) : driven;
                     for (size_t st = 0; st < 2; ++st)
                     {
                         if (st != target && i >= transitionSamples) continue;
@@ -2325,6 +2331,21 @@ private:
     AudioSpec spec_ {};                ///< Last valid spec, for setOversampling re-prepare.
     double sampleRate_ = 48000.0;
     double fs2_ = 96000.0;
+    // Prophec-Y Vintage. Run inside the oversampler, before the triode.
+    // Each channel tracks positive grid excursions with 4/65 ms time constants.
+    bool vintageGrid_ = false;
+    std::vector<double> gridCharge_;
+    double applyGrid(double v, size_t channel) noexcept
+    {
+        auto& charge = gridCharge_[channel];
+        const double load = std::max(v - 0.45, 0.0);
+        const double current = load * load / (1.0 + load * load);
+        charge += (current - charge) / (fs2_ * (current > charge ? 0.004 : 0.065));
+        const double z = v * 0.91 + 0.53 * charge;
+        const double u = z / std::sqrt(1.0 + z * z / (4.5 * 4.5));
+        return u + 0.085 * u * u / std::sqrt(1.0 + u * u);
+    }
+
     int numChannels_ = 0;
     int maxBlock_ = 0;
     std::atomic<bool> prepared_ { false };
